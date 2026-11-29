@@ -14,7 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mercado do Boi">
-<link rel="stylesheet" href="css/app.css?v=2026-11-29a">
+<link rel="stylesheet" href="css/app.css?v=2026-11-29b">
 </head>
 <body>
 <div class="fundo" aria-hidden="true"><i class="foto"></i><i class="veu-foto"></i><i class="bolha b1"></i><i class="bolha b2"></i><i class="bolha b3"></i><i class="grao"></i></div>
@@ -102,11 +102,11 @@
       <div class="kpis" id="kpis-cambio"></div>
       <div class="noticias vidro" id="noticias-cambio" aria-label="Notícias que mexem com o câmbio" hidden></div>
       <div class="grade grade-cambio">
-        <article class="cartao vidro" style="grid-area:hist"><header><h2>Dólar em guaranis: velas, médias, picos, vales e projeção</h2><p>Gs por US$, preço médio entre compra e venda do BCP</p></header>
+        <article class="cartao vidro" style="grid-area:hist"><header><h2>Dólar em guaranis: velas, médias, picos, vales e previsão</h2><p>Gs por US$, preço médio entre compra e venda do BCP</p></header>
           <div class="corpo"><div class="grafico" id="g-cambio-hist"></div><p class="vazio" hidden></p></div></article>
-        <article class="cartao vidro" style="grid-area:termo"><header><h2>Termômetro técnico</h2><p>O que cada método diz sobre o dólar</p></header>
+        <article class="cartao vidro" style="grid-area:termo"><header><h2>Velocímetro do dólar</h2><p>Modelo v2: tendência de 7 dias, com os prazos até 90</p></header>
           <div class="corpo termo"><div class="termo-topo"><div class="termo-rel"><div class="grafico" id="g-cambio-termo"></div><p class="vazio" hidden></p></div><div id="termo-hist" class="termo-hist"></div></div><div id="metodos-cambio" class="rolavel"></div></div></article>
-        <article class="cartao vidro" style="grid-area:dia"><header><h2>O dia e a hora de converter</h2><p>Compra e venda de hoje sobre o dia típico dos últimos 60 pregões</p></header>
+        <article class="cartao vidro" style="grid-area:dia"><header><h2>O dia e a hora de converter</h2><p>Hoje, o dia típico e a janela de menor custo (10:00 a 11:30)</p></header>
           <div class="corpo"><div class="grafico" id="g-cambio-dia"></div><p class="vazio" hidden></p></div></article>
         <article class="cartao vidro" style="grid-area:ifr"><header><h2>Força relativa (IFR de 14 dias)</h2><p>Mede se o dólar subiu ou caiu rápido demais</p></header>
           <div class="corpo"><div class="grafico" id="g-cambio-ifr"></div><p class="vazio" hidden></p></div></article>
@@ -114,7 +114,7 @@
           <p id="sub-moedas">Índice 100 no início do período</p>
           <div id="alt-moedas" class="alterna" role="group" aria-label="Período"><button data-modo="3m" aria-pressed="false">3M</button><button data-modo="6m" aria-pressed="false">6M</button><button data-modo="1a" aria-pressed="true">1A</button><button data-modo="3a" aria-pressed="false">3A</button><button data-modo="5a" aria-pressed="false">5A</button></div></header>
           <div class="corpo"><div class="grafico" id="g-cambio-moedas"></div><p class="vazio" hidden></p></div></article>
-        <article class="cartao vidro" style="grid-area:tec"><header><h2>Projeção e níveis</h2><p>Para 30 e 60 dias, com suporte, resistência e os últimos picos e vales</p></header>
+        <article class="cartao vidro" style="grid-area:tec"><header><h2>Previsão e níveis</h2><p>De 7 a 90 dias com faixas de 1 e 2 desvios; níveis técnicos</p></header>
           <div class="corpo rolavel" id="tecnica-cambio"></div></article>
       </div>
     </section>
@@ -139,12 +139,12 @@
 </aside>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
-<script src="js/config.js?v=2026-11-29a"></script>
-<script src="js/calc.js?v=2026-11-29a"></script>
-<script src="js/info.js?v=2026-11-29a"></script>
-<script src="js/dados.js?v=2026-11-29a"></script>
-<script src="js/modelo.js?v=2026-11-29a"></script>
-<script src="js/telas.js?v=2026-11-29a"></script>
-<script src="js/app.js?v=2026-11-29a"></script>
+<script src="js/config.js?v=2026-11-29b"></script>
+<script src="js/calc.js?v=2026-11-29b"></script>
+<script src="js/info.js?v=2026-11-29b"></script>
+<script src="js/dados.js?v=2026-11-29b"></script>
+<script src="js/modelo.js?v=2026-11-29b"></script>
+<script src="js/telas.js?v=2026-11-29b"></script>
+<script src="js/app.js?v=2026-11-29b"></script>
 </body>
 </html>

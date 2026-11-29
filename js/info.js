@@ -97,15 +97,17 @@
       ler: "Vela verde: o dólar subiu no dia; vermelha: caiu. Média curta acima da longa indica tendência de alta. O último pico confirmado funciona como resistência e o último vale, como suporte. A projeção não é previsão: diz onde o dólar tende a estar se continuar se comportando como nos últimos meses.",
     }),
     "g-cambio-termo": {
-      fonte: "Fechamentos diários do dólar do BCP. O quadro ao lado usa a cotização referencial do BCP dia a dia desde 2010 (Cotización Referencial de Monedas — Histórico Anual), que o robô do repositório atualiza.",
-      conta: "Sete métodos dão cada um uma nota de −2 (forte queda do dólar) a +2 (forte alta): médias de 10 e 50, variação de 20 e de 60 pregões, MACD e picos e vales (seguidores de tendência); IFR e bandas de Bollinger (osciladores). O ponteiro é a média das notas, mostrada também de 0 a 100 (50 = neutro). Para o quadro ao lado, a mesma conta foi refeita para cada dia desde 2010 usando só os 250 pregões até aquele dia (nada do futuro); pegam-se os dias em que a nota ficou a até 5 pontos da de hoje e mede-se a variação do dólar 7, 30 e 60 dias corridos depois: a mediana, a faixa onde caíram 80 % dos casos (do percentil 10 ao 90) e quantas vezes subiu. Em qualquer dia é a mesma medida sem filtrar pela nota, para comparar.",
-      ler: "Seguidores de tendência dizem para onde o dólar está indo. Osciladores fazem a leitura contrária: se subiu depressa demais, apontam queda. Quando os dois grupos discordam, o movimento pode estar perto de uma pausa. No estudo deste par, os seguidores de tendência funcionaram e os osciladores não. O quadro ao lado é o histórico, não uma garantia: dias seguidos com a mesma nota contam como um só episódio de mercado, então o número de episódios é que diz quanto a amostra pesa.",
+      fonte: "Previsão de 7 dias do modelo v2 do estudo do câmbio (robô do repositório, depois do fechamento do BCP): referencial do BCP desde 2001, PTAX, dólar contra emergentes e juro de 10 anos (FRED), VIX e S&P 500 (CBOE), EMBI (banco central dominicano), inflação do Paraguai (FMI) e dos EUA, juro do BCP (CEPAL), Fed funds e reservas (Banco Mundial).",
+      conta: "A previsão é a média de um ridge e de um random forest sobre 24 sinais, estimados só com o passado. O ponteiro vem de z = |previsão| ÷ desvio: abaixo de 0,10 é neutro (sinal fraco), de 0,10 a 0,25 é alta ou queda, de 0,25 em diante é forte. A porcentagem é o acerto que de fato aconteceu de 2004 a 2026 com sinais dessa força (53%, 62%, 67% ou 74%), não uma conta teórica. Se as últimas 260 previsões vencidas não ganharam de “o câmbio não muda”, o prazo fica apagado. O quadro ao lado traz os quatro prazos (7, 30, 60 e 90 dias) e a faixa de 6 meses, que não tem previsão.",
+      ler: "É a tendência esperada do dólar em guaranis, não uma ordem de compra ou venda. O de 7 dias tem a evidência mais firme; o de 90 dias é instável. A lista de baixo é a análise técnica de antes, mantida como contexto: ela não entra no ponteiro.",
     },
+
     "g-cambio-dia": {
-      fonte: "Cortes de 30 minutos do BCP, de hoje e dos últimos 60 pregões.",
-      conta: "Linhas cheias: compra e venda de hoje. Faixa cinza: o dia típico, isto é, a mediana de quanto a compra e a venda de cada horário ficam acima ou abaixo da média do próprio dia, aplicada sobre a média de hoje. A distância entre as duas linhas é o spread.",
-      ler: "Quem vende dólar recebe a cotação de compra: a melhor hora é quando a borda de baixo da faixa está mais alta e a faixa mais estreita. Quem compra dólar paga a de venda: melhor quando a borda de cima está mais baixa. A linha tracejada vertical marca a melhor hora típica para vender.",
+      fonte: "Cortes de 30 minutos do BCP, de hoje e dos últimos 60 pregões. A regra do horário vem do estudo do câmbio (2.516 pregões de 2016 a 2026).",
+      conta: "Linhas cheias: compra e venda de hoje. Faixa cinza: o dia típico dos últimos 60 pregões, aplicado à média de hoje. Faixa verde: a janela boa do estudo (10:00 a 11:30), com o melhor corte às 10:30; vermelho: abertura e fechamento, os cortes mais caros.",
+      ler: "Trocar às 10:30 em vez de às 09:00 rendeu em média 33 pontos-base a mais para quem vende dólar (cerca de US$ 3.300 por milhão) e 18 para quem compra. O padrão se repetiu em 2016–2019, 2020–2022 e 2023–2026; escolher o corte do dia pelo modelo não ganhou da regra fixa.",
     },
+
     "g-cambio-moedas": {
       fonte: "Guarani: cotização referencial do BCP dia a dia e, no dia de hoje, a média do BCP do painel. Real: PTAX de venda do Banco Central do Brasil e, hoje, o dólar comercial do momento. DXY: índice do dólar da ICE (fechamento diário, via Yahoo). O robô do repositório atualiza as três séries.",
       conta: "Cada linha é dividida pelo seu valor no início do período escolhido (3 meses a 5 anos) e multiplicada por 100. As três estão como moeda local por dólar, então todas sobem quando o dólar se fortalece.",
@@ -117,9 +119,10 @@
       ler: "Acima de 70 (faixa vermelha) o dólar subiu rápido demais e a leitura clássica é de correção para baixo, não de que vai subir mais. Abaixo de 30 (faixa verde) caiu rápido demais e costuma repicar. No meio, sem exagero. Neste par o IFR sozinho não deu resultado: serve de alerta, não de gatilho.",
     },
     "tecnica-cambio": {
-      fonte: "Mesmos fechamentos diários do BCP.",
-      conta: "Projeção: mediana e faixas de 50% e 80% de confiança para 21 pregões (cerca de 30 dias) e 42 pregões (cerca de 60 dias). Níveis: último pico e último vale confirmados, médias móveis e variação acumulada.",
-      ler: "Faixa de 80% quer dizer: se o dólar seguir oscilando como nos últimos 60 pregões, em 8 de cada 10 casos ele termina dentro dela. Quanto mais longe no tempo, mais larga a faixa.",
+      fonte: "Previsão: modelo v2 (robô do repositório). Níveis, picos e vales: fechamentos diários do BCP.",
+      conta: "Centro = referencial × exp(previsão). Faixas de 1 e 2 desvios, proporcionais à volatilidade recente (média exponencial semanal com fator 0,90, corrigida pelo erro que o modelo de fato teve). Ganho = 1 − soma dos erros ao quadrado do modelo ÷ a de “não muda”, nas previsões de 2004 a hoje. De 6 meses em diante só há a faixa, em torno do centro de 90 dias.",
+      ler: "1 desvio conteve o resultado em cerca de 4 de cada 5 vezes; 2 desvios, em 19 de cada 20. Faixa larga hoje quer dizer volatilidade alta, que volta ao normal sozinha. Ganho de 5% a 12% é pouco em absoluto, mas foi comprovado fora da amostra e contra histórias embaralhadas.",
     },
+
   };
 })();

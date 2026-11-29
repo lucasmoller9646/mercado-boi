@@ -76,7 +76,6 @@
       aberto: mercadoAberto() && hoje.d === ag.d, chave: hoje.d + " " + ult.h + " " + ult.compra + " " + ult.venda };
   }
 
-  let cacheTermo = null;   // histórico do termômetro: só recalcula quando a série longa muda
   function montar(D, S) {
     const M = { hoje: hojeISO(), S };
     const mesAtual = C.mesDe(M.hoje);
@@ -97,16 +96,8 @@
         pyg: comHoje(P, M.cambio && M.cambio.ref), brl: comHoje(Mo.brl, D.fx && D.fx.brl > 3 && D.fx.brl < 10 ? D.fx.brl : null), dxy: Mo.dxy || null,
       };
     }
-    // o que o dólar fez depois, nas vezes em que o termômetro marcou parecido (série longa do BCP desde 2010)
-    if (M.cambio && M.cambio.sintese != null) {
-      M.cambio.graus = C.grausTermo(M.cambio.sintese);
-      const P = D.anc && D.anc.pyg;
-      if (P) {
-        const lim = S.limiarPivo || 0.02, chave = P.d.length + P.d[P.d.length - 1] + lim;
-        if (!cacheTermo || cacheTermo.chave !== chave) cacheTermo = { chave, hist: C.historicoTermometro(P.d, P.v, lim, 250) };
-        M.cambio.termoHist = C.efeitoTermometro(cacheTermo.hist, P.d, P.v, M.cambio.graus, S.termoTol || 5, [7, 30, 60]);
-      }
-    }
+    // modelo v2 do câmbio (tendência de 7 a 90 dias, velocímetro, faixas): vem pronto do robô do repositório
+    if (M.cambio) M.cambio.v2 = D.v2 || null;
     if (M.cambio) M.cambio.dias.forEach((x) => fxMapa.set(x.d, x.ref));
     const fxD = [...fxMapa.keys()].sort(), fxV = fxD.map((d) => fxMapa.get(d));
     const pygHoje = (M.cambio && M.cambio.ref) || D.fx.pyg || (fxV.length ? fxV[fxV.length - 1] : null);

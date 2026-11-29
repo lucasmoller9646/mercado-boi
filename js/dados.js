@@ -112,6 +112,16 @@
     } catch (e) { marca("noticias", "erro", "sem notícias agora"); return null; }
   }
 
+  // ------------------------------------------------------------ modelo v2 do câmbio (robô do repositório, depois do fechamento do BCP)
+  async function previsaoV2() {
+    try {
+      const j = await pegar("data/previsao_v2.json?t=" + Math.floor(Date.now() / 600000), "json", 15000);
+      if (!j || !j.tendencia || !j.tendencia.length) throw new Error("vazio");
+      marca("previsao", "ok", "origem " + j.origem.slice(8, 10) + "/" + j.origem.slice(5, 7));
+      return j;
+    } catch (e) { marca("previsao", "erro", "sem a previsão v2"); return null; }
+  }
+
   // ------------------------------------------------------------ milho em Chicago (arquivo atualizado pelo robô do repositório)
   async function cme() {
     try {
@@ -289,5 +299,5 @@
     } catch (e) { const msg = String(e.message || e); marca("ypoti", "erro", msg); marca("bcp", "erro", /chave/.test(msg) ? msg : "ponte fora do ar"); return vazio; }
   }
 
-  window.Dados = { estado, ancoras, gordo, indicador, lotes, b3, cambio, ypoti, cambioBcp, cme, boiBr, noticias };
+  window.Dados = { estado, ancoras, gordo, indicador, lotes, b3, cambio, ypoti, cambioBcp, cme, boiBr, noticias, previsaoV2 };
 })();

@@ -492,32 +492,54 @@
       ids.forEach((id) => desenhar(id, null, semDados)); document.getElementById("tecnica-cambio").innerHTML = '<p class="vazio">' + semDados + "</p>"; document.getElementById("metodos-cambio").innerHTML = ""; document.getElementById("termo-hist").innerHTML = ""; return;
     }
     const u = X.ult, n = X.dias.length, g0 = (v) => F.n(v, 0), g2 = (v) => F.n(v, 2), dm = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7);
-    const viva = X.aberto ? '<i class="luz-viva"></i>' : "", P = X.proj ? X.proj.pontos : [], p30 = P[20] || null, p60 = P[41] || null;
-    const sint = notaDe(X.sintese), validos = X.metodos.filter((m) => m.nota != null), aFavor = validos.filter((m) => X.sintese != null && m.nota * X.sintese > 0).length;
+    const viva = X.aberto ? '<i class="luz-viva"></i>' : "";
     const bps = (v) => (v > 0 ? "+" : "") + F.n(v, 1) + " bps";
+    // ---- modelo v2 (regra de negócio v2): tendência de 7 a 90 dias com faixas de 1 e 2 desvios; velocímetro pelo de 7 dias
+    const V = X.v2, VT = V ? V.tendencia : [], vh = (d) => VT.find((t) => t.dias === d) || null, v7 = vh(7), v30 = vh(30), v90 = vh(90);
+    const notaV = (t) => (!t ? null : t.estado === "apagado" ? { t: "Apagado", c: COR.t3, k: 2 } : t.nivel === "neutro" ? Object.assign({ k: 2 }, NOTAS[2]) :
+      Object.assign({ k: (t.direcao === "alta" ? 3 : 1) + (t.nivel === "forte" ? (t.direcao === "alta" ? 1 : -1) : 0) }, NOTAS[(t.direcao === "alta" ? 3 : 1) + (t.nivel === "forte" ? (t.direcao === "alta" ? 1 : -1) : 0)]));
+    const agulha = (t) => { if (!t || t.estado === "apagado" || t.z == null) return 0; const z = t.z, s = t.var_pct >= 0 ? 1 : -1;
+      return s * (z < 0.1 ? (z / 0.1) * 0.4 : z < 0.25 ? 0.4 + ((z - 0.1) / 0.15) * 0.8 : 1.2 + Math.min((z - 0.25) / 0.25, 1) * 0.8); };
+    const pctV = (v) => (v == null ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + F.n(Math.abs(v), 2) + "%"), acertoV = (t) => (t && t.prob_acerto != null ? F.n(t.prob_acerto * 100, 0) + "%" : "–");
+    const sv = notaV(v7);
+    // leque: dias úteis até 90 dias, interpolando variação e desvio entre os nós do modelo (0, 7, 30, 60 e 90 dias)
+    const P = [];
+    if (V && VT.length) {
+      const nos = [[0, 0, 0]].concat(VT.map((t) => [t.dias, t.var_pct, t.desvio_pct])), o = Date.parse(V.origem + "T12:00Z");
+      const interp = (dd, j) => { for (let k = 1; k < nos.length; k++) if (dd <= nos[k][0]) { const a = nos[k - 1], b = nos[k], w = (dd - a[0]) / (b[0] - a[0]); return a[j] + w * (b[j] - a[j]); } return nos[nos.length - 1][j]; };
+      let d = Date.parse(X.dias[n - 1].d + "T12:00Z");
+      while (true) { d += 864e5; const dt = new Date(d), dd = Math.round((d - o) / 864e5); if (dd > 90) break; if (dt.getUTCDay() === 0 || dt.getUTCDay() === 6 || dd <= 0) continue;
+        const vp = interp(dd, 1), sg = interp(dd, 2), e = (k) => V.referencial * Math.exp((vp + k * sg) / 100);
+        P.push({ d: dt.toISOString().slice(0, 10), dias: dd, med: e(0), i1: e(-1), s1: e(1), i2: e(-2), s2: e(2) }); }
+    }
+    const pNo = (dias) => { let m = -1, best = 1e9; P.forEach((q, i) => { const dd = Math.abs(q.dias - dias); if (dd < best) { best = dd; m = i; } }); return m; }, i30 = pNo(30), i90 = pNo(90);
     kpis("kpis-cambio", [
       { rotulo: viva + "Compra · BCP", valor: u.compra, dec: 2, un: "Gs/US$", destaque: true, nota: u.h + " · " + dm(X.hoje.d) + (X.aberto ? " · mercado aberto" : " · fechado") },
       { rotulo: viva + "Venda · BCP", valor: u.venda, dec: 2, un: "Gs/US$", destaque: true, nota: "média do dia " + g2(X.ref) },
       { rotulo: "Spread compra–venda", valor: u.spread, dec: 0, un: "bps", nota: "mediana de 30 dias: " + F.n(X.spread30, 0) + " bps" },
       { rotulo: "Dólar no dia", valor: X.varDia, pct: true, dec: 2, sinal: true, neutro: true, delta: X.varDia, deltaTxt: X.ontem ? "contra " + g2(X.ontem.c) + " de ontem" : "", nota: "" },
-      { rotulo: "Termômetro técnico", texto: sint ? '<span style="color:' + sint.c + '">' + sint.t + "</span>" : "–", nota: sint ? aFavor + " de " + validos.length + " métodos na mesma direção" : "faltam dias de histórico" },
-      { rotulo: "Projeção para 30 dias", valor: p30 ? p30.med : null, dec: 0, un: "Gs/US$", nota: p30 ? "80% de confiança: " + g0(p30.i80) + " a " + g0(p30.s80) : "faltam dias de histórico" },
-      { rotulo: "Melhor hora para vender dólar", texto: X.melhorVenda ? X.melhorVenda.h : "–", nota: X.melhorVenda ? "compra " + bps(X.melhorVenda.compra) + " sobre a média do dia · spread " + F.n(X.melhorVenda.spread, 0) : "" },
+      { rotulo: "Velocímetro · 7 dias", texto: sv ? '<span style="color:' + sv.c + '">' + sv.t + "</span>" : "–",
+        nota: !v7 ? "sem a previsão v2" : v7.estado === "apagado" ? "desligado: não vem ganhando de “não muda”" : pctV(v7.var_pct) + " esperado · acerto " + acertoV(v7) },
+      { rotulo: "Projeção para 30 dias", valor: v30 ? v30.centro : null, dec: 0, un: "Gs/US$", nota: v30 ? "1 desvio (≈ 4 em 5 vezes): " + g0(v30.faixa1[0]) + " a " + g0(v30.faixa1[1]) : "sem a previsão v2" },
+      { rotulo: "Melhor hora para trocar", texto: "10:30", nota: "janela boa das 10:00 às 11:30 · evitar 09:00, 09:30 e 13:00" },
     ]);
 
     // ---- histórico em velas, médias, picos e vales + leque da projeção (≈ 60 dias)
     const datas = X.dias.map((x) => dm(x.d)), cat = datas.concat(P.map((q) => dm(q.d))), conf = X.pv, ultF = +X.fech[n - 1].toFixed(1);
+    const p30 = i30 >= 0 ? P[i30] : null, p90 = i90 >= 0 ? P[i90] : null;
     const marca = (tipo) => conf.filter((q) => q.tipo === tipo).map((q) => ({ value: [q.i, +q.v.toFixed(1)], confirmado: q.confirmado }));
     const fut = (f) => X.dias.map((_, i) => (i === n - 1 ? f(null) : null)).concat(P.map((q) => +f(q).toFixed(1)));
     const leque = (nome, f, cor) => ({ name: nome, type: "line", data: fut(f), stack: "leque", stackStrategy: "all", symbol: "none", lineStyle: { opacity: 0 }, areaStyle: { color: cor, opacity: 1 }, itemStyle: { color: cor }, silent: true, tooltip: { show: false }, connectNulls: false, z: 1 });
-    const c80 = "rgba(234,242,236,.10)", c50 = "rgba(234,242,236,.22)";
+    const c80 = "rgba(234,242,236,.10)", c50 = "rgba(234,242,236,.22)";   // 2 desvios e 1 desvio
     desenhar("g-cambio-hist", base({
       grid: { left: r * 0.4, right: r * 1.4, top: r * 2.6, bottom: r * 0.3, containLabel: true },
-      legend: Object.assign(base().legend, { data: ["Dólar (vela do dia)", "Média de 10 dias", "Média de 50 dias", "Picos", "Vales"].concat(P.length ? ["Projeção (mediana)", { name: "50% de confiança", itemStyle: { color: "rgba(234,242,236,.5)" } }, { name: "80% de confiança", itemStyle: { color: "rgba(234,242,236,.25)" } }] : []) }),
+      legend: Object.assign(base().legend, { data: ["Dólar (vela do dia)", "Média de 10 dias", "Média de 50 dias", "Picos", "Vales"].concat(P.length ? ["Previsão v2 (centro)", { name: "1 desvio (≈ 4 em 5)", itemStyle: { color: "rgba(234,242,236,.5)" } }, { name: "2 desvios (≈ 19 em 20)", itemStyle: { color: "rgba(234,242,236,.25)" } }] : []) }),
       xAxis: eixoX({ type: "category", data: cat, boundaryGap: true, axisLabel: { color: COR.t3, fontSize: r * 0.76, hideOverlap: true, interval: Math.max(0, Math.floor(cat.length / 13) - 1) } }),
-      yAxis: eixoY(g0, { min: (v) => Math.floor((v.min - (v.max - v.min) * 0.09) / 50) * 50, max: (v) => Math.ceil((v.max + (v.max - v.min) * 0.09) / 50) * 50 }),
+      yAxis: eixoY(g0, (() => { const vs = X.dias.flatMap((x) => [x.l, x.h]).concat(P.flatMap((q) => [q.i1, q.s1])), lo = Math.min(...vs), hi = Math.max(...vs), m = (hi - lo) * 0.09;
+        return { min: Math.floor((lo - m) / 50) * 50, max: Math.ceil((hi + m) / 50) * 50 }; })()),
       tooltip: Object.assign(base().tooltip, { formatter: (ps) => { const i = ps[0].dataIndex;
-        if (i >= n) { const q = P[i - n]; return "<b>Projeção para " + F.dia(q.d) + "</b> · " + q.k + " pregões à frente<br>mediana " + g0(q.med) + "<br>50% de confiança: " + g0(q.i50) + " a " + g0(q.s50) + "<br>80% de confiança: " + g0(q.i80) + " a " + g0(q.s80); }
+        if (i >= n) { const q = P[i - n]; return "<b>Previsão v2 para " + F.dia(q.d) + "</b> · " + q.dias + " dias depois de " + dm(V.origem) + "<br>centro " + g0(q.med) + "<br>1 desvio (≈ 4 em 5 vezes): " + g0(q.i1) + " a " + g0(q.s1) + "<br>2 desvios (≈ 19 em 20): " + g0(q.i2) + " a " + g0(q.s2) +
+          "<br><span style='opacity:.8'>entre os prazos do modelo (7, 30, 60 e 90 dias), interpolado</span>"; }
         const x = X.dias[i];
         return "<b>" + F.dia(x.d) + "</b><br>abertura " + g2(x.o) + " · máxima " + g2(x.h) + "<br>mínima " + g2(x.l) + " · fechamento " + g2(x.c) + "<br>compra " + g2(x.compra) + " · venda " + g2(x.venda) +
           (X.m10[i] != null ? "<br>média 10: " + g2(X.m10[i]) : "") + (X.m50[i] != null ? " · média 50: " + g2(X.m50[i]) : "") + (X.ifr[i] != null ? "<br>IFR 14: " + F.n(X.ifr[i], 0) : ""); } }),
@@ -534,48 +556,51 @@
         { name: "Vales", type: "scatter", data: marca("vale"), symbol: "triangle", symbolSize: r * 0.8, symbolOffset: [0, r * 0.75], itemStyle: { color: COR.py, borderColor: "#06130C", borderWidth: 1 }, z: 6, tooltip: { show: false },
           label: { show: true, position: "bottom", distance: r * 0.9, formatter: (q) => F.n(q.value[1], 0), color: COR.tinta, fontSize: r * 0.74, fontWeight: 600 }, labelLayout: { hideOverlap: true } },
       ].concat(P.length ? [
-        leque("_leque", (q) => (q ? q.i80 : ultF), "rgba(0,0,0,0)"), leque("_80a", (q) => (q ? q.i50 - q.i80 : 0), c80), leque("50% de confiança", (q) => (q ? q.s50 - q.i50 : 0), c50), leque("80% de confiança", (q) => (q ? q.s80 - q.s50 : 0), c80),
-        linha("Projeção (mediana)", fut((q) => (q ? q.med : ultF)), COR.tinta, { connectNulls: false, lineStyle: { width: 2, color: COR.tinta, type: "dashed" }, z: 5,
+        leque("_leque", (q) => (q ? q.i2 : V.referencial), "rgba(0,0,0,0)"), leque("_2a", (q) => (q ? q.i1 - q.i2 : 0), c80), leque("1 desvio (≈ 4 em 5)", (q) => (q ? q.s1 - q.i1 : 0), c50), leque("2 desvios (≈ 19 em 20)", (q) => (q ? q.s2 - q.s1 : 0), c80),
+        linha("Previsão v2 (centro)", fut((q) => (q ? q.med : V.referencial)), COR.tinta, { connectNulls: false, lineStyle: { width: 2, color: COR.tinta, type: "dashed" }, z: 5,
           markLine: { silent: true, symbol: "none", data: [{ xAxis: n - 1 }], lineStyle: { color: COR.t3, width: 1, type: "solid" }, label: { formatter: "hoje", color: COR.t2, fontSize: r * 0.72, position: "insideEndTop" } } }),
-        { name: "_marcos", type: "scatter", data: [p30 ? [n + 20, +p30.med.toFixed(1), "30 dias"] : null, p60 ? [n + 41, +p60.med.toFixed(1), "60 dias"] : null].filter(Boolean), symbolSize: r * 0.6, itemStyle: { color: COR.tinta, borderColor: "#06130C", borderWidth: 2 }, z: 7, tooltip: { show: false },
+        { name: "_marcos", type: "scatter", data: [p30 ? [n + i30, +p30.med.toFixed(1), "30 dias"] : null, p90 ? [n + i90, +p90.med.toFixed(1), "90 dias"] : null].filter(Boolean), symbolSize: r * 0.6, itemStyle: { color: COR.tinta, borderColor: "#06130C", borderWidth: 2 }, z: 7, tooltip: { show: false },
           label: { show: true, position: "top", distance: r * 0.5, formatter: (q) => q.value[2] + "\n" + F.n(q.value[1], 0), color: COR.tinta, fontSize: r * 0.76, fontWeight: 600, lineHeight: r * 0.95, backgroundColor: "rgba(6,19,12,.6)", padding: [3, 6], borderRadius: 5, align: "center" } },
       ] : []),
     }));
 
-    // ---- termômetro técnico: síntese dos métodos (−2 forte queda … +2 forte alta)
+    // ---- velocímetro (modelo v2, 7 dias): direção e força pelo z = |previsão| ÷ desvio; sinal fraco = neutro; chave desligada = apagado
     const elT = document.getElementById("g-cambio-termo"), wT = elT.clientWidth || 300, hT = elT.clientHeight || 150, raio = Math.max(36, Math.min(hT * 0.6, wT * 0.4));
-    desenhar("g-cambio-termo", X.sintese != null ? { backgroundColor: "transparent", animationDuration: 1400, animationEasing: "elasticOut",
+    desenhar("g-cambio-termo", v7 ? { backgroundColor: "transparent", animationDuration: 1400, animationEasing: "elasticOut",
       series: [{ type: "gauge", min: -2, max: 2, startAngle: 180, endAngle: 0, center: [wT / 2, hT * 0.68], radius: raio, splitNumber: 4,
-        axisLine: { roundCap: false, lineStyle: { width: Math.max(8, raio * 0.16), color: NOTAS.map((q, i) => [(i + 1) / 5, q.c]) } },
-        pointer: { length: "68%", width: Math.max(4, r * 0.34), itemStyle: { color: COR.tinta } }, anchor: { show: true, size: r * 0.75, itemStyle: { color: COR.tinta, borderColor: "#06130C", borderWidth: 2 } },
+        axisLine: { roundCap: false, lineStyle: { width: Math.max(8, raio * 0.16), color: NOTAS.map((q, i) => [(i + 1) / 5, v7.estado === "apagado" ? "rgba(140,154,146,.35)" : q.c]) } },
+        pointer: { length: "68%", width: Math.max(4, r * 0.34), itemStyle: { color: v7.estado === "apagado" ? COR.t3 : COR.tinta } }, anchor: { show: true, size: r * 0.75, itemStyle: { color: COR.tinta, borderColor: "#06130C", borderWidth: 2 } },
         axisTick: { show: false }, splitLine: { show: false }, axisLabel: { show: false }, title: { show: false },
-        detail: { show: true, offsetCenter: [0, "30%"], formatter: () => "{t|" + sint.t.toUpperCase() + "}" + (X.graus != null ? "  {g|" + Math.round(X.graus) + "/100}" : ""), backgroundColor: "rgba(6,19,12,.5)", padding: [3, 8], borderRadius: 6,
-          rich: { t: { color: sint.c, fontSize: r * 1.02, fontWeight: 700 }, g: { color: COR.tinta, fontSize: r * 0.82, fontWeight: 600 } } },
-        data: [{ value: +X.sintese.toFixed(2) }] }] } : null, "Faltam dias de histórico para a leitura técnica.");
+        detail: { show: true, offsetCenter: [0, "30%"], formatter: () => "{t|" + sv.t.toUpperCase() + "}" + (v7.prob_acerto != null ? "  {g|acerto " + acertoV(v7) + "}" : ""), backgroundColor: "rgba(6,19,12,.5)", padding: [3, 8], borderRadius: 6,
+          rich: { t: { color: sv.c, fontSize: r * 1.02, fontWeight: 700 }, g: { color: COR.tinta, fontSize: r * 0.78, fontWeight: 600 } } },
+        data: [{ value: +agulha(v7).toFixed(3) }] }] } : null, "Aguardando a previsão do modelo v2 (robô do repositório).");
+    // ao lado do ponteiro: os quatro prazos do modelo e o de 6 meses (só faixa)
+    const elH = document.getElementById("termo-hist");
+    if (!V) elH.innerHTML = '<p class="th-rod">Sem o arquivo da previsão v2 agora.</p>';
+    else {
+      const linhaV = (t) => { const nv = notaV(t); return "<tr><th>" + t.horizonte + "</th><td>" + (t.estado === "apagado" ? "–" : pctV(t.var_pct)) + "</td><td>" + g0(t.faixa1[0]) + " a " + g0(t.faixa1[1]) +
+        "</td><td style='color:" + nv.c + "'>" + nv.t + (t.estado === "apagado" ? "" : " · " + acertoV(t)) + "</td></tr>"; };
+      const L = V.longo;
+      elH.innerHTML = '<p class="th-tit">Modelo v2 · ' + (V.grade === "sexta" ? "fechamento de sexta " : "referencial de ") + F.dia(V.origem) + ": " + g2(V.referencial) + "</p>" +
+        '<table class="th-tab"><thead><tr><th></th><th>esperado</th><th>1 desvio</th><th>leitura · acerto</th></tr></thead><tbody>' + VT.map(linhaV).join("") +
+        (L ? "<tr><th>6 meses</th><td>–</td><td>" + g0(L.faixa1[0]) + " a " + g0(L.faixa1[1]) + "</td><td class='apagado'>sem previsão</td></tr>" : "") +
+        '</tbody></table><p class="th-rod">1 desvio: cerca de 4 em 5 resultados ficaram dentro. Acerto: o sentido confirmado, 2004–2026, com sinais dessa força. Tendência, não recomendação.</p>';
+    }
+    // a análise técnica fica como contexto: não entra no velocímetro
     const escala = (nota) => '<span class="escala">' + NOTAS.map((q, i) => '<i' + (nota != null && i === nota + 2 ? ' class="on" style="background:' + q.c + '"' : "") + "></i>").join("") + "</span>";
     const linhaMet = (m) => "<tr><th>" + m.nome + "<small>" + m.det + "</small></th><td>" + escala(m.nota) + "</td><td class='rec' style='color:" + (m.nota == null ? "inherit" : NOTAS[m.nota + 2].c) + "'>" + (m.nota == null ? "–" : NOTAS[m.nota + 2].t) + "</td></tr>";
     const grupo = (tipo, titulo) => { const ms = X.metodos.filter((m) => m.tipo === tipo); return ms.length ? "<tr class='grupo'><th colspan='3'>" + titulo + "</th></tr>" + ms.map(linhaMet).join("") : ""; };
-    document.getElementById("metodos-cambio").innerHTML = '<table class="conta metodos"><tbody>' + grupo("tendência", "Seguidores de tendência · dizem para onde o dólar está indo") +
-      grupo("oscilador", "Osciladores · avisam de exagero, leitura contrária") + "</tbody></table>";
-    // ---- ao lado do ponteiro: o que o dólar fez depois, nas vezes em que o termômetro marcou parecido (BCP desde 2010)
-    const TH = X.termoHist, elH = document.getElementById("termo-hist");
-    const pp = (v) => (v == null ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + F.n(Math.abs(v) * 100, 1) + "%");
-    if (!TH || !TH.nDias) elH.innerHTML = X.graus == null ? "" : '<p class="th-rod">' + (TH ? "Nenhum dia desde " + (TH.desde || "2010").slice(0, 4) + " com leitura parecida no dólar do BCP." : "Aguardando a série longa do BCP.") + "</p>";
-    else {
-      const lo = Math.max(0, Math.round(TH.graus - TH.tol)), hi = Math.min(100, Math.round(TH.graus + TH.tol)), t30 = TH.horizontes.find((h) => h.h === 30);
-      elH.innerHTML = '<p class="th-tit">Nas vezes em que marcou de ' + lo + " a " + hi + "/100, o dólar depois:</p>" +
-        '<table class="th-tab"><thead><tr><th></th><th>mediana</th><th>80% das vezes</th><th>subiu</th></tr></thead><tbody>' +
-        TH.horizontes.map((h) => { const p = h.parecido; return "<tr><th>" + h.h + " dias</th><td>" + (p ? pp(p.med) : "–") + "</td><td>" + (p ? pp(p.p10) + " a " + pp(p.p90) : "–") + "</td><td>" + (p ? F.n(p.subiu * 100, 0) + "%" : "–") + "</td></tr>"; }).join("") +
-        '</tbody></table><p class="th-rod">' + F.n(TH.nDias, 0) + " dias em " + TH.episodios + " episódios desde " + TH.desde.slice(0, 4) +
-        (t30 && t30.todos ? " · em qualquer dia, 30 dias: " + pp(t30.todos.med) + " (" + pp(t30.todos.p10) + " a " + pp(t30.todos.p90) + ")" : "") + "</p>";
-    }
+    const sint = notaDe(X.sintese);
+    document.getElementById("metodos-cambio").innerHTML = '<table class="conta metodos"><tbody>' +
+      "<tr class='grupo'><th colspan='3'>Análise técnica · contexto, não entra no velocímetro" + (sint ? " · resumo: <span style='color:" + sint.c + "'>" + sint.t.toLowerCase() + "</span>" : "") + "</th></tr>" +
+      grupo("tendência", "Seguidores de tendência · dizem para onde o dólar está indo") + grupo("oscilador", "Osciladores · avisam de exagero, leitura contrária") + "</tbody></table>";
 
     // ---- o dia: compra e venda de hoje sobre o dia típico dos últimos 60 pregões
     const cortes = [...new Set(["08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "12:30", "13:00"].concat(X.tipico.map((t) => t.h)))].sort();
     const reaisHoje = X.hoje.cortes.filter((c) => !c.semNeg), refHoje = C.media(reaisHoje.map((c) => c.medio));
     const doDia = (campo) => cortes.map((h) => { const c = reaisHoje.find((q) => q.h === h); return c ? +c[campo].toFixed(2) : null; });
     const tipo = (campo) => cortes.map((h) => { const t = X.tipico.find((q) => q.h === h && q.n >= 10); return t ? +(refHoje * (1 + t[campo] / 1e4)).toFixed(2) : null; });
-    const tc = tipo("compra"), tv = tipo("venda"), mv = X.melhorVenda;
+    const tc = tipo("compra"), tv = tipo("venda");
     desenhar("g-cambio-dia", base({
       xAxis: eixoX({ type: "category", data: cortes, boundaryGap: false }), yAxis: eixoY(g0),
       legend: Object.assign(base().legend, { data: ["Compra hoje", "Venda hoje", { name: "Dia típico (60 pregões)", itemStyle: { color: "rgba(234,242,236,.4)" } }] }),
@@ -587,7 +612,10 @@
         { name: "Dia típico (60 pregões)", type: "line", data: tv.map((v, i) => (v == null || tc[i] == null ? null : +(v - tc[i]).toFixed(2))), stack: "tip", stackStrategy: "all", symbol: "none", lineStyle: { color: COR.magenta, width: 1, type: "dashed", opacity: 0.7 }, areaStyle: { color: COR.faixa },
           itemStyle: { color: "rgba(234,242,236,.4)" }, silent: true, tooltip: { show: false } },
         linha("Compra hoje", doDia("compra"), COR.py, Object.assign({ showSymbol: true, connectNulls: false, lineStyle: { width: 2.5, color: COR.py },
-          markLine: mv ? { silent: true, symbol: "none", data: [{ xAxis: mv.h }], lineStyle: { color: COR.tinta, width: 1.2, type: "dashed" }, label: { formatter: "melhor hora para vender", color: COR.tinta, fontSize: r * 0.74, position: "insideEndTop", backgroundColor: "rgba(6,19,12,.55)", padding: [2, 4], borderRadius: 4 } } : undefined }, rotuloFim(g0, COR.py))),
+          markLine: { silent: true, symbol: "none", data: [{ xAxis: "10:30" }], lineStyle: { color: COR.tinta, width: 1.2, type: "dashed" }, label: { formatter: "melhor horário · 10:30", color: COR.tinta, fontSize: r * 0.74, position: "insideEndTop", backgroundColor: "rgba(6,19,12,.55)", padding: [2, 4], borderRadius: 4 } },
+          markArea: { silent: true, data: [[{ xAxis: "10:00", itemStyle: { color: "rgba(10,172,35,.10)" }, label: { show: true, formatter: "janela boa", position: "insideBottom", color: COR.t2, fontSize: r * 0.7 } }, { xAxis: "11:30" }],
+            [{ xAxis: "08:30", itemStyle: { color: "rgba(220,60,61,.08)" }, label: { show: true, formatter: "evitar", position: "insideBottom", color: COR.t3, fontSize: r * 0.7 } }, { xAxis: "09:30" }],
+            [{ xAxis: "12:30", itemStyle: { color: "rgba(220,60,61,.08)" } }, { xAxis: "13:00" }]] } }, rotuloFim(g0, COR.py))),
         linha("Venda hoje", doDia("venda"), COR.magenta, Object.assign({ showSymbol: true, connectNulls: false, lineStyle: { width: 2.5, color: COR.magenta } }, rotuloFim(g0, COR.magenta))),
       ],
     }));
@@ -611,9 +639,15 @@
     const linhasPv = ult4.map((q, k) => { const ant = k > 0 ? ult4[k - 1] : X.pv[X.pv.length - ult4.length - 1];
       return "<tr><th>" + (q.tipo === "pico" ? '<i class="tri pico"></i>Pico' : '<i class="tri vale"></i>Vale') + (q.confirmado ? "" : " <span class='apagado'>(em formação)</span>") + "</th><td>" + dm(X.dias[q.i].d) + "</td><td>" + g0(q.v) +
         "</td><td>" + (ant ? F.pct(q.v / ant.v - 1, 1, true) : "–") + "</td><td>" + (ant ? q.i - ant.i : "–") + "</td></tr>"; }).reverse().join("");
-    const linProj = (rot, q) => (q ? "<tr><th>" + rot + " <span class='apagado'>· " + dm(q.d) + "</span></th><td>" + g0(q.med) + "</td><td>" + g0(q.i50) + " a " + g0(q.s50) + "</td><td>" + g0(q.i80) + " a " + g0(q.s80) + "</td></tr>" : "");
+    const Q = (V && V.qualidade) || {};
+    const linProj = (t) => "<tr><th>" + t.horizonte + " <span class='apagado'>· " + dm(t.alvo) + (t.selo === "instavel" ? " · instável" : "") + "</span></th><td>" +
+      (t.estado === "apagado" ? "<span class='apagado'>apagado · </span>" : "") + g0(t.centro) + "</td><td>" + g0(t.faixa1[0]) + "–" + g0(t.faixa1[1]) + "</td><td>" + g0(t.faixa2[0]) + "–" + g0(t.faixa2[1]) + "</td></tr>";
+    const ganhos = VT.map((t) => { const q = (Q[t.horizonte] || {}).publicado; return q ? t.horizonte.replace(" dias", " d") + " " + (q.ganho_pct > 0 ? "+" : "") + F.n(q.ganho_pct, 1) + "%" : null; }).filter(Boolean).join(" · ");
+    const LV = V && V.longo;
     document.getElementById("tecnica-cambio").innerHTML =
-      (P.length ? '<table class="conta"><thead><tr><th>Projeção</th><th>Mediana</th><th>50% de confiança</th><th>80% de confiança</th></tr></thead><tbody>' + linProj("Em 30 dias", p30) + linProj("Em 60 dias", p60) + "</tbody></table>" : "") +
+      (V ? '<table class="conta"><thead><tr><th>Prazo</th><th>Centro</th><th>1 desvio</th><th>2 desvios</th></tr></thead><tbody>' + VT.map(linProj).join("") +
+        (LV ? "<tr><th>6 meses <span class='apagado'>· " + dm(LV.alvo) + "</span></th><td><span class='apagado'>sem previsão</span></td><td>" + g0(LV.faixa1[0]) + "–" + g0(LV.faixa1[1]) + "</td><td>" + g0(LV.faixa2[0]) + "–" + g0(LV.faixa2[1]) + "</td></tr>" : "") +
+        "</tbody></table>" + (ganhos ? "<p class='nota-conta'>Ganho sobre “não muda”, 2004 a hoje: " + ganhos + ". 1 desvio conteve cerca de 4 em 5 resultados; 2 desvios, 19 em 20.</p>" : "") : '<p class="vazio">Sem a previsão do modelo v2 agora.</p>') +
       '<table class="conta premissas"><thead><tr><th>Níveis de hoje</th><th></th></tr></thead><tbody>' +
       "<tr><th>Resistência (último pico confirmado)</th><td>" + g0(X.resistencia) + " <span class='apagado'>" + dist(X.resistencia) + "</span></td></tr>" +
       "<tr><th>Suporte (último vale confirmado)</th><td>" + g0(X.suporte) + " <span class='apagado'>" + dist(X.suporte) + "</span></td></tr>" +
@@ -622,8 +656,9 @@
       "<tr><th>Máxima e mínima desde " + dm(X.dias[0].d) + "</th><td>" + g0(X.max) + " · " + g0(X.min) + "</td></tr>" +
       "</tbody></table>" +
       '<table class="conta premissas"><thead><tr><th>Picos e vales</th><th>Data</th><th>Gs/US$</th><th>Variação</th><th>Pregões</th></tr></thead><tbody>' + linhasPv + "</tbody></table>" +
-      '<p class="nota-conta">' + (X.proj ? "Projeção estatística, não promessa: parte do último fechamento, leva a tendência recente (" + F.pct(X.proj.tendDia, 2, true) + " ao dia, que perde força a cada 10 pregões) e abre o leque pela oscilação diária dos últimos 60 pregões (" + F.pct(X.proj.volDia, 2) + "). " : "") +
-      "No estudo deste par, quem funcionou foram a tendência (médias) e o horário da conversão; os osciladores, como o IFR, não deram resultado.</p>";
+      '<p class="nota-conta">' + (V ? "Modelo v2 do estudo do câmbio: média de um ridge e de um random forest sobre 24 sinais (o próprio dólar, o real, o dólar contra emergentes, VIX, bolsa e juro dos EUA, risco-país, inflação, juros, reservas e câmbio real), reestimados só com o passado. " +
+        "Ganho = quanto o modelo errou menos que “o câmbio não muda”, nas previsões de 2004 até hoje. Cada prazo é desligado quando as últimas 260 previsões vencidas não ganharam de “não muda”. De 6 meses em diante nenhum modelo venceu: só a faixa. " : "") +
+      "Os níveis e os picos e vales são leitura técnica, para contexto.</p>";
   }
 
   // ================================================================== notícias (faixa na tela de câmbio)

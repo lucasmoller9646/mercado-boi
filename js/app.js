@@ -116,9 +116,9 @@
     try {
       cards();
       const anc = D ? D.anc : await window.Dados.ancoras();
-      const [gordo, ind, lotes, b3, fx, yp, cme, br, nts] = await Promise.all([window.Dados.gordo(), window.Dados.indicador(), window.Dados.lotes(), window.Dados.b3(), window.Dados.cambio(), window.Dados.ypoti(S.ponte, S.chave), window.Dados.cme(), window.Dados.boiBr(), window.Dados.noticias()]);
+      const [gordo, ind, lotes, b3, fx, yp, cme, br, nts, v2] = await Promise.all([window.Dados.gordo(), window.Dados.indicador(), window.Dados.lotes(), window.Dados.b3(), window.Dados.cambio(), window.Dados.ypoti(S.ponte, S.chave), window.Dados.cme(), window.Dados.boiBr(), window.Dados.noticias(), window.Dados.previsaoV2()]);
       // se uma fonte falhar numa atualização, fica o que já estava na tela
-      const novo = { anc, gordo, ind, lotes, b3, fx, yp, cme, br, noticias: nts || (D && D.noticias) || null };
+      const novo = { anc, gordo, ind, lotes, b3, fx, yp, cme, br, noticias: nts || (D && D.noticias) || null, v2: v2 || (D && D.v2) || null };
       if (D && !br.hoje && D.br) novo.br = D.br;
       if (D && !(cme && cme.contratos.length)) novo.cme = D.cme;
       if (D) { if (!gordo.length) novo.gordo = D.gordo; if (!ind.length) novo.ind = D.ind; if (!lotes.length) novo.lotes = D.lotes; if (!b3.bgi.length) novo.b3 = D.b3; if (!fx.brl) novo.fx = D.fx; if (!yp.ligado && D.yp.ligado) novo.yp = D.yp; }
