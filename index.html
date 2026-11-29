@@ -14,7 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mercado do Boi">
-<link rel="stylesheet" href="css/app.css?v=2026-11-27h">
+<link rel="stylesheet" href="css/app.css?v=2026-11-29a">
 </head>
 <body>
 <div class="fundo" aria-hidden="true"><i class="foto"></i><i class="veu-foto"></i><i class="bolha b1"></i><i class="bolha b2"></i><i class="bolha b3"></i><i class="grao"></i></div>
@@ -110,6 +110,10 @@
           <div class="corpo"><div class="grafico" id="g-cambio-dia"></div><p class="vazio" hidden></p></div></article>
         <article class="cartao vidro" style="grid-area:ifr"><header><h2>Força relativa (IFR de 14 dias)</h2><p>Mede se o dólar subiu ou caiu rápido demais</p></header>
           <div class="corpo"><div class="grafico" id="g-cambio-ifr"></div><p class="vazio" hidden></p></div></article>
+        <article class="cartao vidro" style="grid-area:moedas"><header><h2>Guarani, real e DXY</h2>
+          <p id="sub-moedas">Índice 100 no início do período</p>
+          <div id="alt-moedas" class="alterna" role="group" aria-label="Período"><button data-modo="3m" aria-pressed="false">3M</button><button data-modo="6m" aria-pressed="false">6M</button><button data-modo="1a" aria-pressed="true">1A</button><button data-modo="3a" aria-pressed="false">3A</button><button data-modo="5a" aria-pressed="false">5A</button></div></header>
+          <div class="corpo"><div class="grafico" id="g-cambio-moedas"></div><p class="vazio" hidden></p></div></article>
         <article class="cartao vidro" style="grid-area:tec"><header><h2>Projeção e níveis</h2><p>Para 30 e 60 dias, com suporte, resistência e os últimos picos e vales</p></header>
           <div class="corpo rolavel" id="tecnica-cambio"></div></article>
       </div>
@@ -135,12 +139,12 @@
 </aside>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
-<script src="js/config.js?v=2026-11-27h"></script>
-<script src="js/calc.js?v=2026-11-27h"></script>
-<script src="js/info.js?v=2026-11-27h"></script>
-<script src="js/dados.js?v=2026-11-27h"></script>
-<script src="js/modelo.js?v=2026-11-27h"></script>
-<script src="js/telas.js?v=2026-11-27h"></script>
-<script src="js/app.js?v=2026-11-27h"></script>
+<script src="js/config.js?v=2026-11-29a"></script>
+<script src="js/calc.js?v=2026-11-29a"></script>
+<script src="js/info.js?v=2026-11-29a"></script>
+<script src="js/dados.js?v=2026-11-29a"></script>
+<script src="js/modelo.js?v=2026-11-29a"></script>
+<script src="js/telas.js?v=2026-11-29a"></script>
+<script src="js/app.js?v=2026-11-29a"></script>
 </body>
 </html>

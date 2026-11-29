@@ -106,6 +106,11 @@
       conta: "Linhas cheias: compra e venda de hoje. Faixa cinza: o dia típico, isto é, a mediana de quanto a compra e a venda de cada horário ficam acima ou abaixo da média do próprio dia, aplicada sobre a média de hoje. A distância entre as duas linhas é o spread.",
       ler: "Quem vende dólar recebe a cotação de compra: a melhor hora é quando a borda de baixo da faixa está mais alta e a faixa mais estreita. Quem compra dólar paga a de venda: melhor quando a borda de cima está mais baixa. A linha tracejada vertical marca a melhor hora típica para vender.",
     },
+    "g-cambio-moedas": {
+      fonte: "Guarani: cotização referencial do BCP dia a dia e, no dia de hoje, a média do BCP do painel. Real: PTAX de venda do Banco Central do Brasil e, hoje, o dólar comercial do momento. DXY: índice do dólar da ICE (fechamento diário, via Yahoo). O robô do repositório atualiza as três séries.",
+      conta: "Cada linha é dividida pelo seu valor no início do período escolhido (3 meses a 5 anos) e multiplicada por 100. As três estão como moeda local por dólar, então todas sobem quando o dólar se fortalece.",
+      ler: "Se o guarani sobe junto com o DXY, é o dólar ganhando força no mundo; se sobe sozinho, a causa é local (BCP, Paraguai). Se acompanha o real e não o DXY, o motor é o Brasil, maior parceiro comercial. A distância entre as linhas no fim do período é quanto cada moeda perdeu ou ganhou contra o dólar desde o início.",
+    },
     "g-cambio-ifr": {
       fonte: "Fechamentos diários do dólar do BCP.",
       conta: "Índice de Força Relativa de 14 pregões (método de Wilder): compara o tamanho médio das altas com o das quedas e devolve um número de 0 a 100.",

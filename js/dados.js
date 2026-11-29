@@ -28,10 +28,12 @@
 
   // ------------------------------------------------------------ séries embutidas (âncoras)
   async function ancoras() {
-    const [boi, milho, pyg] = await Promise.all([pegar("data/boi_ancora.json", "json"), pegar("data/milho_ancora.json", "json"),
+    const [boi, milho, pyg, moedas] = await Promise.all([pegar("data/boi_ancora.json", "json"), pegar("data/milho_ancora.json", "json"),
       // dólar do BCP dia a dia desde 2010 (cotização referencial, gravada pelo robô): histórico do termômetro técnico
-      pegar("data/pyg_historico.json?t=" + Math.floor(Date.now() / 36e5), "json", 20000).then((j) => (j && j.d && j.d.length > 300 ? j : null)).catch(() => null)]);
-    return { boi, milho, pyg };
+      pegar("data/pyg_historico.json?t=" + Math.floor(Date.now() / 36e5), "json", 20000).then((j) => (j && j.d && j.d.length > 300 ? j : null)).catch(() => null),
+      // real (PTAX) e DXY dia a dia desde 2010, para o gráfico de índice 100
+      pegar("data/moedas_historico.json?t=" + Math.floor(Date.now() / 36e5), "json", 20000).catch(() => null)]);
+    return { boi, milho, pyg, moedas };
   }
 
   // ------------------------------------------------------------ boi gordo (Valor Agro)

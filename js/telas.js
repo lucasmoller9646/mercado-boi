@@ -342,6 +342,7 @@
   // ================================================================== TELA 3 — lucratividade
   const lembra = { ler(k, p) { try { return localStorage.getItem(k) || p; } catch (e) { return p; } }, gravar(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* só nesta sessão */ } } };
   let lucroModo = lembra.ler("mb:lucroModo", "usd"), operModo = lembra.ler("mb:operModo", "real"), mesFixo = null, ultimoM = null;
+  let janMoedas = lembra.ler("mb:janMoedas", "1a");
   /** Solta o mês fixado pelo clique (ao trocar de tela a conta volta para hoje). */
   function soltarMes() { mesFixo = null; }
 
@@ -452,8 +453,38 @@
   const NOTAS = [{ t: "Forte queda", c: "#dc3c3d" }, { t: "Queda", c: "#c4776f" }, { t: "Neutro", c: "#8c9a92" }, { t: "Alta", c: "#6dbd80" }, { t: "Forte alta", c: "#0aac23" }];
   const notaDe = (v) => (v == null || !isFinite(v) ? null : NOTAS[v >= 1.2 ? 4 : v >= 0.4 ? 3 : v > -0.4 ? 2 : v > -1.2 ? 1 : 0]);
 
+  /** Gs/US$, R$/US$ e DXY em índice 100 no começo do período escolhido: as três sobem quando o dólar se fortalece. */
+  function moedasIndice(M) {
+    ultimoM = M;
+    const Mo = M.moedas || {}, r = rem(), meses = { "3m": 3, "6m": 6, "1a": 12, "3a": 36, "5a": 60 }[janMoedas] || 12;
+    document.querySelectorAll("#alt-moedas button").forEach((bt) => bt.setAttribute("aria-pressed", String(bt.dataset.modo === janMoedas)));
+    const fim = [Mo.pyg, Mo.brl, Mo.dxy].filter(Boolean).map((s) => s.d[s.d.length - 1]).sort().pop();
+    if (!fim) { desenhar("g-cambio-moedas", null, "Aguardando as séries do guarani, do real e do DXY (robô do repositório)."); return; }
+    const ini = new Date(Date.parse(fim + "T12:00Z") - meses * 30.44 * 864e5).toISOString().slice(0, 10);
+    const defs = [["Gs/US$ (BCP)", Mo.pyg, COR.py, 0], ["R$/US$ (PTAX)", Mo.brl, COR.br, 3], ["DXY", Mo.dxy, COR.amarelo, 2]];
+    const series = [], niveis = {};
+    for (const [nome, s, cor, dec] of defs) {
+      if (!s) continue;
+      // base = último valor até o início do período (ou o primeiro depois dele)
+      let k = s.d.findIndex((d) => d > ini); if (k < 0) continue; if (k > 0) k--;
+      const b = s.v[k], pts = []; niveis[nome] = { s, dec };
+      for (let i = k; i < s.d.length; i++) pts.push([s.d[i], +(s.v[i] / b * 100).toFixed(2)]);
+      series.push(linha(nome, pts, cor, rotuloFim((v) => F.n(v, 1), cor)));
+    }
+    const nivel = (nome, d) => { const N = niveis[nome]; if (!N) return ""; const i = N.s.d.indexOf(d); return i < 0 ? "" : " · " + F.n(N.s.v[i], N.dec); };
+    document.getElementById("sub-moedas").textContent = "Índice 100 em " + F.dia(ini);
+    desenhar("g-cambio-moedas", base({
+      xAxis: eixoTempo(), yAxis: eixoY((v) => F.n(v, 0)),
+      tooltip: Object.assign(base().tooltip, { formatter: (ps) => { const d = new Date(ps[0].value[0]).toISOString().slice(0, 10);
+        return F.dia(d) + ps.map((p) => "<br>" + p.marker + p.seriesName + ": <b>" + F.n(p.value[1], 1) + "</b>" + nivel(p.seriesName, d)).join(""); } }),
+      legend: Object.assign(base().legend, { data: series.map((s) => s.name) }),
+      series: series.concat([linhaRef("_100", 100, COR.t3, () => "100")]),
+    }));
+  }
+
   function telaCambio(M) {
     noticias(M);
+    moedasIndice(M);
     const X = M.cambio, r = rem(), semDados = M.S.chave ? "Aguardando o câmbio do BCP (ponte de dados não respondeu)." : "Falta a chave da ponte neste navegador: abra a engrenagem (⚙), cole a chave de acesso e salve.";
     const ids = ["g-cambio-hist", "g-cambio-termo", "g-cambio-dia", "g-cambio-ifr"];
     if (!X) {
@@ -638,6 +669,7 @@
   // ------------------------------------------------------------------ controles dentro dos cartões
   document.getElementById("alt-lucro").addEventListener("click", (e) => { const bt = e.target.closest("button[data-modo]"); if (!bt) return; lucroModo = bt.dataset.modo; lembra.gravar("mb:lucroModo", lucroModo); if (ultimoM) telaLucro(ultimoM); });
   document.getElementById("alt-oper").addEventListener("click", (e) => { const bt = e.target.closest("button[data-modo]"); if (!bt) return; operModo = bt.dataset.modo; lembra.gravar("mb:operModo", operModo); if (ultimoM) telaLucro(ultimoM); });
+  document.getElementById("alt-moedas").addEventListener("click", (e) => { const bt = e.target.closest("button[data-modo]"); if (!bt) return; janMoedas = bt.dataset.modo; lembra.gravar("mb:janMoedas", janMoedas); if (ultimoM) moedasIndice(ultimoM); });
   document.getElementById("bt-hoje").addEventListener("click", () => { mesFixo = null; if (ultimoM) telaLucro(ultimoM); });
 
   window.Telas = { F, COR, telaGordo, telaReposicao, telaLucro, telaCambio, cotacoes, caberCotacoes, piscar, reanimar, redimensionar, contar, soltarMes };

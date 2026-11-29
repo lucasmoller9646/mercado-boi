@@ -89,6 +89,14 @@
     D.fx.histPyg.d.forEach((d, i) => fxMapa.set(d, D.fx.histPyg.v[i]));
     // câmbio do BCP (referencial do mercado flutuante): quando existe, é ele que vale no painel inteiro
     M.cambio = cambio(D.yp.cambioBcp, S);
+    // índice 100: guarani (BCP referencial + o BCP de hoje), real (PTAX + o comercial de agora) e DXY
+    {
+      const P = D.anc && D.anc.pyg, Mo = (D.anc && D.anc.moedas) || {}, hoje = new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10);
+      const comHoje = (s, v) => (!s ? null : v && s.d[s.d.length - 1] < hoje ? { d: s.d.concat(hoje), v: s.v.concat(v), vivo: true } : s);
+      M.moedas = {
+        pyg: comHoje(P, M.cambio && M.cambio.ref), brl: comHoje(Mo.brl, D.fx && D.fx.brl > 3 && D.fx.brl < 10 ? D.fx.brl : null), dxy: Mo.dxy || null,
+      };
+    }
     // o que o dólar fez depois, nas vezes em que o termômetro marcou parecido (série longa do BCP desde 2010)
     if (M.cambio && M.cambio.sintese != null) {
       M.cambio.graus = C.grausTermo(M.cambio.sintese);
