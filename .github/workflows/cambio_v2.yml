@@ -1,0 +1,44 @@
+# Modelo v2 do câmbio (tendência de 7 a 90 dias, velocímetro e faixas) para a tela de câmbio do painel.
+# Roda depois do fechamento do BCP (13:00 de Assunção = 16:00 UTC) e de novo à noite, quando as séries de fora já saíram.
+name: Câmbio v2 (previsão)
+on:
+  schedule:
+    - cron: "23 17 * * 1-5"
+    - cron: "47 23 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      origem:
+        description: "Data de origem (AAAA-MM-DD) para o teste de aceite; vazio = último referencial"
+        required: false
+        default: ""
+      tudo:
+        description: "Refazer o referencial do BCP desde 2001"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency: { group: cambio-v2, cancel-in-progress: false }
+jobs:
+  rodar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Bibliotecas
+        run: pip install -q numpy pandas scikit-learn==1.9.1 openpyxl
+      - name: Rodar o modelo
+        run: |
+          ARGS=""
+          if [ -n "${{ github.event.inputs.origem }}" ]; then ARGS="$ARGS --origem ${{ github.event.inputs.origem }} --saida data/v2/aceite.json"; fi
+          if [ "${{ github.event.inputs.tudo }}" = "true" ]; then ARGS="$ARGS --tudo"; fi
+          python3 tools/cambio_v2/rodar.py $ARGS
+      - name: Gravar no repositório
+        run: |
+          if [ -z "$(git status --porcelain -- data/)" ]; then echo "nada mudou"; exit 0; fi
+          git config user.name "robo-cambio-v2"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data/previsao_v2.json data/v2/ 2>/dev/null || git add -A data/v2/
+          git commit -m "Câmbio v2: previsão $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done
