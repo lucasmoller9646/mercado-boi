@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b1f14">
+<title>Mercado do Boi · Ypoti</title>
+<link rel="icon" href="https://lucasmoller9646.github.io/mercado-boi/assets/icone-192.png">
+<link rel="apple-touch-icon" href="https://lucasmoller9646.github.io/mercado-boi/assets/icone-180.png">
+<style>
+  /* Página do portal ypoti.com/apps/mercado/ (pasta protegida por senha no cPanel).
+     Lê a chave da ponte em chave.txt, da mesma pasta, e entrega ao painel do GitHub Pages pelo #k= do endereço do quadro.
+     A chave nunca vai para o repositório público: só existe no chave.txt da hospedagem, atrás da senha. */
+  :root { color-scheme: dark; --fundo: #0b1f14; --tinta: #eaf2ec; --t2: rgba(234,242,236,.72); --linha: rgba(255,255,255,.12); }
+  html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--tinta); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: .75rem; padding: .35rem .75rem; padding-top: max(.35rem, env(safe-area-inset-top)); border-bottom: 1px solid var(--linha); font-size: .85rem; }
+  header a { color: var(--t2); text-decoration: none; }
+  header a:hover { color: var(--tinta); }
+  header .aviso { margin-left: auto; color: #f0b44c; }
+  header .aparte { margin-left: auto; }
+  header .aviso + .aparte { margin-left: .75rem; }
+  iframe { flex: 1; width: 100%; border: 0; display: block; background: var(--fundo); }
+</style>
+</head>
+<body>
+<header>
+  <a href="/apps/">‹ Apps</a>
+  <strong>Mercado do Boi</strong>
+  <span class="aviso" id="aviso" hidden></span>
+  <a class="aparte" id="aparte" href="https://lucasmoller9646.github.io/mercado-boi/" target="_blank" rel="noopener">Abrir aparte ↗</a>
+</header>
+<iframe id="painel" title="Mercado do Boi" allow="fullscreen" allowfullscreen></iframe>
+<script>
+(async () => {
+  const PAINEL = "https://lucasmoller9646.github.io/mercado-boi/";
+  const busca = location.search; // ?rotacao=45&tela=cambio etc. seguem para o painel
+  let chave = "";
+  try {
+    const r = await fetch("chave.txt", { cache: "no-store", credentials: "same-origin" });
+    if (r.ok) chave = (await r.text()).replace(/^\uFEFF/, "").trim();
+  } catch (e) { /* sem chave: o painel abre só com os dados públicos */ }
+  if (chave.length < 8 || chave.length > 200 || /[\s<>"']/.test(chave)) chave = ""; // página de erro ou arquivo vazio não vale como chave
+  const hash = chave ? "#k=" + encodeURIComponent(chave) : "";
+  document.getElementById("painel").src = PAINEL + busca + hash;
+  // "Abrir aparte" leva a chave junto: o github.io guarda e, neste aparelho, passa a abrir com os dados da Ypoti
+  document.getElementById("aparte").href = PAINEL + busca + hash;
+  if (!chave) { const a = document.getElementById("aviso"); a.textContent = "sem chave.txt nesta pasta: só dados públicos"; a.hidden = false; }
+})();
+</script>
+</body>
+</html>
