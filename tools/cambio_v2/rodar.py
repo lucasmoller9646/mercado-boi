@@ -63,6 +63,10 @@ def main():
     print("séries externas…")
     ext, falhas = fontes.externas()
     origem = date.fromisoformat(a.origem) if a.origem else max(d for d in ref if d <= date.today())
+    if a.origem:                                   # teste de aceite: guarda as entradas para conferir fora do robô
+        import gzip
+        with gzip.open(os.path.join(RAIZ, "data", "v2", "entradas_aceite.json.gz"), "wt", encoding="utf-8") as f:
+            json.dump({"origem": a.origem, "ref": fontes.para_json(ref), "ext": {n: fontes.para_json(s) for n, s in ext.items()}}, f)
     print(f"modelo, origem {origem} ({'sexta' if origem.weekday() == 4 else 'grade diária'})…")
     saida = modelo.calcular(origem, ref, ext, n_arv=a.arvores)
     saida["gerado"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
