@@ -281,7 +281,7 @@ def _sgs(numero: int, desde: date) -> dict[date, float]:
     out: dict[date, float] = {}
     ini, hoje = desde, date.today()
     while ini <= hoje:
-        fim = min(hoje, date(ini.year + 9, 12, 31))
+        fim = min(hoje, date(ini.year + 4, 12, 31))       # pedidos de até 5 anos (o limite da API é 10)
         out.update(ler_sgs(texto(f"https://api.bcb.gov.br/dados/serie/bcdata.sgs.{numero}/dados?formato=json"
                                  f"&dataInicial={ini.strftime('%d/%m/%Y')}&dataFinal={fim.strftime('%d/%m/%Y')}")))
         ini = fim + timedelta(days=1)
@@ -316,7 +316,16 @@ def externas(desde: date = INICIO) -> tuple[dict[str, dict[date, float]], dict[s
             falhas[nome] = str(e)[:200]
             print(f"  {nome}: FALHOU {e}", file=sys.stderr)
 
-    tentar("brl", lambda: _sgs(1, desde))
+    def brl():
+        try:
+            s = _sgs(1, desde)
+            if len(s) > 3000:
+                return s
+            raise ValueError(f"PTAX curta ({len(s)} dias)")
+        except Exception as e:                     # noqa: BLE001
+            print("  PTAX falhou, uso o FRED (DEXBZUS, a fonte do estudo):", e, file=sys.stderr)
+            return _fred("DEXBZUS", desde)
+    tentar("brl", brl)
     tentar("dem", lambda: emendar(_fred("DTWEXEMEGS", desde), _fred("DTWEXO", desde)))
     tentar("ust10", lambda: _fred("DGS10", desde))
     tentar("vix", lambda: ler_cboe(texto("https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv")))
@@ -336,6 +345,17 @@ def externas(desde: date = INICIO) -> tuple[dict[str, dict[date, float]], dict[s
     tentar("tpm", lambda: ler_cepal(texto(base_cepal + "data?format=json"), texto(base_cepal + "dimensions?format=json&lang=es")))
     tentar("reservas", lambda: ler_banco_mundial(texto("https://api.worldbank.org/v2/country/PRY/indicator/TOTRESV?source=15&format=json"
                                                        f"&per_page=1000&frequency=M&date=2000M01:{date.today().year + 1}M12")))
+    # ajustes à mão (a CEPAL publica o juro do BCP com meses de atraso): tools/cambio_v2/ajustes.json
+    try:
+        import os
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ajustes.json"), encoding="utf-8") as f:
+            aj = json.load(f)
+        for nome, pontos in aj.items():
+            if nome.startswith("_"):
+                continue
+            s.setdefault(nome, {}).update({date.fromisoformat(d): float(v) for d, v in pontos.items()})
+    except FileNotFoundError:
+        pass
     return s, falhas
 
 

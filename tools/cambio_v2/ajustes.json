@@ -1,0 +1,16 @@
+{
+ "_nota": "Valores informados à mão, por cima das fontes. tpm: taxa de política monetária do BCP (% ao ano), no fim do mês; a CEPALSTAT costuma atrasar meses. Atualizar quando o BCP mudar a taxa.",
+ "tpm": {
+  "2026-01-31": 5.75,
+  "2026-02-28": 5.5,
+  "2026-03-31": 5.5,
+  "2026-04-30": 5.5,
+  "2026-05-31": 5.5,
+  "2026-06-30": 5.5,
+  "2026-07-31": 5.5,
+  "2026-08-31": 5.5,
+  "2026-09-30": 5.5,
+  "2026-10-31": 5.5,
+  "2026-11-30": 5.5
+ }
+}
