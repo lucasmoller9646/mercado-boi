@@ -33,7 +33,7 @@
     ] },
     { grupo: "Basis e reposição", itens: [
       { k: "qmin", r: "Quantil mínimo do basis", passo: 0.05, min: 0, max: 0.5 }, { k: "qmax", r: "Quantil máximo do basis", passo: 0.05, min: 0.5, max: 1 },
-      { k: "basisAnosBoi", r: "Anos no basis do boi (0 = desde 2015)", passo: 1, min: 0 }, { k: "basisAnosMilho", r: "Anos no basis do milho (0 = desde 2019)", passo: 1, min: 0 },
+      { k: "basisAnosBoi", r: "Anos no basis do boi (0 = desde 2015)", passo: 1, min: 0 }, { k: "basisAnosMilho", r: "Anos no basis do milho (0 = desde 2019)", passo: 1, min: 0 }, { k: "milhoDisponivel", r: "Milho: produtor → disponível (US$/t)", passo: 1, min: 0 },
       { k: "rcVivo", r: "Rendimento do gordo para o ágio", passo: 0.01 }, { k: "semanasNuvem", r: "Semanas de leilão na nuvem α + β", passo: 1, min: 2 },
       { k: "diasCompras", r: "Dias das nossas compras em destaque", passo: 15, min: 15 },
       { k: "baseCompra", r: "Nossas compras contra o leilão: base da comparação", largo: true, op: [["vendedor", "Preço por cabeça ÷ peso do vendedor"], ["balanca", "Preço por cabeça ÷ peso de balança na chegada"], ["posto", "Custo posto fazenda (com frete e comissão) ÷ peso de balança"]] },

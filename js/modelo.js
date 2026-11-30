@@ -168,8 +168,11 @@
       saz: sazBoi, basisAno, basisHoje, curva: curvaBoi, frente: frenteBoi, inicioJanela };
 
     // ================================================================ milho
-    const am = D.anc.milho;
-    const basisMilho = am.d.map((d, i) => ({ d, b: am.basis[i] })).concat(am.cauda_d.map((d, i) => ({ d, b: am.cauda_basis[i] })));
+    // milho interno do Paraguai e CCM à vista: relatório da StoneX (nível produtor), até onde ele vai; o basis segue além
+    // (cauda digitalizada dos gráficos de spread da StoneX)
+    const am0 = D.anc.milho, am = Object.assign({}, am0, { estimado: am0.d.map(() => false) });
+    const DISP = S.milhoDisponivel != null ? +S.milhoDisponivel : 17;   // produtor → disponível, US$/t
+    const basisMilho = am0.d.map((d, i) => ({ d, b: am0.basis[i] })).concat(am0.cauda_d.map((d, i) => ({ d, b: am0.cauda_basis[i] })));
     const sazMilho = C.basisSazonal(basisMilho, S.qmin, S.qmax, S.basisAnosMilho, M.hoje);
     const basisMilhoAno = C.porMes(basisMilho.filter((l) => l.d.slice(0, 4) === anoCorr).map((l) => ({ d: l.d, v: l.b })));
     const curvaMilho = D.b3.ccm.filter((c) => c.venc >= M.hoje.slice(0, 8) + "01").slice(0, 10).map((c) => {
@@ -188,22 +191,26 @@
     const cme = (D.cme ? D.cme.contratos : []).filter((c) => c.venc >= M.hoje.slice(0, 8) + "01").slice(0, 8).map((c) => ({ cod: c.cod, venc: c.venc, cents: c.preco, usd: c.preco / 100 * 39.368,
       var: c.anterior > 0 ? c.preco / c.anterior - 1 : null }));
     M.milho = { d: am.d, py: am.py, b3: am.b3, saz: sazMilho, basisAno: basisMilhoAno, curva: curvaMilho, frente: frenteMilho, milhoMes, milhoHoje, milhoRef,
-      tMes: mRec.reduce((s, x) => s + x.t, 0), contratos: D.yp.contratosMilho, cme, cmeAtualizado: D.cme ? D.cme.atualizado : null, basisNosso: milhoHoje != null && frenteMilho && frenteMilho.usd ? milhoHoje - frenteMilho.usd : null,
+      tMes: mRec.reduce((s, x) => s + x.t, 0), contratos: D.yp.contratosMilho, cme, cmeAtualizado: D.cme ? D.cme.atualizado : null, basisNosso: milhoHoje != null && frenteMilho && frenteMilho.usd ? milhoHoje - DISP - frenteMilho.usd : null, disp: DISP, estimado: am.estimado, fimStoneX: am0.d[am0.d.length - 1],
       ultimoBasis: basisMilho.length ? basisMilho[basisMilho.length - 1] : null, inicioJanela };
 
     // ================================================================ relação de troca boi ÷ milho no Paraguai
     // kg de milho que 1 kg de carcaça de novillo compra = (US$/kg carcaça) ÷ (US$/t de milho ÷ 1.000)
     const troca = (bo, mi) => (bo > 0 && mi > 0 ? 1000 * bo / mi : null);
-    const trocaHist = am.d.map((d, i) => { const bo = pyEm(d), mi = am.py[i]; return bo && mi ? { d, boi: bo, milho: mi, r: troca(bo, mi) } : null; }).filter(Boolean);
+    // o confinamento paga o milho disponível: preço ao produtor (nível da StoneX) + DISP
+    const trocaHist = am.d.map((d, i) => { const bo = pyEm(d), mi = am.py[i] + DISP; return bo && am.py[i] ? { d, boi: bo, milho: mi, r: troca(bo, mi), est: am.estimado[i] } : null; }).filter(Boolean);
     const rsOrd = trocaHist.map((x) => x.r).sort((x, y) => x - y);
     const boiMes = C.porMes(pyD.map((d, i) => ({ d, v: pyV[i] })));
     const trocaNosso = [...milhoMes.entries()].filter(([k, v]) => v > 0 && boiMes.get(k)).map(([k, v]) => ({ d: k + "-15", boi: boiMes.get(k), milho: v, r: troca(boiMes.get(k), v) })).sort((x, y) => (x.d < y.d ? -1 : 1));
     const ccmMes = new Map(curvaMilho.filter((c) => c.pyMed > 0).map((c) => [c.venc.slice(0, 7), c]));
     const trocaCurva = curvaBoi.filter((c) => c.pyMed > 0 && ccmMes.has(c.venc.slice(0, 7))).map((c) => { const k = ccmMes.get(c.venc.slice(0, 7));
-      return { venc: c.venc, bgi: c.cod, ccm: k.cod, boi: c.pyMed, milho: k.pyMed, r: troca(c.pyMed, k.pyMed) }; });
-    M.troca = { hist: trocaHist, nosso: trocaNosso, curva: trocaCurva, ancFim: am.d[am.d.length - 1],
+      return { venc: c.venc, bgi: c.cod, ccm: k.cod, boi: c.pyMed, milho: k.pyMed + DISP, r: troca(c.pyMed, k.pyMed + DISP) }; });
+    M.troca = { hist: trocaHist, nosso: trocaNosso, curva: trocaCurva, ancFim: am0.d[am0.d.length - 1],
       p10: C.quantil(rsOrd, 0.1), med: C.quantil(rsOrd, 0.5), p90: C.quantil(rsOrd, 0.9), desde: am.d[0],
-      hoje: frenteMilho && frenteMilho.pyMed > 0 && pyHoje ? { boi: pyHoje, milho: frenteMilho.pyMed, r: troca(pyHoje, frenteMilho.pyMed), cod: frenteMilho.cod } : null,
+      hoje: (() => { if (!frenteMilho || !(frenteMilho.usd > 0) || !pyHoje) return null;
+        const ub = basisMilho.length ? basisMilho[basisMilho.length - 1] : null, recente = ub && C.difDias(ub.d, M.hoje) <= 21;
+        const mi = frenteMilho.usd + (recente ? ub.b : frenteMilho.bMed) + DISP;
+        return { boi: pyHoje, milho: mi, r: troca(pyHoje, mi), cod: frenteMilho.cod, basis: recente ? ub.b : frenteMilho.bMed, basisDe: recente ? ub.d : "mediana do mês" }; })(), disp: DISP,
       ypoti: M.boi.vendaHoje != null && milhoHoje != null ? { boi: M.boi.vendaHoje, milho: milhoHoje, r: troca(M.boi.vendaHoje, milhoHoje) } : null };
 
     // ================================================================ reposição

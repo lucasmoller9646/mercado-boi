@@ -124,17 +124,17 @@
     const T = M.troca, r = rem(), d2 = (v) => F.n(v, 2), t = (d) => Date.parse(d + "T12:00Z");
     if (!T || !T.hist.length) { desenhar("g-milho-serie", null, "Sem as séries de boi e milho do Paraguai."); return; }
     const ini = M.milho.inicioJanela, h = T.hist.filter((x) => x.d >= ini);
-    const dica = (x, tit) => "<b>" + tit + "</b><br>" + F.n(x.r, 1) + " kg de milho por kg de carcaça<br>novillo US$ " + d2(x.boi) + "/kg · milho US$ " + F.n(x.milho, 0) + "/t";
+    const dica = (x, tit) => "<b>" + tit + "</b><br>" + F.n(x.r, 1) + " kg de milho por kg de carcaça<br>novillo US$ " + d2(x.boi) + "/kg · milho disponível US$ " + F.n(x.milho, 0) + "/t" + (x.basis != null ? "<br><span style='opacity:.8'>milho = " + x.cod + " US$ " + F.n(x.milho - x.basis - M.troca.disp, 0) + " " + (x.basis < 0 ? "− " : "+ ") + F.n(Math.abs(x.basis), 0) + " de basis (" + (x.basisDe === "mediana do mês" ? "mediana do mês" : "StoneX de " + F.dia(x.basisDe)) + ") + " + F.n(M.troca.disp, 0) + " de disponível</span>" : "");
     const pontos = [];
-    if (T.hoje) pontos.push({ name: "Hoje (Valor Agro ÷ " + T.hoje.cod + " + basis)", value: [t(M.hoje), +T.hoje.r.toFixed(2)], x: T.hoje, cor: COR.br, pos: "bottom" });
+    if (T.hoje) pontos.push({ name: "Hoje (Valor Agro ÷ " + T.hoje.cod + " + basis + " + F.n(T.disp, 0) + ")", value: [t(M.hoje), +T.hoje.r.toFixed(2)], x: T.hoje, cor: COR.br, pos: "bottom" });
     if (T.ypoti) pontos.push({ name: "Ypoti hoje (nossa venda ÷ nosso milho)", value: [t(M.hoje), +T.ypoti.r.toFixed(2)], x: T.ypoti, cor: COR.ypoti, pos: "top" });
     const curva = T.curva.filter((c) => c.venc > M.hoje);
     desenhar("g-milho-serie", base({
-      legend: Object.assign(base().legend, { data: ["Mercado (Valor Agro ÷ StoneX)"].concat(T.nosso.length ? ["Novillo ÷ nosso milho"] : [], curva.length ? ["Curva B3 (BGI ÷ CCM, com basis)"] : [], pontos.map((p) => p.name)) }),
+      legend: Object.assign(base().legend, { data: ["Mercado (novillo ÷ milho disponível)"].concat(T.nosso.length ? ["Novillo ÷ nosso milho"] : [], curva.length ? ["Curva B3 (BGI ÷ CCM, com basis)"] : [], pontos.map((p) => p.name)) }),
       xAxis: eixoTempo({ max: curva.length ? t(curva[curva.length - 1].venc) + 864e5 * 20 : undefined }), yAxis: eixoY((v) => F.n(v, 0)),
       tooltip: Object.assign(base().tooltip, { trigger: "item", formatter: (p) => (p.data && p.data.x ? dica(p.data.x, p.data.tit || p.seriesName) : "") }),
       series: [
-        { name: "Mercado (Valor Agro ÷ StoneX)", type: "line", data: h.map((x) => ({ value: [t(x.d), +x.r.toFixed(2)], x, tit: "Semana de " + F.dia(x.d) })), symbol: "circle", symbolSize: 2, showSymbol: false, lineStyle: { width: 2.2, color: COR.py }, itemStyle: { color: COR.py },
+        { name: "Mercado (novillo ÷ milho disponível)", type: "line", data: h.map((x) => ({ value: [t(x.d), +x.r.toFixed(2)], x, tit: "Semana de " + F.dia(x.d) })), symbol: "circle", symbolSize: 2, showSymbol: false, lineStyle: { width: 2.2, color: COR.py }, itemStyle: { color: COR.py },
           markArea: { silent: true, itemStyle: { color: "rgba(234,242,236,.06)" }, label: { show: true, position: "insideTopRight", color: COR.t3, fontSize: r * 0.66, formatter: "P10–P90 desde " + T.desde.slice(0, 4) },
             data: [[{ yAxis: +T.p10.toFixed(2) }, { yAxis: +T.p90.toFixed(2) }]] },
           markLine: { silent: true, symbol: "none", data: [{ yAxis: +T.med.toFixed(2) }], lineStyle: { color: COR.t3, type: "dashed", width: 1 },
@@ -158,8 +158,8 @@
         nota: b.vendaHoje != null ? (b.vendaDet ? "· último lote " + F.n(b.vendaDet.ultPreco, 2) : "· " + b.vendaRef) : "aguardando dados da Ypoti" },
       { rotulo: "Basis Paraguai × Brasil", valor: b.basisHoje, pct: true, dec: 1, sinal: true, nota: (f ? "contra " + f.cod + " em dólar" : "sem cotação da B3") + (b.brHoje && b.pyHoje && M.fx.brl ? " · DATAGRO " + F.pct(b.pyHoje / (b.brHoje.rs / 15 / M.fx.brl) - 1, 1, true) : "") },
       { rotulo: "Boi gordo B3 · " + (f ? f.cod : "BGI"), valor: f ? f.reais : null, dec: 2, un: "R$/@", nota: f && f.usd ? "US$ " + F.n(f.usd, 2) + "/kg · Paraguai " + F.n(f.pyMin, 2) + " a " + F.n(f.pyMax, 2) : "" },
-      { rotulo: "Milho B3 · " + (fm ? fm.cod : "CCM"), valor: fm ? fm.reais : null, dec: 2, un: "R$/saca", nota: fm && fm.usd ? "US$ " + F.n(fm.usd, 0) + "/t · PY " + F.n(fm.pyMin, 0) + " a " + F.n(fm.pyMax, 0) + (m.cme.length ? " · CME " + F.n(m.cme[0].usd, 0) : "") : "" },
-      { rotulo: "Nosso milho", valor: m.milhoHoje, dec: 0, un: "US$/t", destaque: true, nota: m.milhoHoje != null ? (m.basisNosso != null ? "basis " + F.n(m.basisNosso, 0) + " · " : "") + m.milhoRef : "aguardando dados da Ypoti" },
+      { rotulo: "Milho B3 · " + (fm ? fm.cod : "CCM"), valor: fm ? fm.reais : null, dec: 2, un: "R$/saca", nota: fm && fm.usd ? "US$ " + F.n(fm.usd, 0) + "/t · PY disponível " + F.n(fm.pyMin + m.disp, 0) + " a " + F.n(fm.pyMax + m.disp, 0) + (m.cme.length ? " · CME " + F.n(m.cme[0].usd, 0) : "") : "" },
+      { rotulo: "Nosso milho", valor: m.milhoHoje, dec: 0, un: "US$/t", destaque: true, nota: m.milhoHoje != null ? (m.basisNosso != null ? "basis produtor " + F.n(m.basisNosso, 0) + " · " : "") + m.milhoRef : "aguardando dados da Ypoti" },
       { rotulo: "Dólar", valor: M.fx.brl, dec: 3, un: "R$", nota: M.fx.pyg ? "Gs " + F.n(M.fx.pyg, 0) + (M.cambio ? " · BCP" : "") : "" },
     ]);
 
@@ -211,7 +211,9 @@
     desenhar("g-milho-serie", base({
       xAxis: eixoTempo({ max: M.hoje }), yAxis: eixoY(t0),
       tooltip: Object.assign(base().tooltip, { valueFormatter: (v) => (v == null ? "–" : "US$ " + F.n(v, 0) + "/t") }),
-      series: [linha("Paraguai interno", pm(m.py), COR.py), linha("CCM B3 à vista", pm(m.b3), COR.br),
+      series: [linha("Paraguai interno (produtor)", pm(m.py), COR.py),
+        linha("Disponível (produtor + " + F.n(m.disp, 0) + ")", pm(m.py).map((p) => [p[0], p[1] == null ? null : +(p[1] + m.disp).toFixed(1)]), COR.py, { lineStyle: { width: 1.1, color: COR.py, opacity: 0.55 } }),
+        linha("CCM B3 à vista", pm(m.b3), COR.br),
         fm && fm.usd ? { name: "CCM hoje", type: "scatter", data: [[M.hoje, +fm.usd.toFixed(1)]], symbolSize: rem() * 0.75, itemStyle: { color: COR.br, borderColor: "#06130C", borderWidth: 2 },
           label: { show: true, position: "left", formatter: (p) => F.n(p.value[1], 0), color: COR.tinta, fontSize: rem() * 0.82, fontWeight: 600 } } : null,
         nossoM.length ? linha("Ypoti (compras do mês)", nossoM, COR.ypoti, Object.assign({ showSymbol: true }, rotuloFim(t0, COR.ypoti))) : null].filter(Boolean),
@@ -220,16 +222,16 @@
     if (modoMilho === "troca") desenharTroca(M);
     document.querySelectorAll("#alt-milho button").forEach((bt) => bt.setAttribute("aria-pressed", String(bt.dataset.modo === modoMilho)));
     document.getElementById("tit-milho-serie").textContent = modoMilho === "troca" ? "Relação de troca boi ÷ milho no Paraguai" : "Milho: Paraguai interno, B3 e as nossas compras";
-    document.getElementById("sub-milho-serie").textContent = modoMilho === "troca" ? "kg de milho por kg de carcaça" : "US$ por tonelada";
+    document.getElementById("sub-milho-serie").textContent = modoMilho === "troca" ? "kg de milho disponível (produtor + " + F.n(M.milho.disp, 0) + ") por kg de carcaça" : "US$ por tonelada · basis e interno em nível produtor";
 
     // ---- basis sazonal do milho
     const r1 = (v) => (v == null ? null : +v.toFixed(1));
-    const serieNosso = m.basisNosso != null ? [{ name: "Nosso basis hoje", type: "scatter", data: [[MES[+M.hoje.slice(5, 7) - 1], r1(m.basisNosso)]], symbolSize: rem() * 0.85, itemStyle: { color: COR.ypoti, borderColor: "#06130C", borderWidth: 2 },
+    const serieNosso = m.basisNosso != null ? [{ name: "Nosso basis hoje (− " + F.n(m.disp, 0) + " de disponível)", type: "scatter", data: [[MES[+M.hoje.slice(5, 7) - 1], r1(m.basisNosso)]], symbolSize: rem() * 0.85, itemStyle: { color: COR.ypoti, borderColor: "#06130C", borderWidth: 2 },
       label: { show: true, position: "top", formatter: (p) => F.n(p.value[1], 0), color: COR.tinta, fontSize: rem() * 0.82, fontWeight: 600 } }] : [];
     desenhar("g-milho-basis", base({
       xAxis: eixoX({ type: "category", data: MES, boundaryGap: false }), yAxis: eixoY(t0),
       tooltip: Object.assign(base().tooltip, { valueFormatter: (v) => (v == null ? "–" : "US$ " + F.n(v, 0) + "/t") }),
-      legend: Object.assign(base().legend, { data: ["Faixa P" + Math.round(M.S.qmin * 100) + "–P" + Math.round(M.S.qmax * 100), "Mediana", anoTxt].concat(serieNosso.length ? ["Nosso basis hoje"] : []) }),
+      legend: Object.assign(base().legend, { data: ["Faixa P" + Math.round(M.S.qmin * 100) + "–P" + Math.round(M.S.qmax * 100), "Mediana", anoTxt].concat(serieNosso.length ? ["Nosso basis hoje (− " + F.n(m.disp, 0) + " de disponível)"] : []) }),
       series: faixa("Faixa P" + Math.round(M.S.qmin * 100) + "–P" + Math.round(M.S.qmax * 100), m.saz.map((s) => r1(s.qmin)), m.saz.map((s) => r1(s.qmax))).concat([
         linha("Mediana", m.saz.map((s) => r1(s.med)), COR.t2, { lineStyle: { width: 1.5, color: COR.t2, type: "dashed" } }),
         linha(anoTxt, MES.map((_, i) => r1(m.basisAno.get(anoTxt + "-" + String(i + 1).padStart(2, "0")))), COR.py, Object.assign({ showSymbol: true, connectNulls: false }, rotuloFim(t0, COR.py))),
