@@ -26,9 +26,17 @@ INICIO = date(2026, 1, 26)
 
 
 def pedir(url: str) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (painel Mercado do Boi da Ypoti)", "Accept-Language": "pt-BR"})
-    with urllib.request.urlopen(req, timeout=40) as r:
-        return r.read().decode("latin-1", "replace")
+    """A página responde vazia ao GET; o formulário dela manda a data por POST (dData1). Tenta POST e, se vier vazio, GET."""
+    base, _, qs = url.partition("?")
+    for corpo, alvo in ((qs.encode(), base), (None, url)):
+        req = urllib.request.Request(alvo, data=corpo, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36",
+                                                                 "Accept-Language": "pt-BR", "Content-Type": "application/x-www-form-urlencoded",
+                                                                 "Referer": "https://www2.bmf.com.br/pages/portal/bmfbovespa/lumis/lum-ajustes-do-pregao-ptBR.asp"})
+        with urllib.request.urlopen(req, timeout=40) as r:
+            h = r.read().decode("latin-1", "replace")
+        if len(h) > 500:
+            return h
+    return h
 
 
 def limpo(s: str) -> str:
