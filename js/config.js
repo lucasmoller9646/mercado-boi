@@ -1,11 +1,14 @@
 /* Mercado do Boi — endereços das fontes e padrões. Nada aqui é segredo (a chave da ponte fica só no navegador). */
 window.MB_CONFIG = {
-  versao: "2026-11-29b",
+  versao: "2026-11-30a",
   planilhas: {
     gordo: { id: "1PSoOOJnJ2IdO6rn8fOx9Q8bTxSao6ioTN1oEbbp_qEs", aba: "Sheet1" },                 // Precios Valor Agro (raspagem diária)
     reposicao: { id: "1_UbGp17HuOGgBG5K1PZ5iEpHH0HApQAf9bCXhYwKB6Y", indicador: "INDICADOR", base: "BASE" }, // Preços de Invernada PY
   },
   // URL do app da Web (Apps Script) que lê as planilhas internas. Vazio = painel só com dados de mercado.
+  // Acesso com o usuário do Ypoti Campo (Supabase): a mesma conta do app libera a chave da ponte para quem tem o módulo
+  // "Mercado do Boi". Endereço e llave pública (publishable) não são segredo: quem protege é o login e a regra da base.
+  ypotiCampo: { url: "https://qrzziubrtdvlblukdtff.supabase.co", publica: "sb_publishable_yDiUWnCQEVYmBfjIH-xQjQ_GNDwVV37", dominio: "campo.ypoti.com", modulo: "mercado" },
   ponte: "https://script.google.com/macros/s/AKfycbwEXPbndqKzwWjeixsmZdqk0Q07u_r7-qxFsQwuzc6Dbz72rT3lnpwl6K7wjWj2qsX9/exec",
   b3: "https://cotacao.b3.com.br/mds/api/v1/DerivativeQuotation/",
   cambio: "https://economia.awesomeapi.com.br/json/",

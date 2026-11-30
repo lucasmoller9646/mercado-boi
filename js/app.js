@@ -72,8 +72,52 @@
     S.params = params;
     guarda.gravar("mb:cfg", S);
   }
+  // ---- entrar com o usuário do Ypoti Campo: Supabase Auth → public.clave_web('mercado') → chave da ponte guardada neste navegador.
+  // Não guarda senha nem sessão: depois de pegar a chave, encerra a sessão aberta aqui (só esta, não a do telefone).
+  async function entrarYpoti(usuario, senha) {
+    const U = CFG.ypotiCampo, u = usuario.trim().toLowerCase(), email = u.includes("@") ? u : u + "@" + U.dominio;
+    const cab = (tok) => Object.assign({ apikey: U.publica, "Content-Type": "application/json" }, tok ? { Authorization: "Bearer " + tok } : {});
+    let r;
+    try { r = await fetch(U.url + "/auth/v1/token?grant_type=password", { method: "POST", headers: cab(), body: JSON.stringify({ email, password: senha }) }); }
+    catch (e) { throw new Error("Sem conexão com o servidor do Ypoti Campo."); }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(/banned/i.test(JSON.stringify(j)) ? "O seu acesso está suspenso." : "Usuário ou senha incorretos.");
+    try {
+      const c = await fetch(U.url + "/rest/v1/rpc/clave_web", { method: "POST", headers: cab(j.access_token), body: JSON.stringify({ p_modulo: U.modulo }) });
+      const k = await c.json().catch(() => null);
+      if (!c.ok) throw new Error("O servidor do Ypoti Campo não respondeu (" + c.status + ").");
+      if (typeof k !== "string" || k.length < 8) throw new Error("O seu usuário não tem o módulo Mercado do Boi habilitado, ou a chave ainda não foi cadastrada no servidor. Fale com o administrador.");
+      return k;
+    } finally {
+      fetch(U.url + "/auth/v1/logout?scope=local", { method: "POST", headers: cab(j.access_token) }).catch(() => {});
+    }
+  }
+  function montarEntrar(msg, erro) {
+    const el = $("entrar-ypoti"); if (!el) return;
+    const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    if (S.chave) {
+      el.innerHTML = '<div class="ok"><div><h3>Dados da Ypoti liberados</h3><p>' + (S.usuarioYpoti ? "Entrou como <b>" + esc(S.usuarioYpoti) + "</b>. " : "") +
+        "A chave fica guardada só neste navegador.</p></div><button type='button' id='bt-sair' class='botao'>Sair</button></div>" + (msg ? '<p class="msg' + (erro ? " erro" : "") + '">' + esc(msg) + "</p>" : "");
+      $("bt-sair").addEventListener("click", () => { S.chave = ""; S.usuarioYpoti = ""; guarda.gravar("mb:cfg", S); montarFormulario(); montarEntrar("Saiu. O painel segue só com os dados públicos."); carregar(); });
+      return;
+    }
+    el.innerHTML = "<h3>Entrar com o usuário do Ypoti Campo</h3><p>O mesmo usuário e a mesma senha do app. Libera compras, resultados e o câmbio do BCP para quem tem o módulo Mercado do Boi.</p>" +
+      '<form id="form-entrar"><label>Usuário<input name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>' +
+      '<label>Senha<input name="senha" type="password" autocomplete="current-password" required></label><button type="submit" class="botao primario">Entrar</button></form>' +
+      (msg ? '<p class="msg' + (erro ? " erro" : "") + '">' + esc(msg) + "</p>" : "");
+    $("form-entrar").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = e.target, bt = f.querySelector("button"), usuario = f.usuario.value, senha = f.senha.value;
+      bt.disabled = true; bt.textContent = "Entrando…";
+      try {
+        S.chave = await entrarYpoti(usuario, senha); S.usuarioYpoti = usuario.trim();
+        guarda.gravar("mb:cfg", S); montarFormulario(); montarEntrar("Pronto: carregando os dados da Ypoti."); carregar();
+      } catch (err) { montarEntrar(err.message, true); }
+    });
+  }
+
   function abrirGaveta(abre) {
-    if (abre) montarFormulario();
+    if (abre) { montarFormulario(); montarEntrar(); }
     $("gaveta").classList.toggle("aberta", abre); $("gaveta").setAttribute("aria-hidden", String(!abre)); $("veu").hidden = !abre;
     if (abre) pararRotacao(); else agendarRotacao();
   }

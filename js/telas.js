@@ -485,7 +485,7 @@
   function telaCambio(M) {
     noticias(M);
     moedasIndice(M);
-    const X = M.cambio, r = rem(), semDados = M.S.chave ? "Aguardando o câmbio do BCP (ponte de dados não respondeu)." : "Falta a chave da ponte neste navegador: abra a engrenagem (⚙), cole a chave de acesso e salve.";
+    const X = M.cambio, r = rem(), semDados = M.S.chave ? "Aguardando o câmbio do BCP (ponte de dados não respondeu)." : "Entre com o seu usuário do Ypoti Campo: abra a engrenagem (⚙) e toque em Entrar.";
     const ids = ["g-cambio-hist", "g-cambio-termo", "g-cambio-dia", "g-cambio-ifr"];
     if (!X) {
       kpis("kpis-cambio", [{ rotulo: "Dólar BCP", valor: null, nota: "aguardando dados" }]);

@@ -214,7 +214,7 @@
     const vazio = { compras: [], vendas: [], milho: [], contratosMilho: [], cambioBcp: [], ligado: false };
     if (!url) { marca("ypoti", "desligado", "ponte não configurada"); marca("bcp", "desligado", "ponte não configurada"); return vazio; }
     // a chave fica no navegador; dentro do portal ypoti.com/apps o navegador guarda à parte, então é preciso colar a chave lá também
-    if (!chave) { const msg = "falta a chave neste navegador (engrenagem)"; marca("ypoti", "erro", msg); marca("bcp", "erro", msg); return vazio; }
+    if (!chave) { const msg = "entre com o usuário do Ypoti Campo (engrenagem)"; marca("ypoti", "erro", msg); marca("bcp", "erro", msg); return vazio; }
     marca("ypoti", "atualizando");
     try {
       const j = await pegar(url + (url.indexOf("?") < 0 ? "?" : "&") + "k=" + encodeURIComponent(chave || ""), "json", 90000);
