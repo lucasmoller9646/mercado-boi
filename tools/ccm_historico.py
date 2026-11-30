@@ -87,7 +87,12 @@ def main():
                 if dia.weekday() >= 5:
                     continue
                 try:
-                    r = ccm_frente(pedir(URL.format(d=dia.strftime("%d/%m/%Y"))))
+                    html = pedir(URL.format(d=dia.strftime("%d/%m/%Y")))
+                    r = ccm_frente(html)
+                    if not r and not getattr(main, "mostrou", False):   # diagnóstico: mostra o trecho da tabela uma vez
+                        main.mostrou = True
+                        i = html.find("CCM")
+                        print("  [diagnóstico]", len(html), "bytes; trecho:", re.sub(r"\s+", " ", html[max(0, i - 600):i + 1400]) if i >= 0 else re.sub(r"\s+", " ", html[:1500]), file=sys.stderr)
                 except Exception as e:                    # noqa: BLE001
                     print(f"  {dia}: {e}", file=sys.stderr)
                     r = None
