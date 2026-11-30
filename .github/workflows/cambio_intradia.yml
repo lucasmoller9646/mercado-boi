@@ -1,0 +1,44 @@
+# Câmbio intradiário (modelo v2, módulos B e C): projeção dos próximos cortes do BCP (30 min a 12 h de pregão), o
+# referencial do próximo pregão e a análise técnica dos cortes, de hora em hora durante o pregão (09:00 a 13:00 de Assunção
+# = 12:00 a 16:00 UTC) e uma última vez depois do corte das 13:00.
+# Vai para o ramo "intradia" (um único commit, substituído a cada vez), para não encher o histórico nem reconstruir o site;
+# o ramo guarda também os cortes coletados depois do arquivo do estudo e o registro das projeções.
+name: Câmbio intradiário (de hora em hora)
+on:
+  schedule:
+    - cron: "7 12-16 * * 1-5"
+    - cron: "37 16 * * 1-5"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: { group: cambio-intradia, cancel-in-progress: false }
+jobs:
+  rodar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Bibliotecas
+        run: pip install -q numpy pandas scikit-learn==1.9.1
+      - name: Estado da rodada anterior (ramo intradia)
+        run: |
+          mkdir -p "$RUNNER_TEMP/intradia"
+          if git fetch -q --depth=1 origin intradia 2>/dev/null; then
+            for f in cortes_novos.csv registro_intradia.csv; do
+              git show "FETCH_HEAD:$f" > "$RUNNER_TEMP/intradia/$f" 2>/dev/null || rm -f "$RUNNER_TEMP/intradia/$f"
+            done
+          fi
+          ls -la "$RUNNER_TEMP/intradia"
+      - name: Rodar os módulos B e C
+        run: python3 tools/cambio_v2/intradia_rodar.py --pasta "$RUNNER_TEMP/intradia"
+      - name: Publicar no ramo intradia
+        run: |
+          cd "$RUNNER_TEMP/intradia"
+          git init -q -b intradia
+          git config user.name "robo-cambio-intradia"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add intradia.json cortes_novos.csv registro_intradia.csv
+          git commit -q -m "Câmbio intradiário $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" intradia

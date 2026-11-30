@@ -62,6 +62,12 @@ def main():
 
     print("séries externas…")
     ext, falhas = fontes.externas()
+    if not a.origem:                               # para o robô intradiário (módulos B e C), que roda de hora em hora sem ir buscar fora
+        curtas = {n: {d.isoformat(): v for d, v in sorted(ext.get(n, {}).items()) if d >= date(2015, 1, 1)} for n in ("brl", "sp500", "vix")}
+        if all(len(s) > 1000 for s in curtas.values()):
+            with open(os.path.join(RAIZ, "data", "v2", "externas_curtas.json"), "w", encoding="utf-8") as f:
+                json.dump({"fonte": "PTAX de venda (BCB SGS 1) e CBOE (S&P 500 e VIX), gravadas pelo robô do câmbio v2",
+                           "series": curtas}, f, separators=(",", ":"))
     origem = date.fromisoformat(a.origem) if a.origem else max(d for d in ref if d <= date.today())
     if a.origem:                                   # teste de aceite: guarda as entradas para conferir fora do robô
         import gzip
