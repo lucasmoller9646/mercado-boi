@@ -14,7 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mercado do Boi">
-<link rel="stylesheet" href="css/app.css?v=2026-11-30a">
+<link rel="stylesheet" href="css/app.css?v=2026-11-30b">
 </head>
 <body>
 <div class="fundo" aria-hidden="true"><i class="foto"></i><i class="veu-foto"></i><i class="bolha b1"></i><i class="bolha b2"></i><i class="bolha b3"></i><i class="grao"></i></div>
@@ -29,6 +29,7 @@
       <button role="tab" data-tela="reposicao" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h11l-3-3M20 17H9l3 3"/></svg><span class="longo">Reposição</span><span class="curto">Reposição</span></button>
       <button role="tab" data-tela="lucro" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M14.5 9.2c-.6-.8-1.5-1.2-2.6-1.2-1.4 0-2.4.7-2.4 1.8 0 2.6 5.2 1.5 5.2 4.2 0 1.1-1.1 2-2.7 2-1.2 0-2.2-.5-2.8-1.3M12 6.5v1.5M12 16v1.5"/></svg><span class="longo">Lucratividade</span><span class="curto">Lucro</span></button>
       <button role="tab" data-tela="cambio" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M17 4v16M4 8l3-4 3 4M14 16l3 4 3-4"/></svg><span class="longo">Câmbio</span><span class="curto">Câmbio</span></button>
+      <button role="tab" data-tela="intradia" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg><span class="longo">Câmbio intradiário</span><span class="curto">Intradia</span></button>
     </nav>
     <div id="cotacoes" class="cotacoes" aria-label="Cotações do dia"></div>
     <div class="topo-dir">
@@ -118,6 +119,21 @@
           <div class="corpo rolavel" id="tecnica-cambio"></div></article>
       </div>
     </section>
+
+    <!-- ============ TELA 5 -->
+    <section id="tela-intradia" class="tela" aria-label="Câmbio intradiário">
+      <div class="kpis" id="kpis-intradia"></div>
+      <div class="grade grade-intradia">
+        <article class="cartao vidro" style="grid-area:proj"><header><h2>Próximos cortes do BCP: projeção do modelo v2</h2><p id="sub-intra-proj">Média entre compra e venda de cada corte de 30 min; leque de 1 desvio</p></header>
+          <div class="corpo"><div class="grafico" id="g-intra-proj"></div><p class="vazio" hidden></p></div></article>
+        <article class="cartao vidro" style="grid-area:tab"><header><h2>Projeção por prazo</h2><p>De 30 minutos a 12 horas de pregão e o referencial do próximo pregão</p></header>
+          <div class="corpo rolavel" id="tab-intradia"></div></article>
+        <article class="cartao vidro" style="grid-area:tec"><header><h2>Análise técnica do intradiário</h2><p>Os sinais do modelo no último corte, contra o último ano</p></header>
+          <div class="corpo rolavel" id="tec-intradia"></div></article>
+        <article class="cartao vidro" style="grid-area:contrib"><header><h2>O que empurra a projeção</h2><p>Quanto cada sinal soma na previsão do ridge, em pontos-base</p></header>
+          <div class="corpo"><div class="grafico" id="g-intra-contrib"></div><p class="vazio" hidden></p></div></article>
+      </div>
+    </section>
   </main>
 
   <footer class="doca">
@@ -142,12 +158,12 @@
 </aside>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
-<script src="js/config.js?v=2026-11-30a"></script>
-<script src="js/calc.js?v=2026-11-30a"></script>
-<script src="js/info.js?v=2026-11-30a"></script>
-<script src="js/dados.js?v=2026-11-30a"></script>
-<script src="js/modelo.js?v=2026-11-30a"></script>
-<script src="js/telas.js?v=2026-11-30a"></script>
-<script src="js/app.js?v=2026-11-30a"></script>
+<script src="js/config.js?v=2026-11-30b"></script>
+<script src="js/calc.js?v=2026-11-30b"></script>
+<script src="js/info.js?v=2026-11-30b"></script>
+<script src="js/dados.js?v=2026-11-30b"></script>
+<script src="js/modelo.js?v=2026-11-30b"></script>
+<script src="js/telas.js?v=2026-11-30b"></script>
+<script src="js/app.js?v=2026-11-30b"></script>
 </body>
 </html>

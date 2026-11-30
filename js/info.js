@@ -124,5 +124,27 @@
       ler: "1 desvio conteve o resultado em cerca de 4 de cada 5 vezes; 2 desvios, em 19 de cada 20. Faixa larga hoje quer dizer volatilidade alta, que volta ao normal sozinha. Ganho de 5% a 12% é pouco em absoluto, mas foi comprovado fora da amostra e contra histórias embaralhadas.",
     },
 
+    // ------------------------------------------------------------ câmbio intradiário
+    "g-intra-proj": {
+      fonte: "Cortes de 30 minutos do BCP (referencial flutuante de clientes e interbancário): o arquivo do estudo, de novembro de 2016 a 27/11/2026, e daí em diante os cortes que o robô do repositório lê no site do BCP de hora em hora durante o pregão (09:07 a 13:37 de Assunção). Referencial diário, PTAX, S&P 500 e VIX: os mesmos do modelo de tendência.",
+      conta: "Módulo C do modelo v2: para 30 minutos e 1, 2, 3, 6 e 12 horas de pregão (1 a 24 cortes à frente, atravessando a noite e o fim de semana), a média de um ridge, de um random forest e de uma rede neural pequena sobre 27 sinais do corte. Os modelos são reestimados nas mesmas datas do estudo (ridge a cada 63 pregões, floresta e rede a cada 126), só com o que já se sabia. O leque é de 1 desvio (fator do prazo × volatilidade dos cortes) e, entre os prazos do modelo, é interpolado. Com a chave da ponte, a linha verde mostra o que de fato saiu depois da projeção.",
+      ler: "É o valor esperado do próximo número do BCP e a faixa onde ele deve cair em cerca de 4 de cada 5 vezes. Não é sinal para comprar e vender de volta: no estudo, a ida e volta pagando o spread perdeu dinheiro em todos os prazos. Serve para escolher a hora de uma troca que já vai acontecer e para saber se o número de agora está fora do esperado.",
+    },
+    "tab-intradia": {
+      fonte: "Projeções do módulo C (cortes) e do módulo B (referencial do próximo pregão) do modelo v2, rodadas pelo robô do repositório de hora em hora no pregão.",
+      conta: "Média = último corte × exp(previsão). Compra e venda saem da média ∓ o meio-spread previsto pelos ridges de compra e de venda. Leitura pela força z = |previsão| ÷ volatilidade dos cortes, com os limites e os acertos do estudo para cada prazo (por exemplo, 30 min: até 0,21 neutro, 57%; até 0,63 moderado, 72%; acima, forte, 86%). O referencial do próximo pregão (módulo B) é a média de um random forest e de seis redes neurais sobre 16 sinais diários; acerto 59%, 77% ou 89% conforme a força. Recente = acerto da direção nas últimas 2.000 projeções vencidas. Regra 5.6: se o ganho das últimas 2.000 projeções de 30 minutos cair abaixo de 5%, o quadro passa a mostrar só a faixa.",
+      ler: "As horas são de pregão, não de relógio: 9 cortes por dia útil, das 09:00 às 13:00. “12 horas” cai cerca de dois pregões e meio adiante. O ganho é forte em 30 minutos e 1 hora e cai depressa com o prazo; acima de 6 horas vale mais a faixa do que o centro.",
+    },
+    "tec-intradia": {
+      fonte: "Os mesmos cortes de 30 minutos do BCP e os sinais calculados pelo módulo C no último corte.",
+      conta: "Sinais em pontos-base (0,01%): o corte contra o acumulado do dia, contra as médias exponenciais de 3, 9 e 45 cortes, o último movimento, clientes contra interbancário, meio-spread, volatilidade de 30 min, a tendência e a variação de 5 pregões do referencial e o real do dia anterior. “Normal” é a mediana do último ano de cortes; o percentil diz onde o valor de agora cai nesse ano. Embaixo, o IFR de 14 cortes, as bandas de Bollinger de 20 cortes e o cruzamento das médias de 9 e 45 cortes, que não entram no modelo.",
+      ler: "Percentil perto de 0 ou de 100 é situação fora do comum para o intradiário. Spread no percentil baixo é hora barata de trocar; volatilidade alta alarga a faixa das projeções. O IFR e as bandas são leitura clássica, para contexto.",
+    },
+    "g-intra-contrib": {
+      fonte: "Ridge do módulo C (mid), na última reestimação.",
+      conta: "Para cada sinal: coeficiente do ridge × valor do sinal padronizado (em desvios da média do treino). A soma de todas as barras mais a média do treino dá a previsão do ridge, que é um terço da projeção (os outros dois terços são o random forest e a rede, que não se decompõem assim). As nove horas do dia viram uma barra só (“Hora do dia”).",
+      ler: "Barra para a direita empurra o dólar para cima no prazo; para a esquerda, para baixo. Em 30 minutos mandam os sinais do próprio pregão (o corte contra as médias curtas, o último movimento, a hora); em 3 horas pesam mais a tendência e a variação dos últimos pregões.",
+    },
+
   };
 })();

@@ -2,8 +2,8 @@
 (function () {
   "use strict";
   const CFG = window.MB_CONFIG, C = window.Calc, T = window.Telas;
-  const TELAS = ["gordo", "reposicao", "lucro", "cambio"];
-  const DESENHO = { gordo: T.telaGordo, reposicao: T.telaReposicao, lucro: T.telaLucro, cambio: T.telaCambio };
+  const TELAS = ["gordo", "reposicao", "lucro", "cambio", "intradia"];
+  const DESENHO = { gordo: T.telaGordo, reposicao: T.telaReposicao, lucro: T.telaLucro, cambio: T.telaCambio, intradia: T.telaIntradia };
   const $ = (id) => document.getElementById(id);
   const guarda = { ler(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, gravar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sem armazenamento: vale só nesta sessão */ } } };
 
@@ -58,7 +58,7 @@
         ' value="' + String(v == null ? "" : v).replace(/"/g, "&quot;") + '"' + (c.texto ? ' spellcheck="false"' : "") + ">";
       return '<label class="campo' + (c.largo ? " largo" : "") + '" for="' + id + '">' + c.r + ctl + "</label>";
     }).join("") + "</div></fieldset>").join("") +
-      '<p class="atalhos"><kbd>1</kbd> a <kbd>4</kbd> telas · <kbd>←</kbd> <kbd>→</kbd> anterior e próxima · <kbd>R</kbd> liga ou desliga a rotação · <kbd>F</kbd> tela cheia · <kbd>C</kbd> configurações. ' +
+      '<p class="atalhos"><kbd>1</kbd> a <kbd>5</kbd> telas · <kbd>←</kbd> <kbd>→</kbd> anterior e próxima · <kbd>R</kbd> liga ou desliga a rotação · <kbd>F</kbd> tela cheia · <kbd>C</kbd> configurações. ' +
       "Para abrir já girando: acrescente <b>?rotacao=45</b> ao endereço.</p>";
   }
   function lerFormulario() {
@@ -150,7 +150,7 @@
   if (atual < 0) atual = 0;
 
   function cards() {
-    const nomes = { gordo: "Valor Agro", noticias: "Notícias", datagro: "DATAGRO", reposicao: "Reposição", b3: "B3", cambio: "Câmbio R$", bcp: "Câmbio BCP", ypoti: "Ypoti" };
+    const nomes = { gordo: "Valor Agro", noticias: "Notícias", datagro: "DATAGRO", reposicao: "Reposição", b3: "B3", cambio: "Câmbio R$", bcp: "Câmbio BCP", intradia: "Intradiário", ypoti: "Ypoti" };
     $("cards").innerHTML = Object.keys(nomes).map((k) => { const e = window.Dados.estado[k] || { estado: "atualizando", nota: "" };
       return '<span class="card" data-estado="' + e.estado + '" title="' + String(e.nota).replace(/"/g, "&quot;") + '"><i class="luz"></i><b>' + nomes[k] + "</b>" + (e.nota ? "<span>" + e.nota + "</span>" : "") + "</span>"; }).join("");
   }
@@ -160,9 +160,9 @@
     try {
       cards();
       const anc = D ? D.anc : await window.Dados.ancoras();
-      const [gordo, ind, lotes, b3, fx, yp, cme, br, nts, v2] = await Promise.all([window.Dados.gordo(), window.Dados.indicador(), window.Dados.lotes(), window.Dados.b3(), window.Dados.cambio(), window.Dados.ypoti(S.ponte, S.chave), window.Dados.cme(), window.Dados.boiBr(), window.Dados.noticias(), window.Dados.previsaoV2()]);
+      const [gordo, ind, lotes, b3, fx, yp, cme, br, nts, v2, intra] = await Promise.all([window.Dados.gordo(), window.Dados.indicador(), window.Dados.lotes(), window.Dados.b3(), window.Dados.cambio(), window.Dados.ypoti(S.ponte, S.chave), window.Dados.cme(), window.Dados.boiBr(), window.Dados.noticias(), window.Dados.previsaoV2(), window.Dados.intradia()]);
       // se uma fonte falhar numa atualização, fica o que já estava na tela
-      const novo = { anc, gordo, ind, lotes, b3, fx, yp, cme, br, noticias: nts || (D && D.noticias) || null, v2: v2 || (D && D.v2) || null };
+      const novo = { anc, gordo, ind, lotes, b3, fx, yp, cme, br, noticias: nts || (D && D.noticias) || null, v2: v2 || (D && D.v2) || null, intra: intra || (D && D.intra) || null };
       if (D && !br.hoje && D.br) novo.br = D.br;
       if (D && !(cme && cme.contratos.length)) novo.cme = D.cme;
       if (D) { if (!gordo.length) novo.gordo = D.gordo; if (!ind.length) novo.ind = D.ind; if (!lotes.length) novo.lotes = D.lotes; if (!b3.bgi.length) novo.b3 = D.b3; if (!fx.brl) novo.fx = D.fx; if (!yp.ligado && D.yp.ligado) novo.yp = D.yp; }
@@ -224,7 +224,7 @@
   document.addEventListener("keydown", (e) => {
     if (e.target.closest && e.target.closest("input, select, textarea")) { if (e.key === "Escape") abrirGaveta(false); return; }
     const k = e.key.toLowerCase();
-    if (k === "1" || k === "2" || k === "3" || k === "4") ativar(+k - 1);
+    if (k >= "1" && k <= "5" && k.length === 1) ativar(+k - 1);
     else if (k === "arrowright") ativar(atual + 1); else if (k === "arrowleft") ativar(atual - 1);
     else if (k === "c") abrirGaveta(!$("gaveta").classList.contains("aberta"));
     else if (k === "escape") { abrirGaveta(false); fecharInfo(); }
@@ -252,7 +252,7 @@
       if (linhas) {
         const antes = M && M.cambio ? M.cambio.ult.medio : null;
         D.yp.cambioBcp = linhas; M = window.Modelo.montar(D, S); T.cotacoes(M); cards();
-        if (M.cambio && M.cambio.chave !== chaveCambio) { chaveCambio = M.cambio.chave; if (TELAS[atual] === "cambio") desenharAtual(false); T.piscar(antes == null || M.cambio.ult.medio >= antes); }
+        if (M.cambio && M.cambio.chave !== chaveCambio) { chaveCambio = M.cambio.chave; if (TELAS[atual] === "cambio" || TELAS[atual] === "intradia") desenharAtual(false); T.piscar(antes == null || M.cambio.ult.medio >= antes); }
       }
     } finally { olhandoCambio = false; }
   }

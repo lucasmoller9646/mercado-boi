@@ -88,6 +88,7 @@
     D.fx.histPyg.d.forEach((d, i) => fxMapa.set(d, D.fx.histPyg.v[i]));
     // câmbio do BCP (referencial do mercado flutuante): quando existe, é ele que vale no painel inteiro
     M.cambio = cambio(D.yp.cambioBcp, S);
+    M.intra = D.intra || null;   // câmbio intradiário (módulos B e C do modelo v2)
     // índice 100: guarani (BCP referencial + o BCP de hoje), real (PTAX + o comercial de agora) e DXY
     {
       const P = D.anc && D.anc.pyg, Mo = (D.anc && D.anc.moedas) || {}, hoje = new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10);

@@ -122,6 +122,16 @@
     } catch (e) { marca("previsao", "erro", "sem a previsão v2"); return null; }
   }
 
+  // ------------------------------------------------------------ câmbio intradiário: módulos B e C do modelo v2 (robô de hora em hora no pregão)
+  async function intradia() {
+    try {
+      const j = await pegar(CFG.dadosIntradia + "intradia.json?t=" + Math.floor(Date.now() / 300000), "json", 15000);
+      if (!j || !j.projecoes || !j.cortes) throw new Error("vazio");
+      marca("intradia", "ok", "corte " + j.origem.slice(11) + " de " + j.origem.slice(8, 10) + "/" + j.origem.slice(5, 7));
+      return j;
+    } catch (e) { marca("intradia", "erro", "sem a projeção intradiária"); return null; }
+  }
+
   // ------------------------------------------------------------ milho em Chicago (arquivo atualizado pelo robô do repositório)
   async function cme() {
     try {
@@ -299,5 +309,5 @@
     } catch (e) { const msg = String(e.message || e); marca("ypoti", "erro", msg); marca("bcp", "erro", /chave/.test(msg) ? msg : "ponte fora do ar"); return vazio; }
   }
 
-  window.Dados = { estado, ancoras, gordo, indicador, lotes, b3, cambio, ypoti, cambioBcp, cme, boiBr, noticias, previsaoV2 };
+  window.Dados = { estado, ancoras, gordo, indicador, lotes, b3, cambio, ypoti, cambioBcp, cme, boiBr, noticias, previsaoV2, intradia };
 })();

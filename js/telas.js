@@ -1,4 +1,4 @@
-/* Mercado do Boi — desenho das quatro telas (indicadores, gráficos ECharts e tabelas). */
+/* Mercado do Boi — desenho das cinco telas (indicadores, gráficos ECharts e tabelas). */
 (function () {
   "use strict";
   const C = window.Calc;
@@ -661,6 +661,148 @@
       "Os níveis e os picos e vales são leitura técnica, para contexto.</p>";
   }
 
+  // ================================================================== TELA 5 — câmbio intradiário (modelo v2, módulos B e C)
+  const HORAS_CORTE = ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "12:30", "13:00"];
+  /** Os n cortes seguintes a (dia, hora), pulando fins de semana (feriados do Paraguai não entram: o BCP não publica e o corte seguinte vale). */
+  function proximosCortes(dia, hora, n) {
+    const saida = []; let d = Date.parse(dia + "T12:00Z"), i = HORAS_CORTE.indexOf(hora);
+    while (saida.length < n) { i++; if (i >= HORAS_CORTE.length) { i = 0; do { d += 864e5; } while ([0, 6].includes(new Date(d).getUTCDay())); }
+      saida.push({ d: new Date(d).toISOString().slice(0, 10), h: HORAS_CORTE[i] }); }
+    return saida;
+  }
+  const CURTO_K = { 1: "30 min", 2: "1 h", 4: "2 h", 6: "3 h", 12: "6 h", 24: "12 h" };
+  const CURTO_SINAL = { ret_dia: "Dia contra ref. anterior", g_acum: "Corte contra o acumulado", g_ema3: "Contra a média de 3 cortes", g_ema9: "Contra a média de 9 cortes",
+    g_ema45: "Contra a média de 45 cortes", r1: "Último movimento", r2: "Movimento anterior", r3: "Movimento de 1h30 atrás", g_ib: "Clientes contra interbancário", hs: "Meio-spread",
+    sn: "Corte sem negócios", g_c: "Compra contra a acumulada", g_v: "Venda contra a acumulada", tend_d: "Tendência diária", mom5d: "Variação de 5 pregões", mom20d: "Variação de 20 pregões",
+    brl1d: "Real no último dia", brl5d: "Real em 5 dias", vol: "Volatilidade", hora: "Hora do dia" };
+  const notaIntra = (p) => (!p ? NOTAS[2] : p.nivel === "neutro" || p.direcao === "neutro" ? NOTAS[2] : NOTAS[(p.direcao === "alta" ? 3 : 1) + (p.nivel === "forte" ? (p.direcao === "alta" ? 1 : -1) : 0)]);
+  const LEITURA_SINAL = {
+    ret_dia: (v) => (v > 0 ? "dólar acima do referencial anterior" : "dólar abaixo do referencial anterior"),
+    g_acum: (v) => (v > 0 ? "corte acima da média do dia" : "corte abaixo da média do dia"),
+    g_ema3: (v) => (v > 0 ? "acima da média curta" : "abaixo da média curta"),
+    g_ema9: (v) => (v > 0 ? "acima da média de 9 cortes" : "abaixo da média de 9 cortes"),
+    g_ema45: (v) => (v > 0 ? "acima da média de 45 cortes (≈ 5 pregões)" : "abaixo da média de 45 cortes (≈ 5 pregões)"),
+    r1: (v) => (v > 0 ? "subiu no último corte" : v < 0 ? "caiu no último corte" : "parado no último corte"),
+    g_ib: (v) => (v > 0 ? "clientes acima do interbancário" : "clientes abaixo do interbancário"),
+    hs: (v, p) => (p >= 70 ? "spread largo: trocar agora custa mais" : p <= 30 ? "spread estreito: bom momento de custo" : "spread normal"),
+    vol: (v, p) => (p >= 70 ? "mercado agitado: faixa mais larga" : p <= 30 ? "mercado calmo" : "agitação normal"),
+    tend_d: (v) => (v > 0 ? "tendência diária de alta" : "tendência diária de queda"),
+    mom5d: (v) => (v > 0 ? "dólar subiu na semana" : "dólar caiu na semana"),
+    brl1d: (v) => (v > 0 ? "real se desvalorizou ontem" : "real se valorizou ontem"),
+  };
+
+  function telaIntradia(M) {
+    const J = M.intra, r = rem(), g0 = (v) => F.n(v, 0), g2 = (v) => F.n(v, 2), dm = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7);
+    const bpsT = (v) => (v == null ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + F.n(Math.abs(v), 1) + " bps");
+    if (!J) {
+      kpis("kpis-intradia", [{ rotulo: "Câmbio intradiário", valor: null, nota: "aguardando o robô" }]);
+      ["g-intra-proj", "g-intra-contrib"].forEach((id) => desenhar(id, null, "Sem a projeção intradiária agora (robô do repositório, de hora em hora no pregão)."));
+      document.getElementById("tab-intradia").innerHTML = document.getElementById("tec-intradia").innerHTML = '<p class="vazio">Sem a projeção intradiária agora.</p>';
+      return;
+    }
+    const B0 = J.base, PJ = J.projecoes || [], pk = (k) => PJ.find((p) => p.cortes === k) || null, A = J.amanha;
+    const aberto = J.pregao === "aberto", viva = aberto ? '<i class="luz-viva"></i>' : "";
+    const idadeMin = Math.round((Date.now() - Date.parse(J.gerado)) / 60000);
+    const quando = new Date(J.gerado).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Asuncion" });
+    const kp = (k, rot) => { const p = pk(k); if (!p) return { rotulo: rot, valor: null, nota: "sem projeção" };
+      const nt = notaIntra(p);
+      return { rotulo: rot, valor: p.media, dec: 0, un: "Gs/US$", delta: p.var_bps, neutro: true, deltaTxt: bpsT(p.var_bps),
+        nota: '<span style="color:' + nt.c + '">' + nt.t + "</span>" + (p.prob_acerto != null ? " · acerto " + F.n(p.prob_acerto * 100, 0) + "%" : "") }; };
+    const ntA = A ? notaIntra(A) : null;
+    kpis("kpis-intradia", [
+      { rotulo: viva + "Último corte · BCP", valor: B0.media, dec: 2, un: "Gs/US$", destaque: true, nota: B0.hora + " de " + dm(B0.data) + " · compra " + g0(B0.compra) + " · venda " + g0(B0.venda) },
+      kp(1, "Em 30 minutos"), kp(2, "Em 1 hora"), kp(6, "Em 3 horas"), kp(24, "Em 12 horas de pregão"),
+      A ? { rotulo: "Referencial " + (A.rotulo === "hoje" ? "de hoje" : "do próximo pregão"), valor: A.centro, dec: 0, un: "Gs/US$", delta: A.var_pct * 100, neutro: true, deltaTxt: bpsT(A.var_pct * 100),
+        nota: '<span style="color:' + ntA.c + '">' + ntA.t + "</span>" + (A.prob_acerto != null ? " · acerto " + F.n(A.prob_acerto * 100, 0) + "%" : "") + " · " + dm(A.alvo) } : { rotulo: "Referencial do próximo pregão", valor: null, nota: "sai depois do corte das 13:00" },
+      { rotulo: "Modelo intradiário", texto: J.estado === "so_faixa" ? '<span style="color:' + COR.t3 + '">Só faixa</span>' : "Ligado",
+        nota: "rodada das " + quando + (idadeMin > 150 && aberto ? " · atrasada" : "") + (J.qualidade_30min && J.qualidade_30min.ganho != null ? " · ganho de 30 min " + F.n(J.qualidade_30min.ganho, 0) + "%" : "") },
+    ]);
+
+    // ---- gráfico: os cortes dos últimos pregões e o leque dos próximos 24 (12 horas de pregão)
+    const hist = J.cortes.map((c) => ({ d: c[0], h: c[1], compra: c[2], venda: c[3], mid: c[4], ib: c[5] }));
+    const fut = proximosCortes(B0.data, B0.hora, 24);
+    const nos = [[0, 0, 0]].concat(PJ.map((p) => [p.cortes, p.var_bps, p.desvio_bps]));
+    const interp = (k, j) => { for (let q = 1; q < nos.length; q++) if (k <= nos[q][0]) { const a = nos[q - 1], b = nos[q], w = (k - a[0]) / (b[0] - a[0]); return a[j] + w * (b[j] - a[j]); } return nos[nos.length - 1][j]; };
+    const P = fut.map((s, i) => { const k = i + 1, v = interp(k, 1), dsv = interp(k, 2), c = B0.media * Math.exp(v / 1e4);
+      return Object.assign(s, { k, c, i1: c * Math.exp(-dsv / 1e4), s1: c * Math.exp(dsv / 1e4), no: pk(k) }); });
+    // o que já aconteceu depois da projeção (cortes ao vivo da ponte, quando o painel tem a chave)
+    const vivos = {};
+    if (M.cambio) for (const x of M.cambio.dias.slice(-3)) for (const c of x.cortes) if (!c.semNeg && HORAS_CORTE.includes(c.h)) vivos[x.d + "T" + c.h] = c;
+    const nH = hist.length, rot = hist.map((c) => c.d + "T" + c.h).concat(P.map((q) => q.d + "T" + q.h));
+    const real = P.map((q) => { const c = vivos[q.d + "T" + q.h]; return c ? +c.medio.toFixed(1) : null; }), temReal = real.some((v) => v != null);
+    const futS = (f) => hist.map((_, i) => (i === nH - 1 ? f(null) : null)).concat(P.map((q) => +f(q).toFixed(1)));
+    const leque = (nome, f, cor) => ({ name: nome, type: "line", data: futS(f), stack: "leque", stackStrategy: "all", symbol: "none", lineStyle: { opacity: 0 }, areaStyle: { color: cor, opacity: 1 }, itemStyle: { color: cor }, silent: true, tooltip: { show: false }, connectNulls: false, z: 1 });
+    const vs = hist.flatMap((c) => [c.compra, c.venda]).concat(P.flatMap((q) => [q.i1, q.s1])), lo = Math.min(...vs), hi = Math.max(...vs), mg = (hi - lo) * 0.08;
+    const marcos = P.filter((q) => q.no && [1, 2, 6, 12, 24].includes(q.k)).map((q) => [nH + q.k - 1, +q.c.toFixed(1), CURTO_K[q.k]]);
+    document.getElementById("sub-intra-proj").textContent = "Média entre compra e venda de cada corte de 30 min; leque de 1 desvio · projeção a partir do corte das " + B0.hora + " de " + dm(B0.data);
+    desenhar("g-intra-proj", base({
+      grid: { left: r * 0.4, right: r * 1.4, top: r * 2.6, bottom: r * 0.3, containLabel: true },
+      legend: Object.assign(base().legend, { data: ["Média do corte", "Compra", "Venda", "Projeção (centro)", { name: "1 desvio (≈ 4 em 5)", itemStyle: { color: "rgba(234,242,236,.4)" } }].concat(temReal ? ["Realizado depois"] : []) }),
+      xAxis: eixoX({ type: "category", data: rot, boundaryGap: false, axisLabel: { color: COR.t3, fontSize: r * 0.74, interval: (i, v) => v.slice(11) === "09:00" || (v.slice(11) === "11:00" && (document.getElementById("g-intra-proj").clientWidth || 0) > 700),
+        formatter: (v) => (v.slice(11) === "09:00" ? dm(v) + "\n09:00" : v.slice(11)), lineHeight: r * 0.95 } }),
+      yAxis: eixoY(g0, { min: Math.floor((lo - mg) / 10) * 10, max: Math.ceil((hi + mg) / 10) * 10 }),
+      tooltip: Object.assign(base().tooltip, { formatter: (ps) => { const i = ps[0].dataIndex;
+        if (i >= nH) { const q = P[i - nH], c = vivos[q.d + "T" + q.h];
+          return "<b>Projeção para " + q.h + " de " + dm(q.d) + "</b> · " + (q.k === 1 ? "30 min" : F.n(q.k / 2, q.k % 2 ? 1 : 0) + " h de pregão") + " depois do corte das " + B0.hora +
+            "<br>centro " + g0(q.c) + " · 1 desvio " + g0(q.i1) + " a " + g0(q.s1) + (q.no ? "<br>prazo do modelo: compra " + g2(q.no.compra) + " · venda " + g2(q.no.venda) : "<br><span style='opacity:.8'>entre os prazos do modelo, interpolado</span>") +
+            (c ? "<br><b>realizado: " + g2(c.medio) + "</b> (compra " + g2(c.compra) + " · venda " + g2(c.venda) + ")" : ""); }
+        const c = hist[i];
+        return "<b>" + c.h + " de " + dm(c.d) + "</b><br>compra " + g2(c.compra) + " · venda " + g2(c.venda) + "<br>média " + g2(c.mid) + (c.ib ? " · interbancário " + g2(c.ib) : ""); } }),
+      series: [
+        linha("Compra", hist.map((c) => +c.compra.toFixed(1)).concat(P.map(() => null)), COR.py, { connectNulls: false, lineStyle: { width: 1.2, color: COR.py, opacity: 0.75 } }),
+        linha("Venda", hist.map((c) => +c.venda.toFixed(1)).concat(P.map(() => null)), COR.magenta, { connectNulls: false, lineStyle: { width: 1.2, color: COR.magenta, opacity: 0.75 } }),
+        linha("Média do corte", hist.map((c) => +c.mid.toFixed(1)).concat(P.map(() => null)), COR.tinta, Object.assign({ connectNulls: false, lineStyle: { width: 2.4, color: COR.tinta }, z: 4,
+          markLine: { silent: true, symbol: "none", data: [{ xAxis: nH - 1 }], lineStyle: { color: COR.t3, width: 1, type: "solid" }, label: { formatter: "último corte", color: COR.t2, fontSize: r * 0.72, position: "insideEndTop" } },
+          markArea: { silent: true, data: [...new Set(rot.map((v) => v.slice(0, 10)))].filter((_, j) => j % 2 === 1).map((d) => { const a = rot.findIndex((v) => v.startsWith(d)), b = rot.length - 1 - [...rot].reverse().findIndex((v) => v.startsWith(d));
+            return [{ xAxis: a, itemStyle: { color: "rgba(255,255,255,.025)" } }, { xAxis: b }]; }) } })),
+        leque("_base", (q) => (q ? q.i1 : B0.media), "rgba(0,0,0,0)"), leque("1 desvio (≈ 4 em 5)", (q) => (q ? q.s1 - q.i1 : 0), "rgba(234,242,236,.2)"),
+        linha("Projeção (centro)", futS((q) => (q ? q.c : B0.media)), COR.amarelo, { connectNulls: false, lineStyle: { width: 2.2, color: COR.amarelo, type: "dashed" }, z: 5 }),
+        { name: "_marcos", type: "scatter", data: marcos, symbolSize: r * 0.55, itemStyle: { color: COR.amarelo, borderColor: "#06130C", borderWidth: 2 }, z: 7, tooltip: { show: false },
+          label: { show: true, position: "top", distance: r * 0.4, formatter: (q) => q.value[2] + "\n" + F.n(q.value[1], 0), color: COR.tinta, fontSize: r * 0.72, fontWeight: 600, lineHeight: r * 0.92, backgroundColor: "rgba(6,19,12,.6)", padding: [2, 5], borderRadius: 5, align: "center" }, labelLayout: { hideOverlap: true } },
+      ].concat(temReal ? [linha("Realizado depois", hist.map(() => null).concat(real), COR.br, { showSymbol: true, connectNulls: false, lineStyle: { width: 2, color: COR.br }, z: 6 })] : []),
+    }));
+
+    // ---- quadro por prazo
+    const linhaP = (p) => { const nt = notaIntra(p), rc = p.recente || {};
+      return "<tr><th>" + p.horizonte + "<small>" + p.alvo.slice(11) + (p.alvo.slice(0, 10) !== B0.data ? " de " + dm(p.alvo) : "") + "</small></th><td>" + g0(p.media) + "<small>" + bpsT(p.var_bps) + "</small></td><td>" + g0(p.compra) + " · " + g0(p.venda) +
+        "</td><td>" + g0(p.faixa1[0]) + "–" + g0(p.faixa1[1]) + "</td><td class='rec' style='color:" + nt.c + "'>" + nt.t + "<small>" + (p.prob_acerto != null ? "acerto " + F.n(p.prob_acerto * 100, 0) + "%" : "sinal fraco") +
+        (rc.acerto != null ? " · recente " + F.n(rc.acerto, 0) + "%" : "") + "</small></td></tr>"; };
+    const linhaA = A ? "<tr><th>Referencial " + (A.rotulo === "hoje" ? "de hoje" : "do próximo pregão") + "<small>" + dm(A.alvo) + " · módulo B</small></th><td>" + g0(A.centro) + "<small>" + bpsT(A.var_pct * 100) + "</small></td><td>–</td><td>" +
+      g0(A.faixa1[0]) + "–" + g0(A.faixa1[1]) + "</td><td class='rec' style='color:" + ntA.c + "'>" + ntA.t + "<small>" + (A.prob_acerto != null ? "acerto " + F.n(A.prob_acerto * 100, 0) + "%" : "") + "</small></td></tr>" : "";
+    const ganhos = PJ.map((p) => (p.recente && p.recente.ganho != null ? CURTO_K[p.cortes] + " " + (p.recente.ganho > 0 ? "+" : "") + F.n(p.recente.ganho, 0) + "%" : null)).filter(Boolean).join(" · ");
+    document.getElementById("tab-intradia").innerHTML = '<table class="conta metodos intra"><thead><tr><th>Prazo</th><th>Média</th><th>Compra · venda</th><th>1 desvio</th><th>Leitura</th></tr></thead><tbody>' +
+      PJ.map(linhaP).join("") + linhaA + "</tbody></table>" +
+      (J.estado === "so_faixa" ? "<p class='nota-conta'><b>Só faixa:</b> o ganho das últimas 2.000 projeções de 30 minutos caiu abaixo de 5%; o centro fica no corte atual até voltar.</p>" : "") +
+      "<p class='nota-conta'>Horas contadas em pregão (9 cortes por dia, das 09:00 às 13:00): 12 horas são cerca de 2 pregões e meio. Ganho sobre “repete o corte atual” nas últimas " + F.n((J.qualidade_30min || {}).vencidas || 0, 0) + " projeções vencidas: " + (ganhos || "–") +
+      ". Acerto = o sentido confirmado com sinais dessa força no estudo (2016–2026); recente = nas últimas projeções vencidas. É o valor esperado da cotação do BCP, não um sinal de operação: comprar e vender de volta pagando o spread deu prejuízo em todos os prazos.</p>";
+
+    // ---- análise técnica do intradiário
+    const T5 = J.tecnica || {}, barra = (p) => '<span class="pct-barra"><i style="left:' + Math.max(0, Math.min(100, p)) + '%"></i></span>';
+    const linhaS = (s) => "<tr><th>" + s.nome + "<small>" + (LEITURA_SINAL[s.sinal] ? LEITURA_SINAL[s.sinal](s.bps, s.percentil) : "") + "</small></th><td>" + bpsT(s.bps).replace(" bps", "") + "</td><td>" + bpsT(s.mediana).replace(" bps", "") + "</td><td>" + (s.percentil == null ? "–" : barra(s.percentil) + " " + s.percentil) + "</td></tr>";
+    const ifr = T5.ifr14, bb = T5.bollinger || {}, cruz = T5.ema9 != null && T5.ema45 != null ? (T5.ema9 > T5.ema45 ? { t: "curta acima da longa: alta", c: NOTAS[3].c } : { t: "curta abaixo da longa: queda", c: NOTAS[1].c }) : null;
+    document.getElementById("tec-intradia").innerHTML =
+      '<table class="conta metodos sinais"><thead><tr><th>Sinal do modelo no último corte</th><th>Agora</th><th>Normal</th><th>Percentil (1 ano)</th></tr></thead><tbody>' + (T5.sinais || []).map(linhaS).join("") + "</tbody></table>" +
+      '<table class="conta premissas"><thead><tr><th>Indicadores clássicos nos cortes · contexto, fora do modelo</th><th></th></tr></thead><tbody>' +
+      "<tr><th>IFR de 14 cortes</th><td>" + (ifr == null ? "–" : F.n(ifr, 0) + " <span class='apagado'>" + (ifr >= 70 ? "sobrecomprado" : ifr <= 30 ? "sobrevendido" : "zona neutra") + "</span>") + "</td></tr>" +
+      "<tr><th>Bandas de Bollinger (20 cortes, 2 desvios)</th><td>" + g0(bb.inf) + " · " + g0(bb.media) + " · " + g0(bb.sup) + (bb.pct_b != null ? " <span class='apagado'>%B " + F.n(bb.pct_b, 0) + "</span>" : "") + "</td></tr>" +
+      "<tr><th>Médias exponenciais de 9 e 45 cortes</th><td>" + g0(T5.ema9) + " · " + g0(T5.ema45) + (cruz ? " <span style='color:" + cruz.c + "'>" + cruz.t + "</span>" : "") + "</td></tr>" +
+      "</tbody></table><p class='nota-conta'>Em pontos-base (0,01%). “Normal” é a mediana do último ano de cortes; o percentil diz onde o valor de agora cai nesse ano (50 = típico).</p>";
+
+    // ---- o que empurra a projeção (ridge): 30 minutos e 3 horas
+    const C30 = (T5.contribuicoes || {})["30 min"] || [], C3 = (T5.contribuicoes || {})["3 horas"] || [];
+    const nomesC = [...new Set(C30.slice(0, 6).concat(C3.slice(0, 6)).map((c) => c.sinal))];
+    const val = (L, n) => { const c = L.find((q) => q.sinal === n); return c ? c.bps : 0; };
+    nomesC.sort((a, b) => Math.abs(val(C30, a)) + Math.abs(val(C3, a)) - Math.abs(val(C30, b)) - Math.abs(val(C3, b)));
+    desenhar("g-intra-contrib", nomesC.length ? base({
+      grid: { left: r * 0.4, right: r * 2.4, top: r * 2.2, bottom: r * 0.3, containLabel: true },
+      legend: Object.assign(base().legend, { data: ["30 minutos", "3 horas"] }),
+      tooltip: Object.assign(base().tooltip, { axisPointer: { type: "shadow" }, formatter: (ps) => "<b>" + (CURTO_SINAL[ps[0].axisValue] || ps[0].axisValue) + "</b>" + ps.map((q) => "<br>" + q.seriesName + ": " + bpsT(q.value)).join("") + "<br><span style='opacity:.8'>positivo empurra o dólar para cima</span>" }),
+      xAxis: eixoY((v) => F.n(v, 0), { scale: false }), yAxis: eixoX({ type: "category", data: nomesC, axisLabel: { color: COR.t2, fontSize: r * 0.74, formatter: (n) => CURTO_SINAL[n] || n } }),
+      series: [["30 minutos", C30, COR.py], ["3 horas", C3, COR.amarelo]].map(([nome, L, cor]) => ({ name: nome, type: "bar", data: nomesC.map((n) => val(L, n)), barMaxWidth: r * 0.7, barGap: "15%",
+        itemStyle: { color: cor, borderRadius: 3 }, label: { show: true, position: "right", formatter: (q) => (q.value > 0 ? "+" : "") + F.n(q.value, 1), color: COR.t2, fontSize: r * 0.7 } })),
+    }) : null, "Sem as contribuições do modelo agora.");
+  }
+
   // ================================================================== notícias (faixa na tela de câmbio)
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   function haQuanto(iso) { const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000)); return m < 60 ? "há " + m + " min" : m < 1440 ? "há " + Math.round(m / 60) + " h" : "há " + Math.round(m / 1440) + " d"; }
@@ -707,5 +849,5 @@
   document.getElementById("alt-moedas").addEventListener("click", (e) => { const bt = e.target.closest("button[data-modo]"); if (!bt) return; janMoedas = bt.dataset.modo; lembra.gravar("mb:janMoedas", janMoedas); if (ultimoM) moedasIndice(ultimoM); });
   document.getElementById("bt-hoje").addEventListener("click", () => { mesFixo = null; if (ultimoM) telaLucro(ultimoM); });
 
-  window.Telas = { F, COR, telaGordo, telaReposicao, telaLucro, telaCambio, cotacoes, caberCotacoes, piscar, reanimar, redimensionar, contar, soltarMes };
+  window.Telas = { F, COR, telaGordo, telaReposicao, telaLucro, telaCambio, telaIntradia, cotacoes, caberCotacoes, piscar, reanimar, redimensionar, contar, soltarMes };
 })();
