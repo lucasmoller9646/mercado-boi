@@ -1,4 +1,4 @@
-/* Mercado do Boi — desenho das cinco telas (indicadores, gráficos ECharts e tabelas). */
+/* Mercado do Boi — desenho das seis telas (indicadores, gráficos ECharts e tabelas). */
 (function () {
   "use strict";
   const C = window.Calc;
@@ -661,6 +661,124 @@
       "Os níveis e os picos e vales são leitura técnica, para contexto.</p>";
   }
 
+  // ================================================================== TELA 2 — abate e exportação (SENACSA), preço ao produtor e limites teóricos
+  const MES_ABREV = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  const COR_DEST = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#9887ef", "#6aabf1", "#c4776f"];
+  let modoAbate = lembra.ler("mb:modoAbate") || "tot", modoPreco = lembra.ler("mb:modoPreco") || "py";
+  let ultimoMA = null;
+  function telaAbate(M) {
+    ultimoMA = M;
+    const X = M.sen, r = rem(), g0 = (v) => F.n(v, 0), mesAno = (d) => MES_ABREV[+d.slice(5, 7) - 1] + "/" + d.slice(2, 4);
+    const ids = ["g-abate-mensal", "g-abate-ciclo", "g-abate-limites", "g-abate-volume", "g-abate-preco"];
+    if (!X || !X.abate) {
+      kpis("kpis-abate", [{ rotulo: "SENACSA", valor: null, nota: "aguardando a planilha" }]);
+      ids.forEach((id) => desenhar(id, null, "Sem os dados do SENACSA agora.")); document.getElementById("tab-abate-exp").innerHTML = '<p class="vazio">Sem os dados do SENACSA agora.</p>'; return;
+    }
+    const A = X.abate, u = A.ult, E = X.exp, L = X.limites, Lu = L.semanas.length ? L.semanas[L.semanas.length - 1] : null;
+    const fem = A.campos.fem, peso = A.campos.pesoTor, mi = u.m - 1;
+    const femMed = fem.faixa.med[mi], pesoMax = peso.faixa.max[mi];
+    kpis("kpis-abate", [
+      { rotulo: "Abate de " + MES_ABREV[mi] + "/" + String(u.a).slice(2), valor: u.tot, dec: 0, un: "cab", destaque: true, delta: A.ant ? u.tot / A.ant.tot - 1 : null, deltaTxt: A.ant ? F.pct(u.tot / A.ant.tot - 1, 1, true) + " contra " + MES_ABREV[mi] + "/" + String(u.a - 1).slice(2) : "", nota: "" },
+      { rotulo: "Abate no ano (jan–" + MES_ABREV[mi] + ")", valor: A.ytd.atual / 1e6, dec: 2, un: "mi cab", delta: A.ytd.atual / A.ytd.anterior - 1, deltaTxt: F.pct(A.ytd.atual / A.ytd.anterior - 1, 1, true) + " contra " + (u.a - 1), nota: "" },
+      { rotulo: "Fêmeas no abate", valor: u.fem, pct: true, dec: 1, nota: "mediana de " + MES_ABREV[mi] + " em " + A.anosFaixa[0] + "–" + A.anosFaixa[1] + ": " + F.pct(femMed, 1) + " · no ano " + F.pct(A.ytd.femAtual, 1) },
+      { rotulo: "Carcaça dos toros", valor: u.pesoTor, dec: 1, un: "kg/cab", nota: "máximo de " + MES_ABREV[mi] + " em 10 anos: " + F.n(pesoMax, 1) + " kg" },
+      E ? { rotulo: "Exportação de " + mesAno(E.ult.d), valor: E.ult.vol / 1e3, dec: 0, un: "t", delta: E.tabela[E.tabela.length - 1].vYoY, deltaTxt: F.pct(E.tabela[E.tabela.length - 1].vYoY, 1, true) + " no ano a ano", neutro: true, nota: "" } : { rotulo: "Exportação", valor: null, nota: "sem dados" },
+      E ? { rotulo: "Preço exportado", valor: E.ult.preco, dec: 2, un: "US$/kg", delta: E.tabela[E.tabela.length - 1].pYoY, deltaTxt: F.pct(E.tabela[E.tabela.length - 1].pYoY, 1, true) + " no ano a ano", nota: "todos os destinos" } : { rotulo: "Preço exportado", valor: null },
+      Lu ? { rotulo: "Produtor × faixa teórica", valor: Lu.prod, dec: 2, un: "US$/kg", nota: "faixa " + F.n(Lu.inf, 2) + " a " + F.n(Lu.sup, 2) + (Lu.est ? " (exportado de " + mesAno(E.ult.d) + ")" : "") + " · " + F.dia(Lu.d) } : { rotulo: "Produtor × faixa teórica", valor: null },
+    ]);
+    document.querySelectorAll("#alt-abate button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.modo === modoAbate)));
+    document.querySelectorAll("#alt-preco button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.modo === modoPreco)));
+
+    // ---- abate mensal: ano corrente e anterior sobre a faixa mínimo–máximo de 10 anos
+    const C1 = A.campos[modoAbate], fmt1 = modoAbate === "fem" ? (v) => F.pct(v, 1) : modoAbate === "pesoTor" ? (v) => F.n(v, 1) : (v) => F.n(v / 1e3, 0) + " mil";
+    const val1 = (v) => (v == null ? null : modoAbate === "fem" ? +(v * 100).toFixed(2) : modoAbate === "tot" ? Math.round(v / 100) / 10 : +v.toFixed(1));
+    const titulo1 = { tot: "Cabeças abatidas por mês (mil)", fem: "Fêmeas no total abatido (%)", pesoTor: "Peso médio de carcaça dos toros (kg/cab)" }[modoAbate];
+    document.getElementById("sub-abate-mensal").textContent = titulo1 + " · SENACSA";
+    desenhar("g-abate-mensal", base({
+      legend: Object.assign(base().legend, { data: [{ name: "Faixa " + A.anosFaixa[0] + "–" + A.anosFaixa[1], itemStyle: { color: "rgba(234,242,236,.4)" } }, "Mediana", String(u.a - 1), String(u.a)] }),
+      xAxis: eixoX({ type: "category", data: MES_ABREV, boundaryGap: false }), yAxis: eixoY((v) => (modoAbate === "fem" ? v + "%" : F.n(v, 0))),
+      tooltip: Object.assign(base().tooltip, { formatter: (ps) => { const i = ps[0].dataIndex; return "<b>" + MES_ABREV[i] + "</b><br>" + u.a + ": " + (C1.atual[i] == null ? "–" : fmt1(C1.atual[i])) + "<br>" + (u.a - 1) + ": " + (C1.anterior[i] == null ? "–" : fmt1(C1.anterior[i])) +
+        "<br><span style='opacity:.8'>" + A.anosFaixa[0] + "–" + A.anosFaixa[1] + ": " + fmt1(C1.faixa.min[i]) + " a " + fmt1(C1.faixa.max[i]) + " · mediana " + fmt1(C1.faixa.med[i]) + "</span>"; } }),
+      series: faixa("Faixa " + A.anosFaixa[0] + "–" + A.anosFaixa[1], C1.faixa.min.map(val1), C1.faixa.max.map(val1)).concat([
+        linha("Mediana", C1.faixa.med.map(val1), COR.t3, { lineStyle: { width: 1.2, type: "dashed", color: COR.t3 } }),
+        linha(String(u.a - 1), C1.anterior.map(val1), COR.amarelo, { lineStyle: { width: 1.8, color: COR.amarelo } }),
+        linha(String(u.a), C1.atual.map(val1), COR.py, Object.assign({ showSymbol: true, connectNulls: false, lineStyle: { width: 2.6, color: COR.py } }, rotuloFim((v) => (modoAbate === "fem" ? F.n(v, 1) + "%" : F.n(v, modoAbate === "tot" ? 0 : 1)), COR.py))),
+      ]),
+    }));
+
+    // ---- ciclo: abate anual (barras) e participação de fêmeas (linha), em dois painéis com o mesmo eixo de anos
+    const an = A.anual, anos = an.map((q) => String(q.a) + (q.meses < 12 ? "*" : ""));
+    desenhar("g-abate-ciclo", base({
+      legend: { show: false },
+      grid: [{ left: r * 0.4, right: r * 3.2, top: r * 1.6, height: "44%", containLabel: true }, { left: r * 0.4, right: r * 3.2, top: "62%", bottom: r * 0.3, containLabel: true }],
+      title: [{ text: "Abate (milhões de cabeças)", left: 0, top: 0, textStyle: { color: COR.t2, fontSize: r * 0.76, fontWeight: 500 } }, { text: "Fêmeas no abate (%)", left: 0, top: "54%", textStyle: { color: COR.t2, fontSize: r * 0.76, fontWeight: 500 } }],
+      xAxis: [eixoX({ type: "category", data: anos, gridIndex: 0, axisLabel: { show: false } }), eixoX({ type: "category", data: anos, gridIndex: 1, axisLabel: { color: COR.t3, fontSize: r * 0.72, interval: 4 } })],
+      yAxis: [eixoY((v) => F.n(v, 1), { gridIndex: 0, scale: false, splitNumber: 3 }), eixoY((v) => v + "%", { gridIndex: 1, splitNumber: 3 })],
+      axisPointer: { link: [{ xAxisIndex: "all" }] },
+      tooltip: Object.assign(base().tooltip, { formatter: (ps) => { const q = an[ps[0].dataIndex]; return "<b>" + q.a + (q.meses < 12 ? " (jan–" + MES_ABREV[q.meses - 1] + ")" : "") + "</b><br>abate " + F.n(q.tot, 0) + " cab<br>machos " + F.n(q.mac, 0) + " · fêmeas " + F.n(q.hem, 0) + "<br>fêmeas no abate " + F.pct(q.fem, 1); } }),
+      series: [
+        { name: "Abate", type: "bar", xAxisIndex: 0, yAxisIndex: 0, data: an.map((q) => ({ value: +(q.tot / 1e6).toFixed(3), itemStyle: { color: q.meses < 12 ? "rgba(51,140,237,.45)" : COR.py, borderRadius: [3, 3, 0, 0] } })), barMaxWidth: r * 0.8 },
+        linha("Fêmeas no abate", an.map((q) => +(q.fem * 100).toFixed(1)), COR.magenta, Object.assign({ xAxisIndex: 1, yAxisIndex: 1, lineStyle: { width: 2.2, color: COR.magenta },
+          markLine: { silent: true, symbol: "none", data: [{ yAxis: 40 }], lineStyle: { color: COR.t3, type: "dashed", width: 1 }, label: { formatter: "40%", color: COR.t3, fontSize: r * 0.7, position: "insideEndTop" } } }, rotuloFim((v) => F.n(v, 1) + "%", COR.magenta))),
+      ],
+    }));
+
+    // ---- preço ao produtor × preço exportado e a faixa teórica
+    const sem = L.semanas.filter((q) => q.exp != null), t = (d) => Date.parse(d + "T12:00Z");
+    desenhar("g-abate-limites", sem.length ? base({
+      legend: Object.assign(base().legend, { data: ["Preço ao produtor", "Preço exportado (média)", { name: "Faixa teórica", itemStyle: { color: "rgba(10,172,35,.45)" } }] }),
+      xAxis: eixoTempo(), yAxis: eixoY((v) => F.n(v, 1)),
+      tooltip: Object.assign(base().tooltip, { formatter: (ps) => { const q = sem[ps[0].dataIndex]; if (!q) return "";
+        return "<b>Semana de " + F.dia(q.d) + "</b><br>produtor " + F.n(q.prod, 2) + " US$/kg<br>exportado " + F.n(q.exp, 2) + (q.est ? " (último mês publicado)" : "") + "<br>faixa teórica " + F.n(q.inf, 2) + " a " + F.n(q.sup, 2) + "<br>exportado ÷ produtor − 1: " + F.pct(q.agio, 1); } }),
+      series: [
+        { name: "_base", type: "line", data: sem.map((q) => [t(q.d), +q.inf.toFixed(3)]), stack: "lim", symbol: "none", lineStyle: { opacity: 0 }, areaStyle: { opacity: 0 }, silent: true, tooltip: { show: false }, step: "end" },
+        { name: "Faixa teórica", type: "line", data: sem.map((q) => [t(q.d), +(q.sup - q.inf).toFixed(3)]), stack: "lim", symbol: "none", lineStyle: { opacity: 0 }, areaStyle: { color: "rgba(10,172,35,.16)" }, itemStyle: { color: "rgba(10,172,35,.45)" }, silent: true, step: "end" },
+        linha("Preço exportado (média)", sem.map((q) => [t(q.d), +q.exp.toFixed(3)]), COR.amarelo, Object.assign({ step: "end", lineStyle: { width: 1.8, color: COR.amarelo } }, rotuloFim((v) => F.n(v, 2), COR.amarelo))),
+        linha("Preço ao produtor", sem.map((q) => [t(q.d), q.prod]), COR.tinta, Object.assign({ lineStyle: { width: 2.4, color: COR.tinta } }, rotuloFim((v) => F.n(v, 2), COR.tinta))),
+      ],
+    }) : null, "Sem o preço ao produtor na planilha.");
+
+    // ---- exportação: volume mensal por destino (empilhado), desde jan do ano anterior ao último
+    if (E) {
+      const ms = E.meses.filter((x) => x.a >= E.ult.a - 2).slice(-24), dests = E.destinos;
+      const outros = ms.map((x) => { let s = x.vol; dests.forEach((q) => { const v = x.porPais.get(q.k); if (v) s -= v[0]; }); return +(s / 1e3).toFixed(0); });
+      desenhar("g-abate-volume", base({
+        legend: Object.assign(base().legend, { data: dests.map((q) => q.nome).concat(["Outros"]) }),
+        xAxis: eixoX({ type: "category", data: ms.map((x) => mesAno(x.d)) }), yAxis: eixoY((v) => F.n(v / 1e3, 0) + " mil"),
+        tooltip: Object.assign(base().tooltip, { axisPointer: { type: "shadow" }, formatter: (ps) => { const x = ms[ps[0].dataIndex];
+          return "<b>" + mesAno(x.d) + "</b> · " + F.n(x.vol / 1e3, 0) + " t · " + F.n(x.preco, 2) + " US$/kg<br>" + ps.filter((p) => p.value).sort((a, b) => b.value - a.value).map((p) => p.marker + p.seriesName + ": " + F.n(p.value, 0) + " t (" + F.pct(p.value * 1e3 / x.vol, 0) + ")").join("<br>"); } }),
+        series: dests.map((q, i) => ({ name: q.nome, type: "bar", stack: "v", data: ms.map((x) => { const v = x.porPais.get(q.k); return v ? +(v[0] / 1e3).toFixed(0) : 0; }), itemStyle: { color: COR_DEST[i % COR_DEST.length] }, barMaxWidth: r * 1.2 }))
+          .concat([{ name: "Outros", type: "bar", stack: "v", data: outros, itemStyle: { color: "rgba(234,242,236,.28)", borderRadius: [3, 3, 0, 0] }, barMaxWidth: r * 1.2 }]),
+      }));
+      // ---- preço por destino, ou Argentina × Paraguai
+      if (modoPreco === "ar") {
+        const t2 = (d) => Date.parse((d.length === 7 ? d + "-15" : d) + "T12:00Z");
+        desenhar("g-abate-preco", base({
+          legend: Object.assign(base().legend, { data: X.nowcast.map((q) => q.nome + " · PY").concat(X.nowcast.map((q) => q.nome.replace(" (AR) × Taiwan (PY)", "") + " · AR")) }),
+          xAxis: eixoTempo({ min: Date.parse(String(E.ult.a - 3) + "-01-01") }), yAxis: eixoY((v) => F.n(v, 1)),
+          series: X.nowcast.flatMap((q, i) => [linha(q.nome + " · PY", q.py.map((p) => [t2(p[0]), +p[1].toFixed(3)]), COR_DEST[[0, 2, 1, 3][i]], { lineStyle: { width: 2.2, color: COR_DEST[[0, 2, 1, 3][i]] } }),
+            linha(q.nome.replace(" (AR) × Taiwan (PY)", "") + " · AR", q.ar.map((p) => [t2(p[0]), +p[1].toFixed(3)]), COR_DEST[[0, 2, 1, 3][i]], { lineStyle: { width: 1.4, type: "dashed", color: COR_DEST[[0, 2, 1, 3][i]] } })]),
+        }));
+        document.getElementById("sub-abate-preco").textContent = "US$/kg · linha cheia: Paraguai (SENACSA, mensal); tracejada: Argentina (APEA, quinzenal), que sai antes";
+      } else {
+        const ms2 = E.meses.filter((x) => x.a >= E.ult.a - 2);
+        desenhar("g-abate-preco", base({
+          legend: Object.assign(base().legend, { data: ["Média"].concat(dests.map((q) => q.nome)) }),
+          xAxis: eixoX({ type: "category", data: ms2.map((x) => mesAno(x.d)), boundaryGap: false }), yAxis: eixoY((v) => F.n(v, 1)),
+          series: [linha("Média", ms2.map((x) => +x.preco.toFixed(3)), COR.tinta, Object.assign({ lineStyle: { width: 3, color: COR.tinta }, z: 5 }, rotuloFim((v) => F.n(v, 2), COR.tinta)))]
+            .concat(dests.map((q, i) => linha(q.nome, ms2.map((x) => { const v = x.porPais.get(q.k); return v && v[0] > 1000 ? +(v[1] / v[0]).toFixed(3) : null; }), COR_DEST[i % COR_DEST.length], { connectNulls: false, lineStyle: { width: 1.4, color: COR_DEST[i % COR_DEST.length] } }))),
+        }));
+        document.getElementById("sub-abate-preco").textContent = "US$/kg por destino, mês a mês (receita ÷ volume); média de todos os destinos";
+      }
+      // ---- quadro do último mês por destino
+      const pc = (v) => (v == null || !isFinite(v) ? "–" : "<span class='" + (v > 0.0005 ? "sobe" : v < -0.0005 ? "desce" : "") + "'>" + F.pct(v, 1, true) + "</span>");
+      document.getElementById("tab-abate-exp").innerHTML = '<table class="conta exp"><thead><tr><th>' + mesAno(E.ult.d) + '</th><th>Volume (t)</th><th>mês</th><th>ano</th><th>no ano</th><th>US$/kg</th><th>mês</th><th>ano</th><th>no ano</th></tr></thead><tbody>' +
+        E.tabela.map((l) => "<tr" + (l.k ? "" : " class='total'") + "><th>" + l.nome + (l.k && l.part != null ? "<small>" + F.pct(l.part, 0) + " do volume</small>" : "") + "</th><td>" + F.n(l.vol / 1e3, 0) + "</td><td>" + pc(l.vMoM) + "</td><td>" + pc(l.vYoY) + "</td><td>" + pc(l.vYTD) +
+          "</td><td>" + F.n(l.preco, 2) + "</td><td>" + pc(l.pMoM) + "</td><td>" + pc(l.pYoY) + "</td><td>" + pc(l.pYTD) + "</td></tr>").join("") + "</tbody></table>" +
+        "<p class='nota-conta'>mês = contra o mês anterior; ano = contra o mesmo mês do ano passado; no ano = acumulado de janeiro até " + MES_ABREV[E.ult.m - 1] + " contra o mesmo período do ano passado. Preço = receita ÷ volume. Fonte: SENACSA, pela planilha de atualização manual" + (X.fonte === "planilha" ? "" : " (retrato de 30/11: a planilha não abriu)") + ".</p>";
+    } else { desenhar("g-abate-volume", null, "Sem exportação."); desenhar("g-abate-preco", null, "Sem exportação."); }
+  }
+
   // ================================================================== TELA 5 — câmbio intradiário (modelo v2, módulos B e C)
   const HORAS_CORTE = ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "12:30", "13:00"];
   /** Os n cortes seguintes a (dia, hora), pulando fins de semana (feriados do Paraguai não entram: o BCP não publica e o corte seguinte vale). */
@@ -847,7 +965,9 @@
   document.getElementById("alt-lucro").addEventListener("click", (e) => { const bt = e.target.closest("button[data-modo]"); if (!bt) return; lucroModo = bt.dataset.modo; lembra.gravar("mb:lucroModo", lucroModo); if (ultimoM) telaLucro(ultimoM); });
   document.getElementById("alt-oper").addEventListener("click", (e) => { const bt = e.target.closest("button[data-modo]"); if (!bt) return; operModo = bt.dataset.modo; lembra.gravar("mb:operModo", operModo); if (ultimoM) telaLucro(ultimoM); });
   document.getElementById("alt-moedas").addEventListener("click", (e) => { const bt = e.target.closest("button[data-modo]"); if (!bt) return; janMoedas = bt.dataset.modo; lembra.gravar("mb:janMoedas", janMoedas); if (ultimoM) moedasIndice(ultimoM); });
+  document.getElementById("alt-abate").addEventListener("click", (e) => { const bt = e.target.closest("button[data-modo]"); if (!bt) return; modoAbate = bt.dataset.modo; lembra.gravar("mb:modoAbate", modoAbate); if (ultimoMA) telaAbate(ultimoMA); });
+  document.getElementById("alt-preco").addEventListener("click", (e) => { const bt = e.target.closest("button[data-modo]"); if (!bt) return; modoPreco = bt.dataset.modo; lembra.gravar("mb:modoPreco", modoPreco); if (ultimoMA) telaAbate(ultimoMA); });
   document.getElementById("bt-hoje").addEventListener("click", () => { mesFixo = null; if (ultimoM) telaLucro(ultimoM); });
 
-  window.Telas = { F, COR, telaGordo, telaReposicao, telaLucro, telaCambio, telaIntradia, cotacoes, caberCotacoes, piscar, reanimar, redimensionar, contar, soltarMes };
+  window.Telas = { F, COR, telaGordo, telaAbate, telaReposicao, telaLucro, telaCambio, telaIntradia, cotacoes, caberCotacoes, piscar, reanimar, redimensionar, contar, soltarMes };
 })();

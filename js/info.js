@@ -3,6 +3,7 @@
 (function () {
   "use strict";
   const pct = (v) => Math.round(v * 100);
+  const F2 = (v) => (v == null ? "–" : String(Math.round(v * 1e4) / 1e4).replace(".", ","));
   const baseTxt = { vendedor: "preço por cabeça ÷ peso informado pelo vendedor", balanca: "preço por cabeça ÷ peso de balança na chegada", posto: "custo posto fazenda (animal + frete + comissão) ÷ peso de balança" };
 
   window.MB_INFO = {
@@ -122,6 +123,38 @@
       fonte: "Previsão: modelo v2 (robô do repositório). Níveis, picos e vales: fechamentos diários do BCP.",
       conta: "Centro = referencial × exp(previsão). Faixas de 1 e 2 desvios, proporcionais à volatilidade recente (média exponencial semanal com fator 0,90, corrigida pelo erro que o modelo de fato teve). Ganho = 1 − soma dos erros ao quadrado do modelo ÷ a de “não muda”, nas previsões de 2004 a hoje. De 6 meses em diante só há a faixa, em torno do centro de 90 dias.",
       ler: "1 desvio conteve o resultado em cerca de 4 de cada 5 vezes; 2 desvios, em 19 de cada 20. Faixa larga hoje quer dizer volatilidade alta, que volta ao normal sozinha. Ganho de 5% a 12% é pouco em absoluto, mas foi comprovado fora da amostra e contra histórias embaralhadas.",
+    },
+
+    // ------------------------------------------------------------ abate e exportação (SENACSA)
+    "g-abate-mensal": (M) => ({
+      fonte: "SENACSA, faena mensal por categoria (novillos, toros, vacas e vaquillas, cabeças e kg de carcaça), digitada na planilha “Mercado do Boi - SENACSA (atualização manual)”; histórico de janeiro de 2006 em diante.",
+      conta: "Cabeças = soma das quatro categorias. % fêmeas = (vacas + vaquillas) ÷ total. Carcaça dos toros = kg de carcaça dos toros ÷ cabeças de toros. A faixa vai do mínimo ao máximo de cada mês nos dez anos que terminam dois anos atrás" + (M.sen && M.sen.abate ? " (" + M.sen.abate.anosFaixa[0] + "–" + M.sen.abate.anosFaixa[1] + ")" : "") + "; a linha tracejada é a mediana.",
+      ler: "Abate abaixo da faixa com fêmeas em queda é retenção de matrizes: menos oferta de gado gordo à frente e preço firme. Fêmeas acima de 40% é liquidação de matrizes, que aumenta a oferta agora e a reduz depois. Carcaça dos toros acima do máximo histórico mostra mais terminação intensiva (confinamento e suplementação).",
+    }),
+    "g-abate-ciclo": {
+      fonte: "SENACSA: abate anual de 1990 a 2005 e, de 2006 em diante, a soma dos meses da planilha.",
+      conta: "Barras: cabeças abatidas no ano, em milhões (a do ano em curso, mais clara, vai até o último mês publicado). Linha: fêmeas ÷ total abatido.",
+      ler: "É o ciclo pecuário do Paraguai: anos de fêmeas acima de 40% são de descarte de matrizes (o rebanho encolhe e, depois, falta boi); quando a participação cai, o rebanho está sendo retido e o abate tende a cair no curto prazo.",
+    },
+    "g-abate-limites": (M) => ({
+      fonte: "Preço ao produtor: série semanal da planilha (aba Preço ao produtor, a mesma de PREÇOS DE MERCADO.xlsx). Preço exportado: SENACSA, receita ÷ volume de todos os destinos no mês.",
+      conta: "Faixa teórica = preço exportado do mês × " + (M.sen ? F2(M.sen.limites.fInf) + " (piso) e × " + F2(M.sen.limites.fSup) + " (teto)" : "os fatores da aba Parâmetros") + ", os fatores da aba LIMITES TEORICOS. Nas semanas depois do último mês de exportação publicado, vale o último preço exportado.",
+      ler: "O preço ao produtor tende a ficar dentro da faixa: perto do teto, o frigorífico está pagando muito pelo boi em relação ao que recebe lá fora (margem apertada, pressão de baixa); perto do piso, há espaço para o boi subir.",
+    }),
+    "g-abate-volume": {
+      fonte: "SENACSA, exportação de carne bovina por país de destino, publicada como acumulado do ano.",
+      conta: "Volume do mês = acumulado do mês − acumulado do mês anterior do mesmo ano (em janeiro, o próprio acumulado). Os destinos mostrados um a um são os da aba Parâmetros; os demais entram em Outros. Maio de 2023 não aparece porque a série começa ali já acumulada desde janeiro.",
+      ler: "Mostra para onde vai a carne do Paraguai e quanto cada mercado pesa. Queda de volume num destino grande (Chile, EUA, Israel, Taiwan) costuma antecipar preço mais fraco do boi.",
+    },
+    "g-abate-preco": {
+      fonte: "Paraguai: SENACSA (receita ÷ volume por destino, mensal). Argentina: APEA, preços de exportação por mercado (quinzenal; Chile pela série “manual provisória” do arquivo Nowcast, China comparada com Taiwan do Paraguai).",
+      conta: "Destinos: preço médio de cada destino e a média ponderada de todos. × Argentina: a mesma praça nos dois países, em US$/kg (APEA ÷ 1.000).",
+      ler: "A Argentina publica antes: quando o preço argentino de um mercado sobe ou cai, o paraguaio do mesmo mercado costuma seguir nos meses seguintes (é o “nowcast”).",
+    },
+    "tab-abate-exp": {
+      fonte: "SENACSA, último mês publicado na planilha.",
+      conta: "mês = contra o mês anterior; ano = contra o mesmo mês do ano passado; no ano = janeiro até o mês contra o mesmo período do ano passado. Preço = receita ÷ volume. Total = todos os destinos (bate com o “Total general” do SENACSA).",
+      ler: "Volume caindo com preço subindo é demanda firme com oferta curta; os dois caindo juntos é mercado fraco.",
     },
 
     // ------------------------------------------------------------ câmbio intradiário

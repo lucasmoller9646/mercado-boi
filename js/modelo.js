@@ -89,6 +89,7 @@
     // câmbio do BCP (referencial do mercado flutuante): quando existe, é ele que vale no painel inteiro
     M.cambio = cambio(D.yp.cambioBcp, S);
     M.intra = D.intra || null;   // câmbio intradiário (módulos B e C do modelo v2)
+    try { M.sen = senacsa(D.sen); } catch (e) { console.error("[MercadoBoi] SENACSA:", e); M.sen = null; }
     // índice 100: guarani (BCP referencial + o BCP de hoje), real (PTAX + o comercial de agora) e DXY
     {
       const P = D.anc && D.anc.pyg, Mo = (D.anc && D.anc.moedas) || {}, hoje = new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10);
@@ -297,6 +298,78 @@
         : (pygHoje ? { id: "pyg", rot: "Gs/US$", val: pygHoje, dec: 0, var: null, dica: "Câmbio de mercado" } : null),
     ].filter((x) => x && x.val != null);
     return M;
+  }
+
+
+  // ------------------------------------------------------------------ SENACSA: abate, exportação, preço ao produtor e limites teóricos
+  const chavePais = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
+  const ym = (a, m) => a + "-" + String(m).padStart(2, "0");
+  function senacsa(S0) {
+    if (!S0) return null;
+    const z = (v) => (v == null || !isFinite(v) ? 0 : v), R = { fonte: S0.fonte, falhas: S0.falhas || [] };
+    // ---- abate mensal por categoria (novillos, toros, vacas, vaquillas)
+    const ab = (S0.abate || []).map((r) => { const [a, m, nov, novKg, tor, torKg, vac, vacKg, vaq, vaqKg] = r, mac = z(nov) + z(tor), hem = z(vac) + z(vaq), tot = mac + hem;
+      return { a, m, d: ym(a, m), tot, mac, hem, fem: tot ? hem / tot : null, pesoTor: tor > 0 && torKg > 0 ? torKg / tor : null, pesoNov: nov > 0 && novKg > 0 ? novKg / nov : null,
+        kg: z(novKg) + z(torKg) + z(vacKg) + z(vaqKg) }; }).filter((x) => x.tot > 0).sort((a, b) => (a.d < b.d ? -1 : 1));
+    if (ab.length) {
+      const u = ab[ab.length - 1], A = u.a, mapa = new Map(ab.map((x) => [x.d, x]));
+      const anosFaixa = []; for (let y = A - 11; y <= A - 2; y++) anosFaixa.push(y);
+      const serie = (campo, ano) => Array.from({ length: 12 }, (_, i) => { const x = mapa.get(ym(ano, i + 1)); return x && x[campo] != null ? x[campo] : null; });
+      const faixa = (campo) => { const min = [], max = [], med = [];
+        for (let i = 0; i < 12; i++) { const vs = anosFaixa.map((y) => { const x = mapa.get(ym(y, i + 1)); return x ? x[campo] : null; }).filter((v) => v != null && isFinite(v)).sort((a, b) => a - b);
+          min.push(vs.length ? vs[0] : null); max.push(vs.length ? vs[vs.length - 1] : null); med.push(vs.length ? (vs.length % 2 ? vs[(vs.length - 1) / 2] : (vs[vs.length / 2 - 1] + vs[vs.length / 2]) / 2) : null); }
+        return { min, max, med }; };
+      const soma = (ano, ate, campo) => ab.filter((x) => x.a === ano && x.m <= ate).reduce((t, x) => t + x[campo], 0);
+      const ant = mapa.get(ym(A - 1, u.m));
+      R.abate = { ult: u, ano: A, anosFaixa: [anosFaixa[0], anosFaixa[anosFaixa.length - 1]], ant,
+        campos: Object.fromEntries(["tot", "fem", "pesoTor"].map((c) => [c, { atual: serie(c, A), anterior: serie(c, A - 1), faixa: faixa(c) }])),
+        ytd: { atual: soma(A, u.m, "tot"), anterior: soma(A - 1, u.m, "tot"), femAtual: soma(A, u.m, "hem") / Math.max(1, soma(A, u.m, "tot")), femAnterior: soma(A - 1, u.m, "hem") / Math.max(1, soma(A - 1, u.m, "tot")) } };
+      // anual: 1990–2005 pela aba anual; de 2006 em diante, a soma dos meses (o ano corrente vai até o último mês publicado)
+      const anual = new Map();
+      for (const r of S0.anual || []) if (r[0] < 2006) anual.set(r[0], { a: r[0], mac: z(r[1]), hem: z(r[2]), meses: 12 });
+      for (const x of ab) { if (x.a < 2006) continue; const q = anual.get(x.a) || { a: x.a, mac: 0, hem: 0, meses: 0 }; q.mac += x.mac; q.hem += x.hem; q.meses++; anual.set(x.a, q); }
+      R.abate.anual = [...anual.values()].sort((a, b) => a.a - b.a).map((q) => Object.assign(q, { tot: q.mac + q.hem, fem: (q.hem) / Math.max(1, q.mac + q.hem) }));
+    }
+    // ---- exportação: o SENACSA publica acumulado no ano; o mês sai pela diferença com o mês anterior do mesmo ano
+    const P = S0.par || {}, destinos = (P.destinos && P.destinos.length ? P.destinos : ["CHILE", "ESTADOS UNIDOS DE AMERICA", "ISRAEL", "TAIWAN", "CANADA", "BRASIL", "RUSIA", "KUWAIT"]).map(chavePais);
+    const nomeBonito = { "ESTADOS UNIDOS DE AMERICA": "EUA", TAIWAN: "Taiwan", CANADA: "Canadá", BRASIL: "Brasil", RUSIA: "Rússia", KUWAIT: "Kuwait", CHILE: "Chile", ISRAEL: "Israel" };
+    const bonito = (k) => nomeBonito[k] || k.charAt(0) + k.slice(1).toLowerCase();
+    const cum = new Map();
+    for (const [d, pais, vol, rec] of S0.exp || []) { if (!cum.has(d)) cum.set(d, new Map()); const k = chavePais(pais), q = cum.get(d).get(k) || [0, 0]; q[0] += z(vol); q[1] += z(rec); cum.get(d).set(k, q); }
+    const meses = [...cum.keys()].sort(), mens = [];
+    for (const d of meses) {
+      const a = +d.slice(0, 4), m = +d.slice(5, 7), prev = m > 1 ? cum.get(ym(a, m - 1)) : new Map();
+      if (!prev) continue;                         // primeiro mês da série no ano (ex.: maio de 2023): sem o mês anterior não há valor mensal
+      const porPais = new Map();
+      for (const [k, q] of cum.get(d)) { const p = prev.get(k) || [0, 0]; porPais.set(k, [q[0] - p[0], q[1] - p[1]]); }
+      for (const [k, p] of prev) if (!cum.get(d).has(k)) porPais.set(k, [-p[0], -p[1]]);   // país que sumiu da lista: revisão para baixo
+      let vol = 0, rec = 0; for (const q of porPais.values()) { vol += q[0]; rec += q[1]; }
+      mens.push({ d, a, m, porPais, vol, rec, preco: vol > 0 ? rec / vol : null, cumTot: [...cum.get(d).values()].reduce((t, q) => [t[0] + q[0], t[1] + q[1]], [0, 0]) });
+    }
+    if (mens.length) {
+      const mm = new Map(mens.map((x) => [x.d, x])), u = mens[mens.length - 1];
+      const pega = (d, k) => { const x = mm.get(d); if (!x) return null; if (!k) return [x.vol, x.rec]; return x.porPais.get(k) || [0, 0]; };
+      const cumPais = (d, k) => { const c = cum.get(d); if (!c) return null; if (!k) return [...c.values()].reduce((t, q) => [t[0] + q[0], t[1] + q[1]], [0, 0]); return c.get(k) || [0, 0]; };
+      const dAnt = u.m > 1 ? ym(u.a, u.m - 1) : ym(u.a - 1, 12), dAno = ym(u.a - 1, u.m);
+      const vr = (a, b) => (a != null && b != null && b > 0 ? a / b - 1 : null), pr = (q) => (q && q[0] > 0 ? q[1] / q[0] : null);
+      const linha = (k, nome) => { const h = pega(u.d, k), a = pega(dAnt, k), y = pega(dAno, k), ca = cumPais(u.d, k), cy = cumPais(dAno, k);
+        return { k, nome, vol: h[0], rec: h[1], preco: pr(h), vMoM: vr(h[0], a && a[0]), vYoY: vr(h[0], y && y[0]), vYTD: vr(ca && ca[0], cy && cy[0]),
+          pMoM: vr(pr(h), pr(a)), pYoY: vr(pr(h), pr(y)), pYTD: vr(pr(ca), pr(cy)), part: u.vol > 0 ? h[0] / u.vol : null }; };
+      R.exp = { meses: mens, ult: u, destinos: destinos.map((k) => ({ k, nome: bonito(k) })),
+        tabela: destinos.map((k) => linha(k, bonito(k))).concat([linha(null, "Total")]) };
+    }
+    // ---- preço ao produtor × preço exportado (média ponderada de todos os destinos) e limites teóricos
+    const fI = P.fInf || 0.5988, fS = P.fSup || 0.7519, precoMes = new Map((R.exp ? R.exp.meses : []).map((x) => [x.d, x.preco]));
+    const ultExp = R.exp ? R.exp.ult : null;
+    R.limites = { fInf: fI, fSup: fS, semanas: (S0.prod || []).map(([d, p]) => { let e = precoMes.get(d.slice(0, 7)), est = false;
+      if (e == null && ultExp && d.slice(0, 7) > ultExp.d) { e = ultExp.preco; est = true; }
+      return { d, prod: p, exp: e == null ? null : e, inf: e == null ? null : e * fI, sup: e == null ? null : e * fS, agio: e == null ? null : e / p - 1, est }; }) };
+    // ---- Argentina (APEA, US$/t) × Paraguai (SENACSA, US$/kg) por destino
+    const pares = [["Chile", 2, "CHILE"], ["Israel", 3, "ISRAEL"], ["EUA", 4, "ESTADOS UNIDOS DE AMERICA"], ["China (AR) × Taiwan (PY)", 5, "TAIWAN"]];
+    R.nowcast = pares.map(([nome, i, k]) => ({ nome, ar: (S0.apea || []).map((r) => [r[0], r[i] > 0 ? r[i] / 1000 : null]).filter((q) => q[1] != null),
+      py: (R.exp ? R.exp.meses : []).map((x) => { const q = x.porPais.get(k); return [x.d + "-15", q && q[0] > 0 ? q[1] / q[0] : null]; }).filter((q) => q[1] != null) }));
+    R.europa = (S0.apea || []).filter((r) => r[1] > 0).map((r) => [r[0], r[1] / 1000]);
+    return R;
   }
 
   window.Modelo = { montar, mercadoAberto, agoraAssuncao, b3Aberta };

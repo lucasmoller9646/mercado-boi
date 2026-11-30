@@ -14,7 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mercado do Boi">
-<link rel="stylesheet" href="css/app.css?v=2026-11-30c">
+<link rel="stylesheet" href="css/app.css?v=2026-11-30d">
 </head>
 <body>
 <div class="fundo" aria-hidden="true"><i class="foto"></i><i class="veu-foto"></i><i class="bolha b1"></i><i class="bolha b2"></i><i class="bolha b3"></i><i class="grao"></i></div>
@@ -26,6 +26,7 @@
     </a>
     <nav class="segmentado" role="tablist" aria-label="Telas">
       <button role="tab" data-tela="gordo" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-5 4 3 7-8"/><path d="M15 7h4v4"/></svg><span class="longo">Boi gordo e milho</span><span class="curto">Boi e milho</span></button>
+      <button role="tab" data-tela="abate" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M6 18V9l6-4 6 4v9M10 18v-5h4v5"/></svg><span class="longo">Abate e exportação</span><span class="curto">Abate</span></button>
       <button role="tab" data-tela="reposicao" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h11l-3-3M20 17H9l3 3"/></svg><span class="longo">Reposição</span><span class="curto">Reposição</span></button>
       <button role="tab" data-tela="lucro" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M14.5 9.2c-.6-.8-1.5-1.2-2.6-1.2-1.4 0-2.4.7-2.4 1.8 0 2.6 5.2 1.5 5.2 4.2 0 1.1-1.1 2-2.7 2-1.2 0-2.2-.5-2.8-1.3M12 6.5v1.5M12 16v1.5"/></svg><span class="longo">Lucratividade</span><span class="curto">Lucro</span></button>
       <button role="tab" data-tela="cambio" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M17 4v16M4 8l3-4 3 4M14 16l3 4 3-4"/></svg><span class="longo">Câmbio</span><span class="curto">Câmbio</span></button>
@@ -59,6 +60,27 @@
           <div class="corpo"><div class="grafico" id="g-milho-basis"></div><p class="vazio" hidden></p></div></article>
         <article class="cartao vidro"><header><h2>Curva futura do milho: B3 e Chicago</h2><p>US$/t, CCM com o basis do mês e CME</p></header>
           <div class="corpo"><div class="grafico" id="g-milho-curva"></div><p class="vazio" hidden></p></div></article>
+      </div>
+    </section>
+
+    <!-- ============ TELA 1b: abate e exportação (SENACSA) -->
+    <section id="tela-abate" class="tela" aria-label="Abate e exportação">
+      <div class="kpis" id="kpis-abate"></div>
+      <div class="grade grade-abate">
+        <article class="cartao vidro" style="grid-area:mensal"><header><h2>Abate mensal</h2><p id="sub-abate-mensal">SENACSA</p>
+          <div id="alt-abate" class="alterna" role="group" aria-label="Medida"><button data-modo="tot" aria-pressed="true">Cabeças</button><button data-modo="fem" aria-pressed="false">% fêmeas</button><button data-modo="pesoTor" aria-pressed="false">Carcaça toros</button></div></header>
+          <div class="corpo"><div class="grafico" id="g-abate-mensal"></div><p class="vazio" hidden></p></div></article>
+        <article class="cartao vidro" style="grid-area:ciclo"><header><h2>Ciclo: abate anual e fêmeas</h2><p>Desde 1990; * = ano em curso, até o último mês publicado</p></header>
+          <div class="corpo"><div class="grafico" id="g-abate-ciclo"></div><p class="vazio" hidden></p></div></article>
+        <article class="cartao vidro" style="grid-area:lim"><header><h2>Preço ao produtor × exportado</h2><p>US$/kg de carcaça; faixa teórica = fração do preço exportado do mês</p></header>
+          <div class="corpo"><div class="grafico" id="g-abate-limites"></div><p class="vazio" hidden></p></div></article>
+        <article class="cartao vidro" style="grid-area:vol"><header><h2>Exportação de carne bovina por destino</h2><p>Toneladas por mês (SENACSA)</p></header>
+          <div class="corpo"><div class="grafico" id="g-abate-volume"></div><p class="vazio" hidden></p></div></article>
+        <article class="cartao vidro" style="grid-area:preco"><header><h2>Preço da carne exportada</h2><p id="sub-abate-preco">US$/kg por destino</p>
+          <div id="alt-preco" class="alterna" role="group" aria-label="Comparação"><button data-modo="py" aria-pressed="true">Destinos</button><button data-modo="ar" aria-pressed="false">× Argentina</button></div></header>
+          <div class="corpo"><div class="grafico" id="g-abate-preco"></div><p class="vazio" hidden></p></div></article>
+        <article class="cartao vidro" style="grid-area:tab"><header><h2>Exportação do último mês</h2><p>Volume e preço por destino, com as variações</p></header>
+          <div class="corpo rolavel" id="tab-abate-exp"></div></article>
       </div>
     </section>
 
@@ -158,12 +180,12 @@
 </aside>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
-<script src="js/config.js?v=2026-11-30c"></script>
-<script src="js/calc.js?v=2026-11-30c"></script>
-<script src="js/info.js?v=2026-11-30c"></script>
-<script src="js/dados.js?v=2026-11-30c"></script>
-<script src="js/modelo.js?v=2026-11-30c"></script>
-<script src="js/telas.js?v=2026-11-30c"></script>
-<script src="js/app.js?v=2026-11-30c"></script>
+<script src="js/config.js?v=2026-11-30d"></script>
+<script src="js/calc.js?v=2026-11-30d"></script>
+<script src="js/info.js?v=2026-11-30d"></script>
+<script src="js/dados.js?v=2026-11-30d"></script>
+<script src="js/modelo.js?v=2026-11-30d"></script>
+<script src="js/telas.js?v=2026-11-30d"></script>
+<script src="js/app.js?v=2026-11-30d"></script>
 </body>
 </html>

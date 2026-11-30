@@ -1,9 +1,10 @@
 /* Mercado do Boi — endereços das fontes e padrões. Nada aqui é segredo (a chave da ponte fica só no navegador). */
 window.MB_CONFIG = {
-  versao: "2026-11-30c",
+  versao: "2026-11-30d",
   planilhas: {
     gordo: { id: "1PSoOOJnJ2IdO6rn8fOx9Q8bTxSao6ioTN1oEbbp_qEs", aba: "Sheet1" },                 // Precios Valor Agro (raspagem diária)
     reposicao: { id: "1_UbGp17HuOGgBG5K1PZ5iEpHH0HApQAf9bCXhYwKB6Y", indicador: "INDICADOR", base: "BASE" }, // Preços de Invernada PY
+    senacsa: { id: "1yzsSA-2aTxvYlGIaTYO11fU0kkcGP9_1jELyKJWLaw4" },   // Mercado do Boi - SENACSA (atualização manual): abate, exportação, preço ao produtor, APEA
   },
   // URL do app da Web (Apps Script) que lê as planilhas internas. Vazio = painel só com dados de mercado.
   // Acesso com o usuário do Ypoti Campo (Supabase): a mesma conta do app libera a chave da ponte para quem tem o módulo

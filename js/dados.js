@@ -132,6 +132,31 @@
     } catch (e) { marca("intradia", "erro", "sem a projeção intradiária"); return null; }
   }
 
+  // ------------------------------------------------------------ SENACSA (abate e exportação), preço ao produtor e Argentina (APEA)
+  // Planilha de atualização manual (os números saem num canal de WhatsApp). Cada aba que não abrir cai no retrato data/senacsa.json.
+  async function senacsa() {
+    const P = CFG.planilhas.senacsa, n = (v) => (v == null || v === "" ? null : C.num(v));
+    const abas = ["Abate mensal", "Exportação", "Preço ao produtor", "Argentina APEA", "Parâmetros", "Abate anual 1990-2005"];
+    const [ab, ex, pr, ar, pa, an] = await Promise.all(abas.map((a) => gviz(P.id, a, { cabecalhos: 1 }).catch(() => null)));
+    let arq = null;
+    const doArquivo = async () => { if (!arq) arq = await pegar("data/senacsa.json?t=" + Math.floor(Date.now() / 36e5), "json", 20000).catch(() => ({})); return arq; };
+    const out = { fonte: "planilha", falhas: abas.filter((_, i) => ![ab, ex, pr, ar, pa, an][i]) };
+    out.abate = ab ? ab.linhas.map((l) => l.slice(0, 10).map(n)).filter((l) => l[0] > 1900 && l[1] >= 1 && l[1] <= 12) : (await doArquivo()).abate || [];
+    out.exp = ex ? ex.linhas.map((l) => [C.data(l[0]), String(l[1] == null ? "" : l[1]).trim(), n(l[2]), n(l[3])]).filter((l) => l[0] && l[1] && !/^total/i.test(l[1]) && l[2] != null).map((l) => [l[0].slice(0, 7), l[1], l[2], l[3]])
+      : (await doArquivo()).exp || [];
+    out.prod = pr ? pr.linhas.map((l) => [C.data(l[0]), n(l[1])]).filter((l) => l[0] && l[1] > 0) : (await doArquivo()).prod || [];
+    out.apea = ar ? ar.linhas.map((l) => [C.data(l[0])].concat(l.slice(1, 6).map(n))).filter((l) => l[0]) : (await doArquivo()).apea || [];
+    out.anual = an ? an.linhas.map((l) => l.slice(0, 3).map(n)).filter((l) => l[0] > 1900) : (await doArquivo()).anual || [];
+    if (pa) {
+      const v = (pre) => { const l = pa.linhas.find((q) => String(q[0] || "").toLowerCase().startsWith(pre)); return l ? n(l[1]) : null; };
+      out.par = { fInf: v("fator do limite inferior"), fSup: v("fator do limite superior"), destinos: pa.linhas.filter((q) => /^destino/i.test(String(q[0] || "")) && q[1]).map((q) => String(q[1]).trim()) };
+    } else out.par = (await doArquivo()).par || {};
+    if (!out.abate.length && !out.exp.length) { marca("senacsa", "erro", "sem abate e exportação"); return null; }
+    if (!ab || !ex) out.fonte = "arquivo";
+    marca("senacsa", out.fonte === "planilha" && !out.falhas.length ? "ok" : "desatualizado", (out.fonte === "planilha" ? "" : "retrato de 30/11 · ") + (out.abate.length ? "abate até " + String(out.abate[out.abate.length - 1][1]).padStart(2, "0") + "/" + out.abate[out.abate.length - 1][0] : ""));
+    return out;
+  }
+
   // ------------------------------------------------------------ milho em Chicago (arquivo atualizado pelo robô do repositório)
   async function cme() {
     try {
@@ -309,5 +334,5 @@
     } catch (e) { const msg = String(e.message || e); marca("ypoti", "erro", msg); marca("bcp", "erro", /chave/.test(msg) ? msg : "ponte fora do ar"); return vazio; }
   }
 
-  window.Dados = { estado, ancoras, gordo, indicador, lotes, b3, cambio, ypoti, cambioBcp, cme, boiBr, noticias, previsaoV2, intradia };
+  window.Dados = { estado, ancoras, gordo, indicador, lotes, b3, cambio, ypoti, cambioBcp, cme, boiBr, noticias, previsaoV2, intradia, senacsa };
 })();
