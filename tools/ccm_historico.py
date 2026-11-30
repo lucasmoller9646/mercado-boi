@@ -99,8 +99,9 @@ def main():
                     r = ccm_frente(html)
                     if not r and not getattr(main, "mostrou", False):   # diagnóstico: mostra o trecho da tabela uma vez
                         main.mostrou = True
-                        i = html.find("CCM")
-                        print("  [diagnóstico]", len(html), "bytes; trecho:", re.sub(r"\s+", " ", html[max(0, i - 600):i + 1400]) if i >= 0 else re.sub(r"\s+", " ", html[:1500]), file=sys.stderr)
+                        txt = limpo(re.sub(r"<script[\s\S]*?</script>|<style[\s\S]*?</style>", " ", html))
+                        i = max(txt.find("Mercadoria"), txt.find("Milho"), txt.find("Ajuste"))
+                        print("  [diagnóstico]", len(html), "bytes; tabelas:", len(re.findall(r"<table", html, flags=re.I)), "; texto:", txt[max(0, i - 300):i + 1500] if i >= 0 else txt[:1800], file=sys.stderr)
                 except Exception as e:                    # noqa: BLE001
                     print(f"  {dia}: {e}", file=sys.stderr)
                     r = None
