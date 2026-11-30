@@ -118,7 +118,38 @@
   }
 
   // ================================================================== TELA 1 — boi gordo e milho
+  let modoMilho = null, ultimoMG = null;
+  /** Relação de troca: quantas sacas de 60 kg de milho uma arroba (15 kg de carcaça) de novillo compra, no Paraguai. */
+  function desenharTroca(M) {
+    const T = M.troca, r = rem(), d2 = (v) => F.n(v, 2), t = (d) => Date.parse(d + "T12:00Z");
+    if (!T || !T.hist.length) { desenhar("g-milho-serie", null, "Sem as séries de boi e milho do Paraguai."); return; }
+    const ini = M.milho.inicioJanela, h = T.hist.filter((x) => x.d >= ini);
+    const dica = (x, tit) => "<b>" + tit + "</b><br>" + d2(x.r) + " sacas por arroba · " + F.n(x.r * 4, 1) + " kg de milho por kg de carcaça<br>novillo US$ " + d2(x.boi) + "/kg · milho US$ " + F.n(x.milho, 0) + "/t";
+    const pontos = [];
+    if (T.hoje) pontos.push({ name: "Hoje (Valor Agro ÷ " + T.hoje.cod + " + basis)", value: [t(M.hoje), +T.hoje.r.toFixed(2)], x: T.hoje, cor: COR.br, pos: "bottom" });
+    if (T.ypoti) pontos.push({ name: "Ypoti hoje (nossa venda ÷ nosso milho)", value: [t(M.hoje), +T.ypoti.r.toFixed(2)], x: T.ypoti, cor: COR.ypoti, pos: "top" });
+    const curva = T.curva.filter((c) => c.venc > M.hoje);
+    desenhar("g-milho-serie", base({
+      legend: Object.assign(base().legend, { data: ["Mercado (Valor Agro ÷ StoneX)"].concat(T.nosso.length ? ["Novillo ÷ nosso milho"] : [], curva.length ? ["Curva B3 (BGI ÷ CCM, com basis)"] : [], pontos.map((p) => p.name)) }),
+      xAxis: eixoTempo({ max: curva.length ? t(curva[curva.length - 1].venc) + 864e5 * 20 : undefined }), yAxis: eixoY((v) => F.n(v, 1)),
+      tooltip: Object.assign(base().tooltip, { trigger: "item", formatter: (p) => (p.data && p.data.x ? dica(p.data.x, p.data.tit || p.seriesName) : "") }),
+      series: [
+        { name: "Mercado (Valor Agro ÷ StoneX)", type: "line", data: h.map((x) => ({ value: [t(x.d), +x.r.toFixed(2)], x, tit: "Semana de " + F.dia(x.d) })), symbol: "circle", symbolSize: 2, showSymbol: false, lineStyle: { width: 2.2, color: COR.py }, itemStyle: { color: COR.py },
+          markArea: { silent: true, itemStyle: { color: "rgba(234,242,236,.06)" }, label: { show: true, position: "insideTopRight", color: COR.t3, fontSize: r * 0.66, formatter: "P10–P90 desde " + T.desde.slice(0, 4) },
+            data: [[{ yAxis: +T.p10.toFixed(2) }, { yAxis: +T.p90.toFixed(2) }]] },
+          markLine: { silent: true, symbol: "none", data: [{ yAxis: +T.med.toFixed(2) }], lineStyle: { color: COR.t3, type: "dashed", width: 1 },
+            label: { color: COR.t3, fontSize: r * 0.68, position: "insideEndBottom", formatter: (q) => "mediana " + F.n(q.value, 1) } } },
+        T.nosso.length ? { name: "Novillo ÷ nosso milho", type: "line", data: T.nosso.filter((x) => x.d >= ini).map((x) => ({ value: [t(x.d), +x.r.toFixed(2)], x, tit: "Compras de milho de " + F.mesAno(x.d) })), showSymbol: true, symbolSize: r * 0.45, lineStyle: { width: 1.6, color: COR.ypoti, type: "dotted" }, itemStyle: { color: COR.ypoti } } : null,
+        curva.length ? { name: "Curva B3 (BGI ÷ CCM, com basis)", type: "line", data: curva.map((c) => ({ value: [t(c.venc), +c.r.toFixed(2)], x: c, tit: c.bgi + " ÷ " + c.ccm + " · " + F.mesAno(c.venc) })), showSymbol: true, symbolSize: r * 0.5, lineStyle: { width: 2, color: COR.amarelo, type: "dashed" }, itemStyle: { color: COR.amarelo },
+          label: { show: true, position: "top", formatter: (q) => F.n(q.value[1], 1), color: COR.amarelo, fontSize: r * 0.7 }, labelLayout: { hideOverlap: true } } : null,
+      ].concat(pontos.map((p) => ({ name: p.name, type: "scatter", data: [{ value: p.value, x: p.x, tit: p.name }], symbolSize: r * 0.8, itemStyle: { color: p.cor, borderColor: "#06130C", borderWidth: 2 }, z: 6,
+        label: { show: true, position: p.pos, formatter: (q) => F.n(q.value[1], 1), color: COR.tinta, fontSize: r * 0.8, fontWeight: 600 } }))).filter(Boolean),
+    }));
+  }
+
   function telaGordo(M) {
+    ultimoMG = M;
+    if (modoMilho == null) modoMilho = lembra.ler("mb:modoMilho") || "preco";
     const b = M.boi, m = M.milho, f = b.frente, fm = m.frente;
     kpis("kpis-gordo", [
       { rotulo: "Novillo Paraguai · Valor Agro", valor: b.pyHoje, dec: 2, un: "US$/kg carcaça", delta: b.pySemana != null ? b.pyHoje - b.pySemana : null,
@@ -185,6 +216,11 @@
           label: { show: true, position: "left", formatter: (p) => F.n(p.value[1], 0), color: COR.tinta, fontSize: rem() * 0.82, fontWeight: 600 } } : null,
         nossoM.length ? linha("Ypoti (compras do mês)", nossoM, COR.ypoti, Object.assign({ showSymbol: true }, rotuloFim(t0, COR.ypoti))) : null].filter(Boolean),
     }));
+
+    if (modoMilho === "troca") desenharTroca(M);
+    document.querySelectorAll("#alt-milho button").forEach((bt) => bt.setAttribute("aria-pressed", String(bt.dataset.modo === modoMilho)));
+    document.getElementById("tit-milho-serie").textContent = modoMilho === "troca" ? "Relação de troca boi ÷ milho no Paraguai" : "Milho: Paraguai interno, B3 e as nossas compras";
+    document.getElementById("sub-milho-serie").textContent = modoMilho === "troca" ? "Sacas de 60 kg de milho por arroba de 15 kg de carcaça" : "US$ por tonelada";
 
     // ---- basis sazonal do milho
     const r1 = (v) => (v == null ? null : +v.toFixed(1));
@@ -965,6 +1001,7 @@
   document.getElementById("alt-lucro").addEventListener("click", (e) => { const bt = e.target.closest("button[data-modo]"); if (!bt) return; lucroModo = bt.dataset.modo; lembra.gravar("mb:lucroModo", lucroModo); if (ultimoM) telaLucro(ultimoM); });
   document.getElementById("alt-oper").addEventListener("click", (e) => { const bt = e.target.closest("button[data-modo]"); if (!bt) return; operModo = bt.dataset.modo; lembra.gravar("mb:operModo", operModo); if (ultimoM) telaLucro(ultimoM); });
   document.getElementById("alt-moedas").addEventListener("click", (e) => { const bt = e.target.closest("button[data-modo]"); if (!bt) return; janMoedas = bt.dataset.modo; lembra.gravar("mb:janMoedas", janMoedas); if (ultimoM) moedasIndice(ultimoM); });
+  document.getElementById("alt-milho").addEventListener("click", (e) => { const bt = e.target.closest("button[data-modo]"); if (!bt) return; modoMilho = bt.dataset.modo; lembra.gravar("mb:modoMilho", modoMilho); if (ultimoMG) telaGordo(ultimoMG); });
   document.getElementById("alt-abate").addEventListener("click", (e) => { const bt = e.target.closest("button[data-modo]"); if (!bt) return; modoAbate = bt.dataset.modo; lembra.gravar("mb:modoAbate", modoAbate); if (ultimoMA) telaAbate(ultimoMA); });
   document.getElementById("alt-preco").addEventListener("click", (e) => { const bt = e.target.closest("button[data-modo]"); if (!bt) return; modoPreco = bt.dataset.modo; lembra.gravar("mb:modoPreco", modoPreco); if (ultimoMA) telaAbate(ultimoMA); });
   document.getElementById("bt-hoje").addEventListener("click", () => { mesFixo = null; if (ultimoM) telaLucro(ultimoM); });

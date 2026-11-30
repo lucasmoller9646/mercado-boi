@@ -191,6 +191,21 @@
       tMes: mRec.reduce((s, x) => s + x.t, 0), contratos: D.yp.contratosMilho, cme, cmeAtualizado: D.cme ? D.cme.atualizado : null, basisNosso: milhoHoje != null && frenteMilho && frenteMilho.usd ? milhoHoje - frenteMilho.usd : null,
       ultimoBasis: basisMilho.length ? basisMilho[basisMilho.length - 1] : null, inicioJanela };
 
+    // ================================================================ relação de troca boi ÷ milho no Paraguai
+    // sacas de 60 kg de milho que uma arroba (15 kg de carcaça) de novillo compra = 250 × (US$/kg carcaça) ÷ (US$/t de milho)
+    const SACAS = 15 / 0.06, troca = (bo, mi) => (bo > 0 && mi > 0 ? SACAS * bo / mi : null);
+    const trocaHist = am.d.map((d, i) => { const bo = pyEm(d), mi = am.py[i]; return bo && mi ? { d, boi: bo, milho: mi, r: troca(bo, mi) } : null; }).filter(Boolean);
+    const rsOrd = trocaHist.map((x) => x.r).sort((x, y) => x - y);
+    const boiMes = C.porMes(pyD.map((d, i) => ({ d, v: pyV[i] })));
+    const trocaNosso = [...milhoMes.entries()].filter(([k, v]) => v > 0 && boiMes.get(k)).map(([k, v]) => ({ d: k + "-15", boi: boiMes.get(k), milho: v, r: troca(boiMes.get(k), v) })).sort((x, y) => (x.d < y.d ? -1 : 1));
+    const ccmMes = new Map(curvaMilho.filter((c) => c.pyMed > 0).map((c) => [c.venc.slice(0, 7), c]));
+    const trocaCurva = curvaBoi.filter((c) => c.pyMed > 0 && ccmMes.has(c.venc.slice(0, 7))).map((c) => { const k = ccmMes.get(c.venc.slice(0, 7));
+      return { venc: c.venc, bgi: c.cod, ccm: k.cod, boi: c.pyMed, milho: k.pyMed, r: troca(c.pyMed, k.pyMed) }; });
+    M.troca = { hist: trocaHist, nosso: trocaNosso, curva: trocaCurva, ancFim: am.d[am.d.length - 1],
+      p10: C.quantil(rsOrd, 0.1), med: C.quantil(rsOrd, 0.5), p90: C.quantil(rsOrd, 0.9), desde: am.d[0],
+      hoje: frenteMilho && frenteMilho.pyMed > 0 && pyHoje ? { boi: pyHoje, milho: frenteMilho.pyMed, r: troca(pyHoje, frenteMilho.pyMed), cod: frenteMilho.cod } : null,
+      ypoti: M.boi.vendaHoje != null && milhoHoje != null ? { boi: M.boi.vendaHoje, milho: milhoHoje, r: troca(M.boi.vendaHoje, milhoHoje) } : null };
+
     // ================================================================ reposição
     const ind = D.ind, u = ind.length ? ind[ind.length - 1] : null;
     const ant = ind.length > 1 ? ind[ind.length - 2] : null;
