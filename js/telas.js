@@ -710,7 +710,7 @@
         nota: '<span style="color:' + nt.c + '">' + nt.t + "</span>" + (p.prob_acerto != null ? " · acerto " + F.n(p.prob_acerto * 100, 0) + "%" : "") }; };
     const ntA = A ? notaIntra(A) : null;
     kpis("kpis-intradia", [
-      { rotulo: viva + "Último corte · BCP", valor: B0.media, dec: 2, un: "Gs/US$", destaque: true, nota: B0.hora + " de " + dm(B0.data) + " · compra " + g0(B0.compra) + " · venda " + g0(B0.venda) },
+      { rotulo: viva + "Último corte · BCP", valor: B0.media, dec: 2, un: "Gs/US$", destaque: true, nota: B0.hora + " de " + dm(B0.data) + " · compra e venda " + g0(B0.compra) + " / " + g0(B0.venda) },
       kp(1, "Em 30 minutos"), kp(2, "Em 1 hora"), kp(6, "Em 3 horas"), kp(24, "Em 12 horas de pregão"),
       A ? { rotulo: "Referencial " + (A.rotulo === "hoje" ? "de hoje" : "do próximo pregão"), valor: A.centro, dec: 0, un: "Gs/US$", delta: A.var_pct * 100, neutro: true, deltaTxt: bpsT(A.var_pct * 100),
         nota: '<span style="color:' + ntA.c + '">' + ntA.t + "</span>" + (A.prob_acerto != null ? " · acerto " + F.n(A.prob_acerto * 100, 0) + "%" : "") + " · " + dm(A.alvo) } : { rotulo: "Referencial do próximo pregão", valor: null, nota: "sai depois do corte das 13:00" },
@@ -794,10 +794,10 @@
     const val = (L, n) => { const c = L.find((q) => q.sinal === n); return c ? c.bps : 0; };
     nomesC.sort((a, b) => Math.abs(val(C30, a)) + Math.abs(val(C3, a)) - Math.abs(val(C30, b)) - Math.abs(val(C3, b)));
     desenhar("g-intra-contrib", nomesC.length ? base({
-      grid: { left: r * 0.4, right: r * 2.4, top: r * 2.2, bottom: r * 0.3, containLabel: true },
+      grid: { left: r * 1.6, right: r * 2.4, top: r * 2.2, bottom: r * 0.3, containLabel: true },
       legend: Object.assign(base().legend, { data: ["30 minutos", "3 horas"] }),
       tooltip: Object.assign(base().tooltip, { axisPointer: { type: "shadow" }, formatter: (ps) => "<b>" + (CURTO_SINAL[ps[0].axisValue] || ps[0].axisValue) + "</b>" + ps.map((q) => "<br>" + q.seriesName + ": " + bpsT(q.value)).join("") + "<br><span style='opacity:.8'>positivo empurra o dólar para cima</span>" }),
-      xAxis: eixoY((v) => F.n(v, 0), { scale: false }), yAxis: eixoX({ type: "category", data: nomesC, axisLabel: { color: COR.t2, fontSize: r * 0.74, formatter: (n) => CURTO_SINAL[n] || n } }),
+      xAxis: eixoY((v) => F.n(v, 0), { scale: false }), yAxis: eixoX({ type: "category", data: nomesC, axisLine: { show: false, onZero: false }, axisLabel: { color: COR.t2, fontSize: r * 0.74, formatter: (n) => CURTO_SINAL[n] || n } }),
       series: [["30 minutos", C30, COR.py], ["3 horas", C3, COR.amarelo]].map(([nome, L, cor]) => ({ name: nome, type: "bar", data: nomesC.map((n) => val(L, n)), barMaxWidth: r * 0.7, barGap: "15%",
         itemStyle: { color: cor, borderRadius: 3 }, label: { show: true, position: "right", formatter: (q) => (q.value > 0 ? "+" : "") + F.n(q.value, 1), color: COR.t2, fontSize: r * 0.7 } })),
     }) : null, "Sem as contribuições do modelo agora.");
