@@ -192,8 +192,8 @@
       ultimoBasis: basisMilho.length ? basisMilho[basisMilho.length - 1] : null, inicioJanela };
 
     // ================================================================ relação de troca boi ÷ milho no Paraguai
-    // sacas de 60 kg de milho que uma arroba (15 kg de carcaça) de novillo compra = 250 × (US$/kg carcaça) ÷ (US$/t de milho)
-    const SACAS = 15 / 0.06, troca = (bo, mi) => (bo > 0 && mi > 0 ? SACAS * bo / mi : null);
+    // kg de milho que 1 kg de carcaça de novillo compra = (US$/kg carcaça) ÷ (US$/t de milho ÷ 1.000)
+    const troca = (bo, mi) => (bo > 0 && mi > 0 ? 1000 * bo / mi : null);
     const trocaHist = am.d.map((d, i) => { const bo = pyEm(d), mi = am.py[i]; return bo && mi ? { d, boi: bo, milho: mi, r: troca(bo, mi) } : null; }).filter(Boolean);
     const rsOrd = trocaHist.map((x) => x.r).sort((x, y) => x - y);
     const boiMes = C.porMes(pyD.map((d, i) => ({ d, v: pyV[i] })));

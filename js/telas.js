@@ -119,19 +119,19 @@
 
   // ================================================================== TELA 1 — boi gordo e milho
   let modoMilho = null, ultimoMG = null;
-  /** Relação de troca: quantas sacas de 60 kg de milho uma arroba (15 kg de carcaça) de novillo compra, no Paraguai. */
+  /** Relação de troca: quantos kg de milho 1 kg de carcaça de novillo compra, no Paraguai. */
   function desenharTroca(M) {
     const T = M.troca, r = rem(), d2 = (v) => F.n(v, 2), t = (d) => Date.parse(d + "T12:00Z");
     if (!T || !T.hist.length) { desenhar("g-milho-serie", null, "Sem as séries de boi e milho do Paraguai."); return; }
     const ini = M.milho.inicioJanela, h = T.hist.filter((x) => x.d >= ini);
-    const dica = (x, tit) => "<b>" + tit + "</b><br>" + d2(x.r) + " sacas por arroba · " + F.n(x.r * 4, 1) + " kg de milho por kg de carcaça<br>novillo US$ " + d2(x.boi) + "/kg · milho US$ " + F.n(x.milho, 0) + "/t";
+    const dica = (x, tit) => "<b>" + tit + "</b><br>" + F.n(x.r, 1) + " kg de milho por kg de carcaça<br>novillo US$ " + d2(x.boi) + "/kg · milho US$ " + F.n(x.milho, 0) + "/t";
     const pontos = [];
     if (T.hoje) pontos.push({ name: "Hoje (Valor Agro ÷ " + T.hoje.cod + " + basis)", value: [t(M.hoje), +T.hoje.r.toFixed(2)], x: T.hoje, cor: COR.br, pos: "bottom" });
     if (T.ypoti) pontos.push({ name: "Ypoti hoje (nossa venda ÷ nosso milho)", value: [t(M.hoje), +T.ypoti.r.toFixed(2)], x: T.ypoti, cor: COR.ypoti, pos: "top" });
     const curva = T.curva.filter((c) => c.venc > M.hoje);
     desenhar("g-milho-serie", base({
       legend: Object.assign(base().legend, { data: ["Mercado (Valor Agro ÷ StoneX)"].concat(T.nosso.length ? ["Novillo ÷ nosso milho"] : [], curva.length ? ["Curva B3 (BGI ÷ CCM, com basis)"] : [], pontos.map((p) => p.name)) }),
-      xAxis: eixoTempo({ max: curva.length ? t(curva[curva.length - 1].venc) + 864e5 * 20 : undefined }), yAxis: eixoY((v) => F.n(v, 1)),
+      xAxis: eixoTempo({ max: curva.length ? t(curva[curva.length - 1].venc) + 864e5 * 20 : undefined }), yAxis: eixoY((v) => F.n(v, 0)),
       tooltip: Object.assign(base().tooltip, { trigger: "item", formatter: (p) => (p.data && p.data.x ? dica(p.data.x, p.data.tit || p.seriesName) : "") }),
       series: [
         { name: "Mercado (Valor Agro ÷ StoneX)", type: "line", data: h.map((x) => ({ value: [t(x.d), +x.r.toFixed(2)], x, tit: "Semana de " + F.dia(x.d) })), symbol: "circle", symbolSize: 2, showSymbol: false, lineStyle: { width: 2.2, color: COR.py }, itemStyle: { color: COR.py },
@@ -220,7 +220,7 @@
     if (modoMilho === "troca") desenharTroca(M);
     document.querySelectorAll("#alt-milho button").forEach((bt) => bt.setAttribute("aria-pressed", String(bt.dataset.modo === modoMilho)));
     document.getElementById("tit-milho-serie").textContent = modoMilho === "troca" ? "Relação de troca boi ÷ milho no Paraguai" : "Milho: Paraguai interno, B3 e as nossas compras";
-    document.getElementById("sub-milho-serie").textContent = modoMilho === "troca" ? "Sacas de 60 kg de milho por arroba de 15 kg de carcaça" : "US$ por tonelada";
+    document.getElementById("sub-milho-serie").textContent = modoMilho === "troca" ? "kg de milho por kg de carcaça" : "US$ por tonelada";
 
     // ---- basis sazonal do milho
     const r1 = (v) => (v == null ? null : +v.toFixed(1));
