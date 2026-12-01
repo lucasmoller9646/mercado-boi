@@ -86,6 +86,9 @@
     for (const l of D.lotes) if (entre(l.cot, 4000, 9500)) fxMapa.set(l.d, l.cot);
     for (const c of D.yp.compras) if (entre(c.cambio, 4000, 9500)) fxMapa.set(c.d, c.cambio);
     D.fx.histPyg.d.forEach((d, i) => fxMapa.set(d, D.fx.histPyg.v[i]));
+    // por cima, a cotização do BCP dia a dia (robô, pública): a série da AwesomeAPI fica uns 4% abaixo do BCP
+    const pygBcp = D.anc && D.anc.pyg;
+    if (pygBcp && pygBcp.d) pygBcp.d.forEach((d, i) => { if (entre(pygBcp.v[i], 4000, 9500)) fxMapa.set(d, pygBcp.v[i]); });
     // câmbio do BCP (referencial do mercado flutuante): quando existe, é ele que vale no painel inteiro
     M.cambio = cambio(D.yp.cambioBcp, S);
     M.intra = D.intra || null;   // câmbio intradiário (módulos B e C do modelo v2)
@@ -102,11 +105,14 @@
     if (M.cambio) M.cambio.v2 = D.v2 || null;
     if (M.cambio) M.cambio.dias.forEach((x) => fxMapa.set(x.d, x.ref));
     const fxD = [...fxMapa.keys()].sort(), fxV = fxD.map((d) => fxMapa.get(d));
-    const pygHoje = (M.cambio && M.cambio.ref) || D.fx.pyg || (fxV.length ? fxV[fxV.length - 1] : null);
+    // dólar de hoje: o BCP pela ponte; sem a chave, o último corte público do BCP (robô intradiário) ou o último dia do BCP;
+    // a cotação de mercado (AwesomeAPI) só em último caso
+    const corteBcp = D.intra && D.intra.base && entre(D.intra.base.media, 4000, 9500) ? D.intra.base.media : null;
+    const pygHoje = (M.cambio && M.cambio.ref) || corteBcp || (pygBcp && pygBcp.v && pygBcp.v.length ? pygBcp.v[pygBcp.v.length - 1] : null) || D.fx.pyg || (fxV.length ? fxV[fxV.length - 1] : null);
     const pygEm = fxD.length ? C.ultimoAte(fxD, fxV) : () => pygHoje;
     const brlHoje = D.fx.brl || (D.b3.dol[0] && D.b3.dol[0].preco) || null;
     const brlEm = (venc) => (D.b3.dol.length ? interp(D.b3.dol, venc) : brlHoje);
-    M.fx = { pyg: pygHoje, brl: brlHoje, pygEm, fontePyg: M.cambio ? "BCP" : "mercado" };
+    M.fx = { pyg: pygHoje, brl: brlHoje, pygEm, fontePyg: M.cambio || corteBcp || pygBcp ? "BCP" : "mercado" };
 
     // ================================================================ boi gordo
     const anc = D.anc.boi, va = D.gordo;
