@@ -249,7 +249,21 @@
     const quad = ind.filter((r) => regua2.has(r.d) && r.beta > 0).map((r) => { const g = regua2.get(r.d), q180 = C.pontoQuad(r.beta, g, 180), q360 = C.pontoQuad(r.beta, g, 360);
       return { d: r.d, g, b180: q180.b, b360: q360.b, p180: q180.p, p360: q360.p, rQ180: q180.razao, rQ360: q360.razao,
         rL180: r.cM > 0 ? 180 / (180 + r.cM) : null, rL360: r.cM > 0 ? 360 / (360 + r.cM) : null }; });
-    M.repo = { ind, u, ant, agio, compras, quad, quadHoje: quad.length ? quad[quad.length - 1] : null, comprasRec: compras.filter((c) => c.d >= corteCompras),
+    // painel de bordo da reposição: α e β em US$ (câmbio do BCP de cada semana) e os oito números
+    const parBordo = { g: +S.bordoGmd, c: +S.bordoDiaria, wLeve: +S.bordoLeve, wPesado: +S.bordoPesado, i: +S.bordoJuro,
+      gA: +S.bordoGA, cA: +S.bordoCA, gB: +S.bordoGB, cB: +S.bordoCB, t: +S.bordoDesmama };
+    const abUS = ind.map((r) => { const fx = pygEm(r.d); return fx && r.aM > 0 && r.beta > 0 ? { d: r.d, a: r.aM / fx, b: r.beta / fx } : null; }).filter(Boolean);
+    let bordo = null;
+    if (abUS.length) {
+      const fxHoje = M.fx && M.fx.pyg ? M.fx.pyg : null, ult = abUS[abUS.length - 1];
+      const aH = u && fxHoje ? u.aM / fxHoje : ult.a, bH = u && fxHoje ? u.beta / fxHoje : ult.b;
+      const desde = abUS.filter((x) => x.d >= "2019-01-01"), pctl = (arr, v) => arr.filter((q) => q <= v).length / arr.length;
+      const h4 = abUS.length > 4 ? abUS[abUS.length - 5] : null;
+      bordo = Object.assign(C.oitoNumeros(aH, bH, parBordo), { par: parBordo, d: u ? u.d : ult.d, fx: fxHoje,
+        pA: pctl(desde.map((x) => x.a), aH), pB: pctl(desde.map((x) => x.b), bH), medA: C.mediana(desde.map((x) => x.a)), medB: C.mediana(desde.map((x) => x.b)),
+        vA4: h4 ? aH / h4.a - 1 : null, vB4: h4 ? bH / h4.b - 1 : null, serie: abUS });
+    }
+    M.repo = { bordo, ind, u, ant, agio, compras, quad, quadHoje: quad.length ? quad[quad.length - 1] : null, comprasRec: compras.filter((c) => c.d >= corteCompras),
       desvioRec: cRec.length ? C.mediaPond(cRec.map((c) => c.desvio), cRec.map((c) => c.cab)) : null, cabRec: cRec.reduce((s, c) => s + c.cab, 0), nRec: cRec.length,
       desvioMes, cabMes, nuvem: D.lotes.filter((l) => l.d >= corteNuvem && entre(l.peso, 60, 450) && entre(l.pkg, 4000, 45000) && (l.sexo === "Macho" || l.sexo === "Fêmea")),
       agioHoje: agio.length ? agio[agio.length - 1] : null, inicioJanela, porFaixa, ajustePond, baseCompra: baseC,

@@ -259,8 +259,40 @@
   }
 
   // ================================================================== TELA 2 — reposição
+  /** Painel de bordo da reposição: os oito números da apresentação "Como ler o preço da reposição: α e β". */
+  function bordoReposicao(M) {
+    const el = document.getElementById("bordo-reposicao"), B = M.repo.bordo;
+    if (!B) { el.innerHTML = '<div class="bd vidro"><span class="r">Painel de bordo</span><span class="l">Sem α e β da planilha de reposição agora.</span></div>'; return; }
+    const P = B.par, us0 = (v) => "US$ " + F.n(v, 0), us2 = (v) => "US$ " + F.n(v, 2), pc = (v) => F.pct(v, 1), g = (v) => F.n(v * 1000, 0) + " g/dia";
+    const ga = '<span class="ga">α</span>', gb = '<span class="gb">β</span>';
+    const var4 = (v) => (v == null ? "" : ' <small class="d4 ' + (v > 0 ? "sobe" : v < 0 ? "desce" : "") + '">' + (v > 0 ? "▲" : v < 0 ? "▼" : "•") + " " + F.pct(Math.abs(v), 0) + " em 4 sem</small>");
+    const t = (cls, rot, val, un, ler, dica) => '<div class="bd vidro ' + cls + '" role="listitem" title="' + dica.replace(/"/g, "&quot;") + '"><span class="r">' + rot + '</span><b class="v">' + val + '</b><span class="u">' + un + '</span><span class="l">' + ler + "</span></div>";
+    const roaBom = B.roa >= P.i, folgaBoa = B.folga >= 0, intens = B.virada != null && B.beta > B.virada;
+    el.innerHTML = [
+      t("a", ga + " · serviço da vaca", us0(B.alfa) + var4(B.vA4), "por cabeça · percentil " + F.n(B.pA * 100, 0) + " desde 2019", "Subiu? A cria ganha e o capital da recria rende menos.",
+        "α = onde a reta α + β·peso corta o eixo: o que o mercado paga pelo bezerro ter nascido. Mediana desde 2019: US$ " + F.n(B.medA, 0) + ". Câmbio do BCP de cada semana."),
+      t("b", gb + " · quilo produzido", us2(B.beta) + var4(B.vB4), "por kg · percentil " + F.n(B.pB * 100, 0) + " desde 2019", "Subiu? A recria ganha: acelere o ritmo.",
+        "β = inclinação da reta: quanto vale cada quilo a mais do bezerro ao toretón. Mediana desde 2019: US$ " + F.n(B.medB, 2) + "."),
+      t("", ga + " em quilos, " + ga + " ÷ " + gb, F.n(B.kgAlfa, 0) + " kg", "de quilo produzido", "Quanto maior, menor a vantagem do leve (hoje rende " + F.n(B.vantagemLeve, 2) + " vez o pesado).",
+        "α ÷ β: o serviço da vaca medido em quilos produzidos. Vantagem do leve = (α + β·" + P.wPesado + ") ÷ (α + β·" + P.wLeve + ")."),
+      t("", "Retorno sobre o ativo", pc(B.roa), "ao ano, 365·L ÷ V", "Compare com o juro, de " + pc(P.i) + ' ao ano: <b class="' + (roaBom ? "bom" : "ruim") + '">' + (roaBom ? "acima" : "abaixo") + "</b>.",
+        "L = β·g − c = " + us2(B.beta) + " × " + F.n(P.g, 2) + " − " + us2(P.c) + " = " + us2(B.L) + " por cabeça-dia. V = α + β·" + P.wLeve + " = " + us0(B.V) + ". Sem custo do capital."),
+      t("b", "GMD mínimo a " + pc(P.i), g(B.gMin), "exemplo: " + g(P.g),
+        folgaBoa ? "Folga de " + g(B.folga) + " sobre o mínimo." : '<b class="ruim">Faltam ' + g(-B.folga) + "</b> para render o juro.",
+        "g* = c ÷ β + i·α ÷ (365·β) + i·w ÷ 365: o ganho que paga a diária e o juro do capital parado no animal. Sem juro: " + g(B.gMinSemJuro) + "."),
+      t("b", "Virada da intensificação", B.virada != null ? us2(B.virada) : "–", "por kg, Δc ÷ Δg",
+        B.virada != null ? gb + " está " + F.pct(Math.abs(B.acimaVirada), 0) + (intens ? ' acima: <b class="bom">intensificar paga</b>.' : ' abaixo: <b class="ruim">intensificar não paga</b>.') : "Configure os sistemas na engrenagem.",
+        "Sistema A: " + F.n(P.gA, 2) + " kg/dia a US$ " + F.n(P.cA, 0) + "/mês; B: " + F.n(P.gB, 2) + " kg/dia a US$ " + F.n(P.cB, 0) + "/mês. B ganha se β > Δc ÷ Δg."),
+      t("a", "Fatia de " + ga + " do estoque", F.pct(B.fatiaLeve, 0) + " · " + F.pct(B.fatiaPesado, 0), "no leve (" + P.wLeve + " kg) · no pesado (" + P.wPesado + " kg)", "É a parte do capital que não é quilo.",
+        "s = α ÷ (α + β·w). O leve é uma posição em α (segue o ciclo da cria); o pesado, em β (anda com o boi gordo)."),
+      t("", "Teto da vaca", us0(B.teto), "por vaca-ano · desmama " + F.pct(P.t, 0), "Sua vaca custa menos? Produza o bezerro.",
+        "K* = t·(α + β·w) = " + us0(B.tetoAlfa) + " de α + " + us0(B.teto - B.tetoAlfa) + " dos quilos. Custo anual completo da vaca, já descontada a venda de descartes."),
+    ].join("");
+  }
+
   function telaReposicao(M) {
     const R = M.repo, u = R.u, a = R.ant, ag = R.agioHoje;
+    bordoReposicao(M);
     const semDados = "A planilha de reposição não respondeu.";
     const var_ = (x, y) => (x != null && y ? x / y - 1 : null);
     kpis("kpis-reposicao", u ? [

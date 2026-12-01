@@ -119,6 +119,20 @@ body:not(.parado) .discreto, .discreto:focus-visible { opacity: .85; }
 
 /* ---------- cartões de gráfico */
 .grade { flex: 1; min-height: 0; display: grid; gap: var(--vao); grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+/* painel de bordo da reposição: oito números (α, β e o que sai deles) */
+.bordo { flex: none; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--vao); }
+.bordo .bd { position: relative; border-radius: var(--raio-p); padding: .5rem .75rem .5rem; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+.bordo .bd::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--cor-bd, rgba(234,242,236,.35)); }
+.bordo .bd.a { --cor-bd: #5b9cf0; } .bordo .bd.b { --cor-bd: #e6a23c; }
+.bordo .bd .r { font-size: .72rem; font-weight: 600; color: var(--tinta-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bordo .bd .r .ga { color: #7fb2f5; } .bordo .bd .r .gb { color: #f0b860; }
+.bordo .bd .v { font: 600 1.4rem/1.15 var(--fonte-disp); letter-spacing: -.02em; margin-top: .1rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bordo .bd .v .d4 { font: 500 .62rem var(--fonte); letter-spacing: 0; margin-left: .35rem; color: var(--tinta-3); vertical-align: middle; }
+.bordo .bd .v .d4.sobe { color: var(--bom); } .bordo .bd .v .d4.desce { color: var(--ruim); }
+.bordo .bd .u { font-size: .66rem; color: var(--tinta-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bordo .bd .l { font-size: .7rem; line-height: 1.25; color: var(--tinta-2); margin-top: .15rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.bordo .bd .l b { font-weight: 600; } .bordo .bd .l .bom { color: var(--bom); } .bordo .bd .l .ruim { color: var(--ruim); }
+.tela.ativa .bordo .bd { animation: sobe .7s cubic-bezier(.2,.7,.2,1) both; animation-delay: .1s; }
 .grade-repo { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: "pesos pesos pesos pesos agio agio agio agio alfa alfa alfa alfa" "nuvem nuvem nuvem nuvem nuvem nuvem razao razao razao beta beta beta"; }
 .grade-cambio { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: "hist hist hist hist hist hist hist hist termo termo termo termo" "dia dia dia moedas moedas moedas ifr ifr ifr tec tec tec"; grid-template-rows: minmax(0, 1.3fr) minmax(0, 1fr); }
 .grade-abate { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: "mensal mensal mensal mensal ciclo ciclo ciclo ciclo lim lim lim lim" "vol vol vol vol preco preco preco preco tab tab tab tab"; }
@@ -301,6 +315,7 @@ body:not(.parado) .discreto, .discreto:focus-visible { opacity: .85; }
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
   .kpi { padding: .5rem .7rem .55rem; }
   .kpi .v { font-size: 1.45rem; } .kpi .v.texto { font-size: 1.15rem; }
+  .bordo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; } .bordo .bd .v { font-size: 1.25rem; }
   .kpi .nt { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .grade, .grade-repo, .grade-lucro, .grade-cambio, .grade-intradia, .grade-abate { gap: .6rem; }
   .conta.intra th:nth-child(3), .conta.intra td:nth-child(3) { display: none; }

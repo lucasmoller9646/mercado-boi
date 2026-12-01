@@ -40,6 +40,13 @@
       { k: "ivaCompras", r: "IVA embutido no nosso preço (ex.: 0,05)", passo: 0.01, min: 0, max: 0.2 }, { k: "comissaoLeilao", r: "Comissão do comprador no leilão (ex.: 0,03)", passo: 0.005, min: 0, max: 0.2 },
       { k: "limiarPivo", r: "Reversão que confirma pico ou vale do câmbio", passo: 0.005, min: 0.005 },
     ] },
+    { grupo: "Oito números da reposição", dica: "Os quatro de baixo do painel de bordo dependem dos seus números: ganho e diária do animal, pesos do leve e do pesado, juro, os dois sistemas e a desmama. Os padrões são o exemplo-base da apresentação “Como ler o preço da reposição”.", itens: [
+      { k: "bordoGmd", r: "GMD do animal (kg/dia)", passo: 0.01, min: 0 }, { k: "bordoDiaria", r: "Diária (US$ por cabeça-dia)", passo: 0.01, min: 0 },
+      { k: "bordoLeve", r: "Peso do leve (kg)", passo: 10, min: 50 }, { k: "bordoPesado", r: "Peso do pesado (kg)", passo: 10, min: 100 },
+      { k: "bordoJuro", r: "Juro do capital (ao ano, ex.: 0,07)", passo: 0.01, min: 0 }, { k: "bordoDesmama", r: "Desmama (fração, ex.: 0,70)", passo: 0.05, min: 0, max: 1 },
+      { k: "bordoGA", r: "Sistema A: GMD (kg/dia)", passo: 0.01, min: 0 }, { k: "bordoCA", r: "Sistema A: custo (US$ por cabeça-mês)", passo: 1, min: 0 },
+      { k: "bordoGB", r: "Sistema B: GMD (kg/dia)", passo: 0.01, min: 0 }, { k: "bordoCB", r: "Sistema B: custo (US$ por cabeça-mês)", passo: 1, min: 0 },
+    ] },
     { grupo: "Lucratividade", dica: "Mesmo método da apresentação Rentabilidade Histórica: a recria (com a RIP) a custo fixo por cabeça; o confinamento com pesos, dias, diária, rendimento e preço reais de cada mês; a passagem de uma etapa para a outra ao preço do toretón.", itens: [
       { k: "precoReposicao", r: "Preço do desmamante e do toretón", largo: true, op: [["ypoti", "O que a Ypoti pagou (planilha de compras)"], ["leilao", "Indicador dos leilões (180 e 360 kg)"]] },
       { k: "custoRecria", r: "Custo da recria com a RIP (US$/cab)", passo: 5, min: 0 },

@@ -105,5 +105,17 @@ ok("projeção leque cresce com a raiz do tempo", Math.log(pj.pontos[39].s80 / p
   eq("dias parecidos com 30 dias à frente", r.parecido.n, manual.length);
   ok("mediana a 30 dias", r.parecido.med, C.mediana(manual), 1e-12);
 }
+// ---- oito números da reposição: os valores do PDF "Como ler o preço da reposição" (30/11/2026, exemplo-base)
+{
+  const perto = (nome, got, exp, tolAbs) => { const p = Math.abs(got - exp) <= tolAbs; if (!p) falhas++; console.log((p ? "ok   " : "FALHA") + " " + nome + ": " + (+got).toFixed(4) + " (PDF " + exp + ")"); };
+  const P = { g: 0.45, c: 0.46, wLeve: 180, wPesado: 360, i: 0.07, gA: 0.49, cA: 14, gB: 0.90, cB: 30, t: 0.70 };
+  const o = C.oitoNumeros(1.67e6 / 6400, 12835 / 6400, P);
+  perto("α em US$", o.alfa, 261, 0.5); perto("β em US$", o.beta, 2.01, 0.005); perto("α ÷ β = 130 kg", o.kgAlfa, 130, 0.5);
+  perto("retorno sobre o ativo 26,0%", o.roa, 0.260, 0.0006); perto("GMD mínimo a 7% = 289 g", o.gMin * 1000, 289, 1);
+  perto("GMD mínimo sem juro = 229 g", o.gMinSemJuro * 1000, 229, 1); perto("folga de 161 g", o.folga * 1000, 161, 1);
+  perto("virada da intensificação US$ 1,28", o.virada, 1.28, 0.006); perto("β 56% acima da virada", o.acimaVirada, 0.56, 0.01);
+  perto("fatia de α no leve 42%", o.fatiaLeve, 0.42, 0.005); perto("fatia de α no pesado 27%", o.fatiaPesado, 0.265, 0.006);
+  perto("teto da vaca US$ 435", o.teto, 435, 1); perto("vantagem do leve 1,58", o.vantagemLeve, 1.58, 0.005);
+}
 console.log(falhas ? "\n" + falhas + " FALHA(S)" : "\nTudo confere.");
 process.exit(falhas ? 1 : 0);

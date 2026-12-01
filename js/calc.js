@@ -456,6 +456,22 @@
     return o;
   }
 
-  return { data, num, media, mediaPond, quantil, mesDe, anoDe, somaDias, difDias, segundaDe, mesesEntre, ultimoAte, porMes, preencher,
+  /**
+   * Os oito números da reposição ("Como ler o preço da reposição: α e β", Lucas, nov/2026), em US$:
+   *   α = serviço da vaca (US$/cab), β = quilo produzido (US$/kg); a reta de preço é valor = α + β·peso.
+   *   p: g (GMD, kg/dia), c (diária, US$/cab-dia), wLeve e wPesado (kg), i (juro ao ano), sistemas A e B (gA, cA, gB, cB:
+   *   kg/dia e US$/cab-mês), t (desmama, fração).
+   */
+  function oitoNumeros(alfa, beta, p) {
+    if (!(alfa > 0) || !(beta > 0)) return null;
+    const V = alfa + beta * p.wLeve, Vp = alfa + beta * p.wPesado, L = beta * p.g - p.c;
+    const gMin = p.c / beta + p.i * alfa / (365 * beta) + p.i * p.wLeve / 365;           // retorno = i (derivação 1)
+    const dc = (p.cB - p.cA) * 12 / 365, dg = p.gB - p.gA, virada = dg > 0 ? dc / dg : null;  // B ganha se β > Δc ÷ Δg (derivação 2)
+    return { alfa, beta, kgAlfa: alfa / beta, V, Vp, L, roa: 365 * L / V, gMin, gMinSemJuro: p.c / beta, folga: p.g - gMin, virada,
+      acimaVirada: virada ? beta / virada - 1 : null, fatiaLeve: alfa / V, fatiaPesado: alfa / Vp, teto: p.t * V, tetoAlfa: p.t * alfa,
+      vantagemLeve: (alfa + beta * p.wPesado) / V };
+  }
+
+  return { oitoNumeros, data, num, media, mediaPond, quantil, mesDe, anoDe, somaDias, difDias, segundaDe, mesesEntre, ultimoAte, porMes, preencher,
     basisSazonal, precoKg, desvio, mqo, PADRAO, xtir, lucratividade, mesclar, mediana, mms, ifr, picosVales, mqoPond, mme, macd, bollinger, projetar, termometro, grausTermo, historicoTermometro, efeitoTermometro, PADRAO_YPOTI, lucroYpoti, mqoMulti, reguaQuad, pontoQuad };
 });

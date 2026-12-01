@@ -1,6 +1,6 @@
 /* Mercado do Boi — endereços das fontes e padrões. Nada aqui é segredo (a chave da ponte fica só no navegador). */
 window.MB_CONFIG = {
-  versao: "2026-11-30g",
+  versao: "2026-12-01a",
   planilhas: {
     gordo: { id: "1PSoOOJnJ2IdO6rn8fOx9Q8bTxSao6ioTN1oEbbp_qEs", aba: "Sheet1" },                 // Precios Valor Agro (raspagem diária)
     reposicao: { id: "1_UbGp17HuOGgBG5K1PZ5iEpHH0HApQAf9bCXhYwKB6Y", indicador: "INDICADOR", base: "BASE" }, // Preços de Invernada PY
@@ -24,6 +24,9 @@ window.MB_CONFIG = {
     basisAnosBoi: 0,       // anos usados no basis do boi (0 = toda a série, desde 2015)
     basisAnosMilho: 0,     // idem milho (0 = desde nov/2019)
     milhoDisponivel: 17,   // US$/t do preço ao produtor (nível dos basis e spreads da StoneX) ao preço disponível
+    // oito números da reposição (exemplo-base do PDF "Como ler o preço da reposição: α e β")
+    bordoGmd: 0.45, bordoDiaria: 0.46, bordoLeve: 180, bordoPesado: 360, bordoJuro: 0.07,
+    bordoGA: 0.49, bordoCA: 14, bordoGB: 0.90, bordoCB: 30, bordoDesmama: 0.70,
     rcVivo: 0.50,          // rendimento para levar o gordo de carcaça a peso vivo (ágio)
     semanasNuvem: 12,      // semanas de lotes de leilão na nuvem α+β
     diasCompras: 90,       // janela das nossas compras em destaque
