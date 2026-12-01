@@ -128,7 +128,7 @@ body:not(.parado) .discreto, .discreto:focus-visible { opacity: .85; }
 .bordo .bd .r .ga { color: #7fb2f5; } .bordo .bd .r .gb { color: #f0b860; }
 .bordo .bd .v { font: 600 1.4rem/1.15 var(--fonte-disp); letter-spacing: -.02em; margin-top: .1rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bordo .bd .v .d4 { font: 500 .62rem var(--fonte); letter-spacing: 0; margin-left: .35rem; color: var(--tinta-3); vertical-align: middle; }
-.bordo .bd .v .d4.sobe { color: var(--bom); } .bordo .bd .v .d4.desce { color: var(--ruim); }
+.bordo .bd .v .d4 { color: var(--tinta-2); }   /* sem verde/vermelho: α e β subirem é bom para uns e ruim para outros */
 .bordo .bd .u { font-size: .66rem; color: var(--tinta-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bordo .bd .l { font-size: .7rem; line-height: 1.25; color: var(--tinta-2); margin-top: .15rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .bordo .bd .l b { font-weight: 600; } .bordo .bd .l .bom { color: var(--bom); } .bordo .bd .l .ruim { color: var(--ruim); }
