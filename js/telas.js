@@ -341,8 +341,12 @@
 
     // ---- α no tempo (serviço da vaca)
     const daInd = (k, div) => ind.map((x) => [x.d, x[k] == null ? null : +(x[k] / div).toFixed(3)]);
+    // α e β ficam um sobre o outro: mesmo eixo de tempo, mesmas margens e o cursor ligado entre os dois
+    const xIni = ind.length ? ind[0].d : null, xFim = ind.length ? ind[ind.length - 1].d : null;
+    const gradeAB = () => ({ left: rem() * 2.8, right: rem() * 3.6, top: rem() * 2.6, bottom: rem() * 1.7, containLabel: false });
+    const eixoAB = () => eixoTempo({ min: xIni, max: xFim });
     desenhar("g-repo-alfa", ind.length ? base({
-      xAxis: eixoTempo(), yAxis: eixoY((v) => F.n(v, 1)),
+      grid: gradeAB(), xAxis: eixoAB(), yAxis: eixoY((v) => F.n(v, 1)),
       tooltip: Object.assign(base().tooltip, { valueFormatter: (v) => (v == null ? "–" : "Gs " + F.n(v, 2) + " milhões/cab") }),
       series: [linha("α macho", daInd("aM", 1e6), COR.py, rotuloFim((v) => F.n(v, 2), COR.py)), linha("α fêmea", daInd("aF", 1e6), COR.magenta, rotuloFim((v) => F.n(v, 2), COR.magenta))],
     }) : null, semDados);
@@ -359,7 +363,7 @@
         itemStyle: { color: COR.ypoti, opacity: 0.92, borderColor: "#06130C", borderWidth: 2 } });
       const reta = (nome, ix, f, cor) => ({ name: nome, type: "line", xAxisIndex: ix, yAxisIndex: ix, data: W.map((w) => [w, f(w)]), showSymbol: false, smooth: ix === 1, lineStyle: { width: 2.5, color: cor }, itemStyle: { color: cor }, z: 4, tooltip: { show: false } });
       const gq = R.quadHoje && R.quadHoje.d === u.d ? R.quadHoje.g : null;
-      const estreito = (document.getElementById("g-repo-nuvem").clientWidth || 999) < 620;
+      const estreito = (document.getElementById("g-repo-nuvem").clientWidth || 999) < 520;
       const r = rem(), tip = (p) => { const v = p.value; return "<b>" + p.seriesName + "</b> · " + F.dia(v[2]) + "<br>" + (v[3] ? F.n(v[3], 0) + " cab · " : "") + F.n(v[0], 0) + " kg<br>Gs " + F.n(v[5], 0) + "/kg · Gs " + F.n(v[5] * v[0], 0) + "/cab" +
         (v[4] ? "<br><span style='opacity:.7'>" + v[4] + "</span>" : "") + (v[6] != null ? "<br>" + F.pct(Math.exp(v[6]) - 1, 1, true) + " contra o indicador" : ""); };
       desenhar("g-repo-nuvem", base({
@@ -386,17 +390,17 @@
 
       // ---- β: a reta (igual em todo peso) e a curva de 2º grau (derivada em 180 e 360 kg)
       const Q = R.quad.filter((q) => q.d >= ini), mil = (v) => (v == null || !isFinite(v) ? null : +(v / 1000).toFixed(2));
-      desenhar("g-repo-beta", base({
-        xAxis: eixoTempo(), yAxis: eixoY((v) => F.n(v, 0)),
+      const opBeta = () => base({
+        grid: gradeAB(), xAxis: eixoAB(), yAxis: eixoY((v) => F.n(v, 0)),
         tooltip: Object.assign(base().tooltip, { valueFormatter: (v) => (v == null ? "–" : "Gs " + F.n(v * 1000, 0) + "/kg") }),
         series: [linha("β da reta", daInd("beta", 1000), COR.amarelo, Object.assign({ lineStyle: { width: 2.6, color: COR.amarelo } }, rotuloFim((v) => F.n(v, 1), COR.amarelo)))]
           .concat(Q.length ? [linha("Curva em 180 kg", Q.map((q) => [q.d, mil(q.b180)]), COR.rampa[0], rotuloFim((v) => F.n(v, 1), COR.rampa[0])),
             linha("Curva em 360 kg", Q.map((q) => [q.d, mil(q.b360)]), COR.rampa[3], rotuloFim((v) => F.n(v, 1), COR.rampa[3]))] : []),
-      }));
+      });
       // ---- valor do kg produzido ÷ preço do kg do animal (elasticidade do valor ao peso), em 180 e 360 kg
       const pc = (v) => (v == null || !isFinite(v) ? null : +(v * 100).toFixed(1));
-      desenhar("g-repo-razao", Q.length ? base({
-        xAxis: eixoTempo(), yAxis: eixoY((v) => F.n(v, 0) + "%"),
+      const opRazao = () => (Q.length ? base({
+        grid: gradeAB(), xAxis: eixoAB(), yAxis: eixoY((v) => F.n(v, 0) + "%"),
         legend: Object.assign(base().legend, { data: ["180 kg", "360 kg", { name: "Pela reta", itemStyle: { color: COR.t3 } }] }),
         tooltip: Object.assign(base().tooltip, { formatter: (ps) => { const q = Q[ps[0].dataIndex]; if (!q) return "";
           return "<b>Semana de " + F.dia(q.d) + "</b><br>180 kg: o kg a mais vale " + F.pct(q.rQ180, 0) + " do preço do kg<br>&nbsp;&nbsp;Gs " + F.n(q.b180, 0) + " ÷ Gs " + F.n(q.p180, 0) +
@@ -405,8 +409,68 @@
           linha("360 kg", Q.map((q) => [q.d, pc(q.rQ360)]), COR.rampa[3], rotuloFim((v) => F.n(v, 0) + "%", COR.rampa[3])),
           linha("Pela reta", Q.map((q) => [q.d, pc(q.rL180)]), COR.rampa[0], { lineStyle: { width: 1.2, type: "dashed", color: COR.rampa[0], opacity: 0.7 } }),
           linha("Pela reta", Q.map((q) => [q.d, pc(q.rL360)]), COR.rampa[3], { lineStyle: { width: 1.2, type: "dashed", color: COR.rampa[3], opacity: 0.7 } })],
-      }) : null, "Faltam lotes para estimar a curva de 2º grau.");
-    } else { ["g-repo-nuvem", "g-repo-beta", "g-repo-razao"].forEach((id) => desenhar(id, null, semDados)); }
+      }) : null);
+      // o cartão do β alterna entre o β e o valor do kg produzido ÷ preço do kg do animal
+      document.querySelectorAll("#alt-beta button").forEach((bt) => bt.setAttribute("aria-pressed", String(bt.dataset.modo === modoBeta)));
+      document.getElementById("sub-repo-beta").textContent = modoBeta === "razao" ? "Valor do kg produzido ÷ preço do kg do animal, em 180 e 360 kg" : "mil Gs/kg: reta e curva";
+      if (modoBeta === "razao") desenhar("g-repo-beta", opRazao(), "Faltam lotes para estimar a curva de 2º grau."); else desenhar("g-repo-beta", opBeta());
+    } else { ["g-repo-nuvem", "g-repo-beta"].forEach((id) => desenhar(id, null, semDados)); }
+    ligarAlfaBeta();
+    ratoAlfaBeta(M);
+  }
+
+  /** Cursor e dica sincronizados entre o α e o β (um sobre o outro). */
+  function ligarAlfaBeta() {
+    const ga = graficos["g-repo-alfa"], gb = graficos["g-repo-beta"];
+    if (ga && gb) { ga.group = gb.group = "repo-alfa-beta"; echarts.connect("repo-alfa-beta"); }
+  }
+
+  /** O caminho do rato: α × β, média de cada mês desde 2019 (US$, câmbio do BCP de cada semana), sobre as caixas dos quatro cenários. */
+  function ratoAlfaBeta(M) {
+    ultimoMR = M;
+    const B = M.repo.bordo, S = M.S, r = rem();
+    if (!B || !B.serie || B.serie.length < 8) { desenhar("g-repo-rato", null, "Sem α e β em US$ agora."); return; }
+    const cA = +S.corteAlfa > 0 ? +S.corteAlfa : 150, cB = +S.corteBeta > 0 ? +S.corteBeta : 1.4;
+    const porMes = new Map();
+    B.serie.forEach((x) => { const k = x.d.slice(0, 7), o = porMes.get(k) || { a: 0, b: 0, n: 0 }; o.a += x.a; o.b += x.b; o.n++; porMes.set(k, o); });
+    const meses = [...porMes.entries()].sort((p, q) => (p[0] < q[0] ? -1 : 1)).map(([k, o]) => ({ k, a: o.a / o.n, b: o.b / o.n }));
+    const hoje = { k: "hoje", a: B.alfa, b: B.beta };
+    const CEN = { melhor: ["Melhor cenário", COR.br, "rgba(0,168,136,.16)"], bom: ["Bom, mas caro", "#8fc4a0", "rgba(143,196,160,.09)"],
+      magro: ["Magro, mas barato", "#d9b85a", "rgba(217,184,90,.12)"], pior: ["Pior cenário", COR.ruim, "rgba(220,60,61,.14)"] };
+    const cen = (a, b) => (a > cA ? (b > cB ? "bom" : "pior") : (b > cB ? "melhor" : "magro"));
+    const todos = meses.concat([hoje]);
+    const bMin = Math.min(Math.floor(Math.min(...todos.map((x) => x.b)) / 0.2) * 0.2, cB - 0.4), bMax = Math.max(Math.ceil(Math.max(...todos.map((x) => x.b)) / 0.2) * 0.2, cB + 0.4);
+    const aMin = Math.min(30, Math.floor(Math.min(...todos.map((x) => x.a)) / 10) * 10), aMax = Math.max(400, Math.ceil(Math.max(...todos.map((x) => x.a)) / 50) * 50);
+    const caixa = (k, x0, x1, y0, y1, pos) => [{ xAxis: x0, yAxis: y0, itemStyle: { color: CEN[k][2] }, label: { show: true, position: pos, formatter: CEN[k][0], color: CEN[k][1], fontWeight: 600, fontSize: r * 0.8, distance: r * 0.4 } }, { xAxis: x1, yAxis: y1 }];
+    const nomeMes = (k) => (k === "hoje" ? "Hoje" : F.mesAno(k + "-01"));
+    desenhar("g-repo-rato", base({
+      legend: { show: false }, grid: { left: r * 1.7, right: r * 1.4, top: r * 1.6, bottom: r * 1.9, containLabel: true },
+      tooltip: Object.assign(base().tooltip, { trigger: "item", formatter: (p) => { const v = p.data && p.data.x; if (!v) return "";
+        return "<b>" + nomeMes(v.k) + "</b> · " + CEN[cen(v.a, v.b)][0] + "<br>α US$ " + F.n(v.a, 0) + " por cabeça<br>β US$ " + F.n(v.b, 2) + " por kg"; } }),
+      xAxis: eixoX({ type: "value", min: +bMin.toFixed(1), max: +bMax.toFixed(1), interval: 0.2, name: "β · US$ por kg", nameLocation: "middle", nameGap: r * 1.5, nameTextStyle: { color: COR.t3, fontSize: r * 0.74 },
+        axisLabel: { color: COR.t3, fontSize: r * 0.76, hideOverlap: true, formatter: (v) => F.n(v, 1) }, splitLine: { show: true, lineStyle: { color: COR.grade } } }),
+      yAxis: eixoY((v) => F.n(v, 0), { type: "log", logBase: 10, min: aMin, max: aMax, scale: false, name: "α · US$ por cabeça (escala log)", nameLocation: "middle", nameRotate: 90, nameGap: r * 2.3,
+        nameTextStyle: { color: COR.t3, fontSize: r * 0.74 } }),
+      series: [
+        { name: "cenários", type: "line", data: [], silent: true, z: 0, tooltip: { show: false },
+          markArea: { silent: true, data: [caixa("pior", bMin, cB, cA, aMax, "insideTopLeft"), caixa("bom", cB, bMax, cA, aMax, "insideTopRight"),
+            caixa("magro", bMin, cB, aMin, cA, "insideBottomLeft"), caixa("melhor", cB, bMax, aMin, cA, "insideBottomRight")] },
+          markLine: { silent: true, symbol: "none", lineStyle: { color: COR.t3, type: "dashed", width: 1.2 },
+            label: { color: COR.t2, fontSize: r * 0.72, backgroundColor: "rgba(6,19,12,.55)", padding: [2, 4], borderRadius: 4 },
+            data: [{ xAxis: cB, label: { formatter: "β US$ " + F.n(cB, 2), position: "end" } }, { yAxis: cA, label: { formatter: "α US$ " + F.n(cA, 0), position: "insideEndBottom" } }] } },
+        { name: "caminho", type: "line", z: 2, data: meses.map((x) => ({ value: [x.b, x.a], x })).concat([{ value: [hoje.b, hoje.a], x: hoje }]), showSymbol: false, smooth: 0.25,
+          lineStyle: { width: 1.6, color: "rgba(234,242,236,.45)" }, animationDuration: 3200, animationEasing: "linear", tooltip: { show: false } },
+        { name: "meses", type: "scatter", z: 3, data: meses.map((x) => ({ value: [x.b, x.a], x, itemStyle: { color: CEN[cen(x.a, x.b)][1] },
+          symbolSize: x.k.endsWith("-01") ? r * 0.75 : r * 0.42,
+          label: x.k.endsWith("-01") ? { show: true, formatter: x.k.slice(0, 4), position: "top", color: COR.tinta, fontWeight: 600, fontSize: r * 0.78, distance: r * 0.25,
+            backgroundColor: "rgba(6,19,12,.5)", padding: [1, 4], borderRadius: 4 } : { show: false } })),
+          itemStyle: { borderColor: "rgba(6,19,12,.8)", borderWidth: 1 }, emphasis: { scale: 1.8 }, labelLayout: { moveOverlap: "shiftY" }, animationDelay: (i) => i * (3000 / Math.max(1, meses.length)) },
+        { name: "hoje", type: "effectScatter", z: 4, data: [{ value: [hoje.b, hoje.a], x: hoje }], symbolSize: r * 1.15, rippleEffect: { scale: 2.6, brushType: "stroke" },
+          itemStyle: { color: CEN[cen(hoje.a, hoje.b)][1], borderColor: COR.tinta, borderWidth: 2 },
+          label: { show: true, formatter: "hoje", position: "bottom", color: COR.tinta, fontWeight: 700, fontSize: r * 0.82, distance: r * 0.45 }, animationDelay: 3200 },
+      ],
+    }));
+    document.getElementById("sub-repo-rato").textContent = "Média de cada mês desde " + meses[0].k.slice(0, 4) + ", em US$";
   }
 
   // ================================================================== TELA 3 — lucratividade
@@ -736,6 +800,7 @@
   const COR_DEST = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#9887ef", "#6aabf1", "#c4776f"];
   let modoAbate = lembra.ler("mb:modoAbate") || "tot", modoPreco = lembra.ler("mb:modoPreco") || "py";
   let ultimoMA = null;
+  let modoBeta = lembra.ler("mb:modoBeta") || "beta", ultimoMR = null;
   function telaAbate(M) {
     ultimoMA = M;
     const X = M.sen, r = rem(), g0 = (v) => F.n(v, 0), mesAno = (d) => MES_ABREV[+d.slice(5, 7) - 1] + "/" + d.slice(2, 4);
@@ -1038,6 +1103,7 @@
   document.getElementById("alt-milho").addEventListener("click", (e) => { const bt = e.target.closest("button[data-modo]"); if (!bt) return; modoMilho = bt.dataset.modo; lembra.gravar("mb:modoMilho", modoMilho); if (ultimoMG) telaGordo(ultimoMG); });
   document.getElementById("alt-abate").addEventListener("click", (e) => { const bt = e.target.closest("button[data-modo]"); if (!bt) return; modoAbate = bt.dataset.modo; lembra.gravar("mb:modoAbate", modoAbate); if (ultimoMA) telaAbate(ultimoMA); });
   document.getElementById("alt-preco").addEventListener("click", (e) => { const bt = e.target.closest("button[data-modo]"); if (!bt) return; modoPreco = bt.dataset.modo; lembra.gravar("mb:modoPreco", modoPreco); if (ultimoMA) telaAbate(ultimoMA); });
+  document.getElementById("alt-beta").addEventListener("click", (e) => { const bt = e.target.closest("button[data-modo]"); if (!bt) return; modoBeta = bt.dataset.modo; lembra.gravar("mb:modoBeta", modoBeta); if (ultimoMR) telaReposicao(ultimoMR); });
   document.getElementById("bt-hoje").addEventListener("click", () => { mesFixo = null; if (ultimoM) telaLucro(ultimoM); });
 
   window.Telas = { F, COR, telaGordo, telaAbate, telaReposicao, telaLucro, telaCambio, telaIntradia, cotacoes, caberCotacoes, piscar, reanimar, redimensionar, contar, soltarMes };
