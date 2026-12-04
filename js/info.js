@@ -63,8 +63,13 @@
     "g-repo-beta": {
       fonte: "β da reta: aba INDICADOR. Curva em 180 e 360 kg: régua de 2º grau calculada no painel com os lotes da aba BASE (a mesma conta está na aba REGUA_2_GRAU da planilha).",
       conta: "Na reta, o quilo a mais vale β em qualquer peso. Na curva, o quilo a mais vale a derivada do valor por cabeça: β · (k + 2 · d · peso), calculada em 180 e em 360 kg.",
-      ler: "Se a linha de 180 kg fica acima da de 360 kg, o quilo a mais vale mais no animal leve: o mercado paga mais por ganho no bezerro do que no toretón, e vice-versa. Na reta as duas seriam iguais a β.",
+      ler: "Se a linha de 180 kg fica acima da de 360 kg, o quilo a mais vale mais no animal leve: o mercado paga mais por ganho no bezerro do que no toretón, e vice-versa. Na reta as duas seriam iguais a β. O botão ÷ preço do kg troca o gráfico pelo valor do kg produzido dividido pelo preço do kg do animal (β(peso) ÷ p(peso)), em 180 e 360 kg. O eixo de tempo é o mesmo do α, logo acima.",
     },
+    "g-repo-rato": (M) => ({
+      fonte: "α e β da aba INDICADOR (macho), toda semana desde 2019, passados para US$ pelo câmbio do BCP de cada semana; cada ponto é a média do mês.",
+      conta: "Alto e baixo pelos cortes da engrenagem: α acima de US$ " + (M.S.corteAlfa || 150) + " por cabeça e β acima de US$ " + String(M.S.corteBeta || 1.4).replace(".", ",") + " por kg. As quatro caixas são os cenários da matriz: α baixo e β alto = melhor cenário; os dois altos = bom, mas caro; os dois baixos = magro, mas barato; α alto e β baixo = pior cenário. O eixo de α é logarítmico.",
+      ler: "A linha é o caminho que o mercado fez, mês a mês; o ponto que pulsa é a semana de hoje. Andar para a direita é o quilo valorizando (bom para a recria); subir é o bezerro encarecendo pelo serviço da vaca (bom para a cria, ruim para quem compra).",
+    }),
     "g-repo-razao": {
       fonte: "Régua de 2º grau (linhas cheias) e régua da planilha (tracejadas), semana a semana.",
       conta: "Valor do kg a mais ÷ preço do kg do animal, no mesmo peso: β(peso) ÷ p(peso). Na reta é peso ÷ (peso + c). Em economia é a elasticidade do valor do animal ao peso; na literatura americana, o “value of gain” dividido pelo preço do bezerro.",

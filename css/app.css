@@ -133,7 +133,7 @@ body:not(.parado) .discreto, .discreto:focus-visible { opacity: .85; }
 .bordo .bd .l { font-size: .7rem; line-height: 1.25; color: var(--tinta-2); margin-top: .15rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .bordo .bd .l b { font-weight: 600; } .bordo .bd .l .bom { color: var(--bom); } .bordo .bd .l .ruim { color: var(--ruim); }
 .tela.ativa .bordo .bd { animation: sobe .7s cubic-bezier(.2,.7,.2,1) both; animation-delay: .1s; }
-.grade-repo { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: "pesos pesos pesos pesos agio agio agio agio alfa alfa alfa alfa" "nuvem nuvem nuvem nuvem nuvem nuvem razao razao razao beta beta beta"; }
+.grade-repo { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: "pesos pesos pesos pesos agio agio agio agio alfa alfa alfa alfa" "nuvem nuvem nuvem nuvem nuvem rato rato rato beta beta beta beta"; }
 .grade-cambio { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: "hist hist hist hist hist hist hist hist termo termo termo termo" "dia dia dia moedas moedas moedas ifr ifr ifr tec tec tec"; grid-template-rows: minmax(0, 1.3fr) minmax(0, 1fr); }
 .grade-abate { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: "mensal mensal mensal mensal ciclo ciclo ciclo ciclo lim lim lim lim" "vol vol vol vol preco preco preco preco tab tab tab tab"; }
 .conta.exp th, .conta.exp td { padding-left: .2rem; padding-right: .2rem; font-size: .72rem; }
@@ -323,6 +323,7 @@ body:not(.parado) .discreto, .discreto:focus-visible { opacity: .85; }
   .cartao h2 { font-size: 1.02rem; }
   .corpo { min-height: 19rem; }
   .corpo:has(#g-repo-nuvem) { min-height: 36rem; }
+  .corpo:has(#g-repo-rato) { min-height: 24rem; }
   .corpo.rolavel { min-height: 0; max-height: none; }
   .doca { padding-bottom: .6rem; }
   .cards { gap: .3rem; } .card { font-size: .72rem; }

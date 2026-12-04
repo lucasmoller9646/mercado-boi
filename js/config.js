@@ -1,6 +1,6 @@
 /* Mercado do Boi — endereços das fontes e padrões. Nada aqui é segredo (a chave da ponte fica só no navegador). */
 window.MB_CONFIG = {
-  versao: "2026-12-01c",
+  versao: "2026-12-01d",
   planilhas: {
     gordo: { id: "1PSoOOJnJ2IdO6rn8fOx9Q8bTxSao6ioTN1oEbbp_qEs", aba: "Sheet1" },                 // Precios Valor Agro (raspagem diária)
     reposicao: { id: "1_UbGp17HuOGgBG5K1PZ5iEpHH0HApQAf9bCXhYwKB6Y", indicador: "INDICADOR", base: "BASE" }, // Preços de Invernada PY
@@ -30,6 +30,8 @@ window.MB_CONFIG = {
     rcVivo: 0.50,          // rendimento para levar o gordo de carcaça a peso vivo (ágio)
     semanasNuvem: 12,      // semanas de lotes de leilão na nuvem α+β
     diasCompras: 90,       // janela das nossas compras em destaque
+    corteAlfa: 150,        // α acima disto (US$ por cabeça) é "alto" no caminho do rato e nos cenários
+    corteBeta: 1.4,        // β acima disto (US$ por kg) é "alto"
     lotesPreco: "rural",   // "rural" = só lotes da Rural Bioenergia no preço de venda; "todos"
     indicadores: "realizado", // "realizado" = GMD, custo etc. do mês (Resultados do Confinamento); "fixo" = planilha
     limiarPivo: 0.02,      // reversão mínima para confirmar um pico ou um vale do câmbio (2 %)
