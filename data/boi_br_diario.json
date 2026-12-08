@@ -1,5 +1,5 @@
 {
- "fonte": "Indicador do Boi DATAGRO SP (D_PEPR_SP_BR), R$/@ à vista: série histórica de 02/01 a 26/11/2026 enviada pelo Lucas e, depois, a primitiva do dia. Dólar do dia: dólar comercial (Yahoo BRL=X)",
+ "fonte": "Indicador do Boi DATAGRO SP (D_PEPR_SP_BR), R$/@ à vista: série histórica de 02/01 a 26/11/2026 enviada pelo Lucas e, depois, a primitiva do dia. Dólar do dia: PTAX de venda (Banco Central do Brasil)",
  "pontos": [
   {
    "d": "2026-01-02",
@@ -1386,6 +1386,12 @@
    "rs": 398.59,
    "var": 0.02,
    "brl": 5.7034
+  },
+  {
+   "d": "2026-12-07",
+   "rs": 398.13,
+   "var": -0.12,
+   "brl": 5.6706
   }
  ]
 }
