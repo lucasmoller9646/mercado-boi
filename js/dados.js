@@ -153,7 +153,7 @@
     } else out.par = (await doArquivo()).par || {};
     if (!out.abate.length && !out.exp.length) { marca("senacsa", "erro", "sem abate e exportação"); return null; }
     if (!ab || !ex) out.fonte = "arquivo";
-    marca("senacsa", out.fonte === "planilha" && !out.falhas.length ? "ok" : "desatualizado", (out.fonte === "planilha" ? "" : "retrato de 30/11 · ") + (out.abate.length ? "abate até " + String(out.abate[out.abate.length - 1][1]).padStart(2, "0") + "/" + out.abate[out.abate.length - 1][0] : ""));
+    marca("senacsa", out.fonte === "planilha" && !out.falhas.length ? "ok" : "desatualizado", (out.fonte === "planilha" ? "" : "retrato de " + ((arq && arq.data) || "30/11") + " · ") + (out.abate.length ? "abate até " + String(out.abate[out.abate.length - 1][1]).padStart(2, "0") + "/" + out.abate[out.abate.length - 1][0] : ""));
     return out;
   }
 
