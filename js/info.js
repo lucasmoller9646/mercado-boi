@@ -8,6 +8,15 @@
 
   window.MB_INFO = {
     // ------------------------------------------------------------ boi gordo e milho
+    "g-limites": (M) => {
+      const L = M.sen && M.sen.limites, h = L && L.hoje;
+      return {
+        fonte: "DATAGRO, com base em dados do SENACSA e do Valor Agro. Preço ao produtor: novillo do Valor Agro da segunda-feira de cada semana (aba Preço ao produtor da planilha do SENACSA; depois da última semana digitada, o painel segue sozinho com o Valor Agro). Preço exportado: SENACSA, receita ÷ volume de todos os destinos no mês.",
+        conta: "Limite inferior = preço exportado do mês × " + (L ? F2(L.fInf) : "0,5988") + "; limite superior = preço exportado × " + (L ? F2(L.fSup) : "0,7519") + " (os fatores da aba LIMITES TEORICOS). O SENACSA publica a exportação com um a dois meses de atraso: nas semanas depois do último mês publicado" + (L && L.mesExp ? " (" + L.mesExp.slice(5, 7) + "/" + L.mesExp.slice(0, 4) + ")" : "") + ", os limites repetem o último preço exportado (trecho tracejado, sombreado). Posição na faixa = (produtor − piso) ÷ (teto − piso).",
+        ler: "É o termômetro do mercado do boi: o preço ao produtor tende a andar entre os dois limites. Perto do teto, o frigorífico paga caro pelo boi em relação ao que a carne rende lá fora — a margem aperta e o preço tende a parar ou cair. Perto do piso, sobra margem na indústria e há espaço para o boi subir. Quando o preço exportado sobe, a faixa inteira sobe e puxa o boi junto." +
+          (h ? " Hoje o produtor está em " + F.n(h.prod, 2) + ", " + F.pct(h.pos, 0) + " do caminho entre o piso (" + F.n(h.inf, 2) + ") e o teto (" + F.n(h.sup, 2) + ")" + (L.posMed != null ? "; a mediana desde 2023 é " + F.pct(L.posMed, 0) : "") + "." : ""),
+      };
+    },
     "g-boi-serie": {
       fonte: "Paraguai: novillo do Valor Agro, raspado todo dia para a planilha “Precios Valor Agro”; antes do início da raspagem, a série da planilha Correlación. Brasil: até 2025, a série âncora da planilha Correlación; de 2026 em diante, o Indicador do Boi DATAGRO SP dia a dia (a série histórica de 2026 da DATAGRO e, a partir de 27/11, a primitiva pública que o robô do repositório guarda todo dia), em R$/@ ÷ 15 kg ÷ PTAX de venda do mesmo dia (Banco Central do Brasil). De janeiro a abril de 2026 as duas séries do Brasil diferem menos de 1 %; os quatro últimos dias da âncora (29/04 a 05/05) estavam de 3 % a 5 % acima e foram substituídos. Ypoti: Resultados do Confinamento.",
       conta: "Tudo em US$ por kg de carcaça. A linha da Ypoti é o preço médio do mês, ponderado pelas cabeças abatidas (por padrão, só lotes da Rural Bioenergia).",
@@ -137,9 +146,9 @@
       ler: "É o ciclo pecuário do Paraguai: anos de fêmeas acima de 40% são de descarte de matrizes (o rebanho encolhe e, depois, falta boi); quando a participação cai, o rebanho está sendo retido e o abate tende a cair no curto prazo.",
     },
     "g-abate-limites": (M) => ({
-      fonte: "Preço ao produtor: série semanal da planilha (aba Preço ao produtor, a mesma de PREÇOS DE MERCADO.xlsx). Preço exportado: SENACSA, receita ÷ volume de todos os destinos no mês.",
-      conta: "Faixa teórica = preço exportado do mês × " + (M.sen ? F2(M.sen.limites.fInf) + " (piso) e × " + F2(M.sen.limites.fSup) + " (teto)" : "os fatores da aba Parâmetros") + ", os fatores da aba LIMITES TEORICOS. Nas semanas depois do último mês de exportação publicado, vale o último preço exportado.",
-      ler: "O preço ao produtor tende a ficar dentro da faixa: perto do teto, o frigorífico está pagando muito pelo boi em relação ao que recebe lá fora (margem apertada, pressão de baixa); perto do piso, há espaço para o boi subir.",
+      fonte: "Preço ao produtor: novillo do Valor Agro da segunda-feira (planilha do SENACSA, aba Preço ao produtor; depois da última semana digitada, o próprio Valor Agro). Preço exportado: SENACSA, receita ÷ volume de todos os destinos no mês.",
+      conta: "Ágio = preço exportado ÷ preço ao produtor − 1. A faixa vai de " + (M.sen ? F.pct(1 / M.sen.limites.fSup - 1, 0) + " (produtor no teto) a " + F.pct(1 / M.sen.limites.fInf - 1, 0) + " (produtor no piso)" : "1 ÷ teto − 1 a 1 ÷ piso − 1") + ": é a mesma faixa dos limites teóricos, em porcentagem.",
+      ler: "Ágio alto é carne bem paga lá fora contra um boi barato aqui: margem boa para o frigorífico e espaço para o boi subir. Ágio baixo, perto do fundo da faixa, é o boi caro para o que a carne rende: tende a frear o preço.",
     }),
     "g-abate-volume": {
       fonte: "SENACSA, exportação de carne bovina por país de destino, publicada como acumulado do ano.",

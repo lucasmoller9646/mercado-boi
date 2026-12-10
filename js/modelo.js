@@ -173,6 +173,10 @@
       vendaMes, vendaHoje, vendaRef, cabRec, vendaDet, premio: vendaHoje != null && pyHoje ? vendaHoje - pyHoje : null,
       saz: sazBoi, basisAno, basisHoje, curva: curvaBoi, frente: frenteBoi, inicioJanela };
 
+    // ---- limites teóricos: o "preço ao produtor" da planilha é o novillo do Valor Agro da segunda-feira (bate semana a semana).
+    // Depois da última semana digitada, o painel continua a série sozinho com o Valor Agro, e a última semana fica com o dado mais recente.
+    if (M.sen && M.sen.limites && pyD.length) try { limitesAteHoje(M.sen.limites, pyD, pyV, C.ultimoAte(pyD, pyV), pyD[pyD.length - 1]); } catch (e) { console.error("[MercadoBoi] limites:", e); }
+
     // ================================================================ milho
     // milho interno do Paraguai e CCM à vista: relatório da StoneX (nível produtor), até onde ele vai; o basis segue além
     // (cauda digitalizada dos gráficos de spread da StoneX)
@@ -346,6 +350,28 @@
   // ------------------------------------------------------------------ SENACSA: abate, exportação, preço ao produtor e limites teóricos
   const chavePais = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
   const ym = (a, m) => a + "-" + String(m).padStart(2, "0");
+  /** Completa as semanas do preço ao produtor com o Valor Agro e resume a posição de hoje dentro da faixa teórica. */
+  function limitesAteHoje(L, pyD, pyV, vaEm, vaFim) {
+    const S = L.semanas, iso = (t) => new Date(t).toISOString().slice(0, 10);
+    const ultPlan = S.length ? S[S.length - 1].d : null;
+    const ultExp = S.filter((q) => q.exp != null && !q.est).pop();
+    const mais = (d, p) => { const e = ultExp ? ultExp.exp : null;
+      S.push({ d, prod: p, exp: e, inf: e == null ? null : e * L.fInf, sup: e == null ? null : e * L.fSup, agio: e == null ? null : e / p - 1, est: true, va: true }); };
+    if (ultPlan) {
+      // segundas-feiras depois da última semana da planilha, até a semana do último Valor Agro
+      for (let t = Date.parse(ultPlan + "T12:00Z") + 7 * 864e5; iso(t) <= vaFim; t += 7 * 864e5) { const v = vaEm(iso(t)); if (v > 0) mais(iso(t), v); }
+      const u = S[S.length - 1];
+      if (vaFim > u.d) { const v = vaEm(vaFim); if (v > 0) mais(vaFim, v); }   // o dado mais recente, se não caiu numa segunda
+    }
+    L.ultPlanilha = ultPlan; L.mesExp = ultExp ? ultExp.d.slice(0, 7) : null;
+    const h = S.filter((q) => q.inf != null).pop();
+    if (h) L.hoje = Object.assign({}, h, { pos: (h.prod - h.inf) / (h.sup - h.inf), folgaTeto: h.sup - h.prod, folgaPiso: h.prod - h.inf });
+    // posição na faixa ao longo do tempo (0 = piso, 1 = teto), para a leitura histórica
+    const ps = S.filter((q) => q.inf != null && !q.va).map((q) => (q.prod - q.inf) / (q.sup - q.inf)).sort((a, b) => a - b);
+    if (ps.length) L.posMed = ps[Math.floor(ps.length / 2)];
+    return L;
+  }
+
   function senacsa(S0) {
     if (!S0) return null;
     const z = (v) => (v == null || !isFinite(v) ? 0 : v), R = { fonte: S0.fonte, falhas: S0.falhas || [] };

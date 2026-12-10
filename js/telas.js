@@ -147,8 +147,46 @@
     }));
   }
 
+  /** Limites teóricos do preço ao produtor (o gráfico da DATAGRO): piso e teto = fração do preço exportado do mês. */
+  function desenharLimites(M) {
+    const L = M.sen && M.sen.limites, sub = document.getElementById("sub-limites");
+    const S = L ? L.semanas.filter((q) => q.inf != null && q.d >= "2024-01-01") : [];
+    if (!S.length) { desenhar("g-limites", null, "Sem o preço ao produtor ou a exportação na planilha do SENACSA."); if (sub) sub.textContent = "US$/kg de carcaça"; return; }
+    const r = rem(), t = (d) => Date.parse(d + "T12:00Z"), d2 = (v) => F.n(v, 2), porT = new Map(S.map((q) => [t(q.d), q]));
+    const pub = S.filter((q) => !q.est), est = S.filter((q) => q.est);
+    if (pub.length && est.length) est.unshift(pub[pub.length - 1]);   // emenda o trecho estimado no último mês publicado
+    const h = L.hoje;
+    if (sub && h) sub.innerHTML = "US$/kg de carcaça · " + (h.va ? "Valor Agro " : "") + F.dia(h.d) + ": <b>" + d2(h.prod) + "</b>, " + F.pct(h.pos, 0) + " da faixa (" + d2(h.inf) + " a " + d2(h.sup) + ")";
+    const ponto = (q, k) => [t(q.d), +q[k].toFixed(3)];
+    const lim = (nome, k, cor) => {
+      const s = [linha(nome, pub.map((q) => ponto(q, k)), cor, Object.assign({ step: "end", lineStyle: { width: 2.4, color: cor } }, est.length ? {} : rotuloFim(d2, cor)))];
+      if (est.length) s.push(linha(nome, est.map((q) => ponto(q, k)), cor, Object.assign({ step: "end", lineStyle: { width: 2.4, color: cor, type: [6, 4] } }, rotuloFim(d2, cor))));
+      return s;
+    };
+    const fimPub = pub.length ? pub[pub.length - 1].d : null;
+    desenhar("g-limites", base({
+      grid: Object.assign(base().grid, { right: r * 3.8 }),
+      legend: Object.assign(base().legend, { data: ["Preço ao produtor", "Limite inferior", "Limite superior"] }),
+      xAxis: eixoTempo({ min: t("2024-01-01") }), yAxis: eixoY((v) => F.n(v, 2)),
+      tooltip: Object.assign(base().tooltip, { formatter: (ps) => { const q = porT.get(ps[0].value[0]); if (!q) return "";
+        return "<b>Semana de " + F.dia(q.d) + "</b>" + (q.va ? " · Valor Agro" : "") + "<br>produtor " + d2(q.prod) + " US$/kg<br>faixa " + d2(q.inf) + " a " + d2(q.sup) +
+          " · " + F.pct((q.prod - q.inf) / (q.sup - q.inf), 0) + " da faixa<br>exportado " + d2(q.exp) + " US$/kg" + (q.est ? " (último mês publicado, " + F.mesAno(L.mesExp + "-01") + ")" : "") +
+          "<br>ágio do exportado sobre o produtor " + F.pct(q.agio, 1); } }),
+      series: [
+        { name: "_base", type: "line", data: S.map((q) => ponto(q, "inf")), stack: "lt", symbol: "none", step: "end", lineStyle: { opacity: 0 }, areaStyle: { opacity: 0 }, silent: true, tooltip: { show: false } },
+        { name: "_faixa", type: "line", data: S.map((q) => [t(q.d), +(q.sup - q.inf).toFixed(3)]), stack: "lt", symbol: "none", step: "end", lineStyle: { opacity: 0 }, areaStyle: { color: "rgba(234,242,236,.05)" }, silent: true, tooltip: { show: false },
+          markArea: est.length > 1 ? { silent: true, itemStyle: { color: "rgba(234,242,236,.045)" }, label: { show: true, position: "insideBottom", color: COR.t3, fontSize: r * 0.68, formatter: "exportação ainda\nnão publicada" },
+            data: [[{ xAxis: t(fimPub) }, { xAxis: t(S[S.length - 1].d) + 864e5 * 6 }]] } : undefined },
+        ...lim("Limite superior", "sup", COR.ruim),
+        ...lim("Limite inferior", "inf", COR.bom),
+        linha("Preço ao produtor", S.map((q) => [t(q.d), q.prod]), COR.tinta, Object.assign({ lineStyle: { width: 2.8, color: COR.tinta }, z: 5 }, rotuloFim(d2, COR.tinta))),
+      ],
+    }));
+  }
+
   function telaGordo(M) {
     ultimoMG = M;
+    desenharLimites(M);
     if (modoMilho == null) modoMilho = lembra.ler("mb:modoMilho") || "preco";
     const b = M.boi, m = M.milho, f = b.frente, fm = m.frente;
     kpis("kpis-gordo", [
@@ -221,7 +259,7 @@
 
     if (modoMilho === "troca") desenharTroca(M);
     document.querySelectorAll("#alt-milho button").forEach((bt) => bt.setAttribute("aria-pressed", String(bt.dataset.modo === modoMilho)));
-    document.getElementById("tit-milho-serie").textContent = modoMilho === "troca" ? "Relação de troca boi ÷ milho no Paraguai" : "Milho: Paraguai interno, B3 e as nossas compras";
+    document.getElementById("tit-milho-serie").textContent = modoMilho === "troca" ? "Relação de troca boi ÷ milho no Paraguai" : "Milho: Paraguai, B3 e nossas compras";
     document.getElementById("sub-milho-serie").textContent = modoMilho === "troca" ? "kg de milho disponível (produtor + " + F.n(M.milho.disp, 0) + ") por kg de carcaça" : "US$ por tonelada · basis e interno em nível produtor";
 
     // ---- basis sazonal do milho
@@ -793,18 +831,20 @@
       ],
     }));
 
-    // ---- preço ao produtor × preço exportado e a faixa teórica
+    // ---- ágio do preço exportado sobre o preço ao produtor (o outro lado dos limites teóricos da tela do boi)
     const sem = L.semanas.filter((q) => q.exp != null), t = (d) => Date.parse(d + "T12:00Z");
+    const aInf = 1 / L.fSup - 1, aSup = 1 / L.fInf - 1, aMed = (() => { const v = sem.filter((q) => !q.va).map((q) => q.agio).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : null; })();
     desenhar("g-abate-limites", sem.length ? base({
-      legend: Object.assign(base().legend, { data: ["Preço ao produtor", "Preço exportado (média)", { name: "Faixa teórica", itemStyle: { color: "rgba(10,172,35,.45)" } }] }),
-      xAxis: eixoTempo(), yAxis: eixoY((v) => F.n(v, 1)),
-      tooltip: Object.assign(base().tooltip, { formatter: (ps) => { const q = sem[ps[0].dataIndex]; if (!q) return "";
-        return "<b>Semana de " + F.dia(q.d) + "</b><br>produtor " + F.n(q.prod, 2) + " US$/kg<br>exportado " + F.n(q.exp, 2) + (q.est ? " (último mês publicado)" : "") + "<br>faixa teórica " + F.n(q.inf, 2) + " a " + F.n(q.sup, 2) + "<br>exportado ÷ produtor − 1: " + F.pct(q.agio, 1); } }),
+      legend: Object.assign(base().legend, { data: ["Ágio", { name: "Faixa dos limites", itemStyle: { color: "rgba(234,242,236,.4)" } }] }),
+      xAxis: eixoTempo(), yAxis: eixoY((v) => F.n(v, 0) + "%"),
+      tooltip: Object.assign(base().tooltip, { formatter: (ps) => { const q = sem.find((x) => t(x.d) === ps[ps.length - 1].value[0]); if (!q) return "";
+        return "<b>Semana de " + F.dia(q.d) + "</b><br>ágio " + F.pct(q.agio, 1) + "<br>exportado " + F.n(q.exp, 2) + (q.est ? " (último mês publicado)" : "") + " · produtor " + F.n(q.prod, 2) + (q.va ? " (Valor Agro)" : "") + " US$/kg"; } }),
       series: [
-        { name: "_base", type: "line", data: sem.map((q) => [t(q.d), +q.inf.toFixed(3)]), stack: "lim", symbol: "none", lineStyle: { opacity: 0 }, areaStyle: { opacity: 0 }, silent: true, tooltip: { show: false }, step: "end" },
-        { name: "Faixa teórica", type: "line", data: sem.map((q) => [t(q.d), +(q.sup - q.inf).toFixed(3)]), stack: "lim", symbol: "none", lineStyle: { opacity: 0 }, areaStyle: { color: "rgba(10,172,35,.16)" }, itemStyle: { color: "rgba(10,172,35,.45)" }, silent: true, step: "end" },
-        linha("Preço exportado (média)", sem.map((q) => [t(q.d), +q.exp.toFixed(3)]), COR.amarelo, Object.assign({ step: "end", lineStyle: { width: 1.8, color: COR.amarelo } }, rotuloFim((v) => F.n(v, 2), COR.amarelo))),
-        linha("Preço ao produtor", sem.map((q) => [t(q.d), q.prod]), COR.tinta, Object.assign({ lineStyle: { width: 2.4, color: COR.tinta } }, rotuloFim((v) => F.n(v, 2), COR.tinta))),
+        { name: "_b", type: "line", data: sem.map((q) => [t(q.d), +(aInf * 100).toFixed(2)]), stack: "ag", symbol: "none", lineStyle: { opacity: 0 }, areaStyle: { opacity: 0 }, silent: true, tooltip: { show: false } },
+        { name: "Faixa dos limites", type: "line", data: sem.map((q) => [t(q.d), +((aSup - aInf) * 100).toFixed(2)]), stack: "ag", symbol: "none", lineStyle: { opacity: 0 }, areaStyle: { color: COR.faixa }, itemStyle: { color: "rgba(234,242,236,.4)" }, silent: true, tooltip: { show: false } },
+        linha("Ágio", sem.map((q) => [t(q.d), +(q.agio * 100).toFixed(2)]), COR.amarelo, Object.assign({ lineStyle: { width: 2.2, color: COR.amarelo },
+          markLine: aMed == null ? undefined : { silent: true, symbol: "none", data: [{ yAxis: +(aMed * 100).toFixed(1) }], lineStyle: { color: COR.t3, type: "dashed", width: 1 }, label: { formatter: "mediana " + F.n(aMed * 100, 0) + "%", color: COR.t3, fontSize: r * 0.68, position: "insideStartTop" } } },
+          rotuloFim((v) => F.n(v, 0) + "%", COR.amarelo))),
       ],
     }) : null, "Sem o preço ao produtor na planilha.");
 

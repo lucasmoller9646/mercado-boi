@@ -14,7 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mercado do Boi">
-<link rel="stylesheet" href="css/app.css?v=2026-12-01c">
+<link rel="stylesheet" href="css/app.css?v=2026-12-10a">
 </head>
 <body>
 <div class="fundo" aria-hidden="true"><i class="foto"></i><i class="veu-foto"></i><i class="bolha b1"></i><i class="bolha b2"></i><i class="bolha b3"></i><i class="grao"></i></div>
@@ -47,19 +47,21 @@
     <!-- ============ TELA 1 -->
     <section id="tela-gordo" class="tela ativa" aria-label="Boi gordo e milho">
       <div class="kpis" id="kpis-gordo"></div>
-      <div class="grade">
-        <article class="cartao vidro"><header><h2>Novillo: Paraguai, Brasil e a nossa venda</h2><p>US$ por kg de carcaça</p></header>
+      <div class="grade grade-gordo">
+        <article class="cartao vidro destaque-lim" style="grid-area:lim"><header><h2>Limites teóricos do preço ao produtor</h2><p id="sub-limites">US$/kg de carcaça</p></header>
+          <div class="corpo"><div class="grafico" id="g-limites"></div><p class="vazio" hidden></p></div></article>
+        <article class="cartao vidro" style="grid-area:serie"><header><h2>Novillo: Paraguai, Brasil e a nossa venda</h2><p>US$ por kg de carcaça</p></header>
           <div class="corpo"><div class="grafico" id="g-boi-serie"></div><p class="vazio" hidden></p></div></article>
-        <article class="cartao vidro"><header><h2>Basis do boi, Paraguai sobre Brasil</h2><p>% sobre o preço brasileiro, por mês do ano</p></header>
+        <article class="cartao vidro" style="grid-area:bbasis"><header><h2>Basis do boi, Paraguai sobre Brasil</h2><p>% sobre o preço brasileiro, por mês do ano</p></header>
           <div class="corpo"><div class="grafico" id="g-boi-basis"></div><p class="vazio" hidden></p></div></article>
-        <article class="cartao vidro"><header><h2>Curva futura do boi (BGI) no Paraguai</h2><p>US$/kg de carcaça, com o basis do mês</p></header>
+        <article class="cartao vidro" style="grid-area:bcurva"><header><h2>Curva futura do boi (BGI) no Paraguai</h2><p>US$/kg de carcaça, com o basis do mês</p></header>
           <div class="corpo"><div class="grafico" id="g-boi-curva"></div><p class="vazio" hidden></p></div></article>
-        <article class="cartao vidro"><header><h2 id="tit-milho-serie">Milho: Paraguai interno, B3 e as nossas compras</h2><p id="sub-milho-serie">US$ por tonelada</p>
+        <article class="cartao vidro" style="grid-area:mserie"><header><h2 id="tit-milho-serie">Milho: Paraguai, B3 e nossas compras</h2><p id="sub-milho-serie">US$ por tonelada</p>
           <div id="alt-milho" class="alterna" role="group" aria-label="Medida"><button data-modo="preco" aria-pressed="true">Preço</button><button data-modo="troca" aria-pressed="false">Boi ÷ milho</button></div></header>
           <div class="corpo"><div class="grafico" id="g-milho-serie"></div><p class="vazio" hidden></p></div></article>
-        <article class="cartao vidro"><header><h2>Basis do milho, Paraguai interno menos B3</h2><p>US$ por tonelada, por mês do ano</p></header>
+        <article class="cartao vidro" style="grid-area:mbasis"><header><h2>Basis do milho, Paraguai interno menos B3</h2><p>US$ por tonelada, por mês do ano</p></header>
           <div class="corpo"><div class="grafico" id="g-milho-basis"></div><p class="vazio" hidden></p></div></article>
-        <article class="cartao vidro"><header><h2>Curva futura do milho: B3 e Chicago</h2><p>US$/t, CCM com o basis do mês e CME</p></header>
+        <article class="cartao vidro" style="grid-area:mcurva"><header><h2>Curva futura do milho: B3 e Chicago</h2><p>US$/t, CCM com o basis do mês e CME</p></header>
           <div class="corpo"><div class="grafico" id="g-milho-curva"></div><p class="vazio" hidden></p></div></article>
       </div>
     </section>
@@ -73,7 +75,7 @@
           <div class="corpo"><div class="grafico" id="g-abate-mensal"></div><p class="vazio" hidden></p></div></article>
         <article class="cartao vidro" style="grid-area:ciclo"><header><h2>Ciclo: abate anual e fêmeas</h2><p>Desde 1990; * = ano em curso, até o último mês publicado</p></header>
           <div class="corpo"><div class="grafico" id="g-abate-ciclo"></div><p class="vazio" hidden></p></div></article>
-        <article class="cartao vidro" style="grid-area:lim"><header><h2>Preço ao produtor × exportado</h2><p>US$/kg de carcaça; faixa teórica = fração do preço exportado do mês</p></header>
+        <article class="cartao vidro" style="grid-area:lim"><header><h2>Ágio do exportado sobre o produtor</h2><p>Preço exportado ÷ preço ao produtor − 1; a faixa equivale aos limites teóricos</p></header>
           <div class="corpo"><div class="grafico" id="g-abate-limites"></div><p class="vazio" hidden></p></div></article>
         <article class="cartao vidro" style="grid-area:vol"><header><h2>Exportação de carne bovina por destino</h2><p>Toneladas por mês (SENACSA)</p></header>
           <div class="corpo"><div class="grafico" id="g-abate-volume"></div><p class="vazio" hidden></p></div></article>
@@ -182,12 +184,12 @@
 </aside>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
-<script src="js/config.js?v=2026-12-01c"></script>
-<script src="js/calc.js?v=2026-12-01c"></script>
-<script src="js/info.js?v=2026-12-01c"></script>
-<script src="js/dados.js?v=2026-12-01c"></script>
-<script src="js/modelo.js?v=2026-12-01c"></script>
-<script src="js/telas.js?v=2026-12-01c"></script>
-<script src="js/app.js?v=2026-12-01c"></script>
+<script src="js/config.js?v=2026-12-10a"></script>
+<script src="js/calc.js?v=2026-12-10a"></script>
+<script src="js/info.js?v=2026-12-10a"></script>
+<script src="js/dados.js?v=2026-12-10a"></script>
+<script src="js/modelo.js?v=2026-12-10a"></script>
+<script src="js/telas.js?v=2026-12-10a"></script>
+<script src="js/app.js?v=2026-12-10a"></script>
 </body>
 </html>
