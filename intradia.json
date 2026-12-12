@@ -1,0 +1,691 @@
+{
+ "v": 1,
+ "modelo": "v2 · módulos B e C",
+ "gerado": "2026-12-12T08:29:19Z",
+ "origem": "2026-12-11T13:00",
+ "fonte": "bcp",
+ "falhas": [],
+ "pregao": "sem pregão hoje",
+ "base": {
+  "data": "2026-12-11",
+  "hora": "13:00",
+  "media": 6307.9,
+  "compra": 6214.27,
+  "venda": 6401.52,
+  "interbancario": 6320.0
+ },
+ "estado": "ligado",
+ "qualidade_30min": {
+  "vencidas": 2000,
+  "ganho": 18.1,
+  "acerto": 66.7
+ },
+ "projecoes": [
+  {
+   "horizonte": "30 min",
+   "cortes": 1,
+   "alvo": "2026-12-14T09:00",
+   "var_bps": 2.2,
+   "media": 6309.26,
+   "compra": 6279.32,
+   "venda": 6339.21,
+   "desvio_bps": 20.5,
+   "faixa1": [
+    6296.37,
+    6322.19
+   ],
+   "modelos_bps": {
+    "ridge": 3.1,
+    "rf": 0.8,
+    "nn": 2.6
+   },
+   "nivel": "neutro",
+   "prob_acerto": 0.57,
+   "direcao": "neutro",
+   "z": 0.138,
+   "recente": {
+    "vencidas": 2000,
+    "ganho": 18.1,
+    "acerto": 66.7
+   }
+  },
+  {
+   "horizonte": "1 hora",
+   "cortes": 2,
+   "alvo": "2026-12-14T09:30",
+   "var_bps": 5.2,
+   "media": 6311.17,
+   "compra": 6297.99,
+   "venda": 6324.35,
+   "desvio_bps": 22.5,
+   "faixa1": [
+    6296.98,
+    6325.39
+   ],
+   "modelos_bps": {
+    "ridge": 5.9,
+    "rf": 1.0,
+    "nn": 8.6
+   },
+   "nivel": "moderado",
+   "prob_acerto": 0.71,
+   "direcao": "alta",
+   "z": 0.33,
+   "recente": {
+    "vencidas": 2000,
+    "ganho": 14.7,
+    "acerto": 66.1
+   }
+  },
+  {
+   "horizonte": "2 horas",
+   "cortes": 4,
+   "alvo": "2026-12-14T10:30",
+   "var_bps": 13.7,
+   "media": 6316.51,
+   "compra": 6313.38,
+   "venda": 6319.65,
+   "desvio_bps": 26.4,
+   "faixa1": [
+    6299.83,
+    6333.24
+   ],
+   "modelos_bps": {
+    "ridge": 17.4,
+    "rf": 9.9,
+    "nn": 13.7
+   },
+   "nivel": "forte",
+   "prob_acerto": 0.84,
+   "direcao": "alta",
+   "z": 0.868,
+   "recente": {
+    "vencidas": 2000,
+    "ganho": 8.8,
+    "acerto": 62.9
+   }
+  },
+  {
+   "horizonte": "3 horas",
+   "cortes": 6,
+   "alvo": "2026-12-14T11:30",
+   "var_bps": 19.1,
+   "media": 6319.95,
+   "compra": 6316.01,
+   "venda": 6323.89,
+   "desvio_bps": 30.4,
+   "faixa1": [
+    6300.78,
+    6339.18
+   ],
+   "modelos_bps": {
+    "ridge": 21.4,
+    "rf": 10.5,
+    "nn": 25.4
+   },
+   "nivel": "forte",
+   "prob_acerto": 0.82,
+   "direcao": "alta",
+   "z": 1.213,
+   "recente": {
+    "vencidas": 2000,
+    "ganho": 6.5,
+    "acerto": 61.5
+   }
+  },
+  {
+   "horizonte": "6 horas",
+   "cortes": 12,
+   "alvo": "2026-12-15T10:00",
+   "var_bps": 18.1,
+   "media": 6319.31,
+   "compra": 6314.11,
+   "venda": 6324.52,
+   "desvio_bps": 43.1,
+   "faixa1": [
+    6292.12,
+    6346.63
+   ],
+   "modelos_bps": {
+    "ridge": 21.6,
+    "rf": 16.7,
+    "nn": 15.9
+   },
+   "nivel": "forte",
+   "prob_acerto": 0.76,
+   "direcao": "alta",
+   "z": 1.149,
+   "recente": {
+    "vencidas": 2000,
+    "ganho": 0.8,
+    "acerto": 57.8
+   }
+  },
+  {
+   "horizonte": "12 horas",
+   "cortes": 24,
+   "alvo": "2026-12-16T11:30",
+   "var_bps": 11.6,
+   "media": 6315.22,
+   "compra": 6311.56,
+   "venda": 6318.88,
+   "desvio_bps": 60.3,
+   "faixa1": [
+    6277.26,
+    6353.41
+   ],
+   "modelos_bps": {
+    "ridge": 5.8,
+    "rf": 11.5,
+    "nn": 17.5
+   },
+   "nivel": "moderado",
+   "prob_acerto": 0.61,
+   "direcao": "alta",
+   "z": 0.737,
+   "recente": {
+    "vencidas": 2000,
+    "ganho": 2.4,
+    "acerto": 57.8
+   }
+  }
+ ],
+ "amanha": {
+  "alvo": "2026-12-14",
+  "var_pct": 0.2946,
+  "centro": 6318.39,
+  "desvio_pct": 0.726,
+  "faixa1": [
+   6272.71,
+   6364.4
+  ],
+  "rf_pct": 0.2615,
+  "nn_pct": 0.3276,
+  "vol_pct": 0.6596,
+  "forca": 0.447,
+  "nivel": "moderado",
+  "prob_acerto": 0.77,
+  "direcao": "alta",
+  "origem": "2026-12-11",
+  "referencial_origem": 6299.81,
+  "rotulo": "próximo pregão"
+ },
+ "tecnica": {
+  "sinais": [
+   {
+    "sinal": "ret_dia",
+    "nome": "Dia até agora contra o referencial anterior",
+    "bps": 66.4,
+    "percentil": 90,
+    "mediana": -2.7
+   },
+   {
+    "sinal": "g_acum",
+    "nome": "Corte contra o acumulado do dia",
+    "bps": 12.8,
+    "percentil": 84,
+    "mediana": 0.0
+   },
+   {
+    "sinal": "g_ema3",
+    "nome": "Corte contra a média de 3 cortes",
+    "bps": 3.1,
+    "percentil": 65,
+    "mediana": -0.7
+   },
+   {
+    "sinal": "g_ema9",
+    "nome": "Corte contra a média de 9 cortes",
+    "bps": 16.9,
+    "percentil": 77,
+    "mediana": -3.1
+   },
+   {
+    "sinal": "g_ema45",
+    "nome": "Corte contra a média de 45 cortes",
+    "bps": 23.1,
+    "percentil": 74,
+    "mediana": -16.1
+   },
+   {
+    "sinal": "r1",
+    "nome": "Último movimento (30 min)",
+    "bps": 7.6,
+    "percentil": 66,
+    "mediana": -0.6
+   },
+   {
+    "sinal": "g_ib",
+    "nome": "Clientes contra o interbancário",
+    "bps": -19.2,
+    "percentil": 19,
+    "mediana": -5.2
+   },
+   {
+    "sinal": "hs",
+    "nome": "Meio-spread do corte",
+    "bps": 148.4,
+    "percentil": 100,
+    "mediana": 11.5
+   },
+   {
+    "sinal": "vol",
+    "nome": "Volatilidade de 30 min",
+    "bps": 15.7,
+    "percentil": 29,
+    "mediana": 18.6
+   },
+   {
+    "sinal": "tend_d",
+    "nome": "Tendência diária (10 contra 50 pregões)",
+    "bps": 454.9,
+    "percentil": 93,
+    "mediana": -121.3
+   },
+   {
+    "sinal": "mom5d",
+    "nome": "Variação de 5 pregões",
+    "bps": -92.5,
+    "percentil": 31,
+    "mediana": -29.2
+   },
+   {
+    "sinal": "brl1d",
+    "nome": "Real brasileiro no último dia",
+    "bps": -152.4,
+    "percentil": 2,
+    "mediana": 6.3
+   }
+  ],
+  "contribuicoes": {
+   "30 min": [
+    {
+     "sinal": "g_v",
+     "nome": "Venda contra a venda acumulada",
+     "bps": -25.3
+    },
+    {
+     "sinal": "g_c",
+     "nome": "Compra contra a compra acumulada",
+     "bps": 24.4
+    },
+    {
+     "sinal": "g_ema9",
+     "nome": "Corte contra a média de 9 cortes",
+     "bps": 10.1
+    },
+    {
+     "sinal": "g_ib",
+     "nome": "Clientes contra o interbancário",
+     "bps": 8.2
+    },
+    {
+     "sinal": "hora",
+     "nome": "Hora do dia",
+     "bps": -6.8
+    },
+    {
+     "sinal": "g_ema3",
+     "nome": "Corte contra a média de 3 cortes",
+     "bps": -5.5
+    },
+    {
+     "sinal": "ret_dia",
+     "nome": "Dia até agora contra o referencial anterior",
+     "bps": -5.4
+    },
+    {
+     "sinal": "r1",
+     "nome": "Último movimento (30 min)",
+     "bps": 4.0
+    }
+   ],
+   "3 horas": [
+    {
+     "sinal": "g_ema9",
+     "nome": "Corte contra a média de 9 cortes",
+     "bps": 25.5
+    },
+    {
+     "sinal": "g_v",
+     "nome": "Venda contra a venda acumulada",
+     "bps": 20.3
+    },
+    {
+     "sinal": "g_c",
+     "nome": "Compra contra a compra acumulada",
+     "bps": -15.9
+    },
+    {
+     "sinal": "g_ib",
+     "nome": "Clientes contra o interbancário",
+     "bps": 11.7
+    },
+    {
+     "sinal": "g_ema3",
+     "nome": "Corte contra a média de 3 cortes",
+     "bps": -8.8
+    },
+    {
+     "sinal": "g_ema45",
+     "nome": "Corte contra a média de 45 cortes",
+     "bps": -7.0
+    },
+    {
+     "sinal": "ret_dia",
+     "nome": "Dia até agora contra o referencial anterior",
+     "bps": -6.0
+    },
+    {
+     "sinal": "r1",
+     "nome": "Último movimento (30 min)",
+     "bps": 4.9
+    }
+   ]
+  },
+  "ifr14": 58.7,
+  "bollinger": {
+   "media": 6271.91,
+   "sup": 6331.83,
+   "inf": 6211.98,
+   "pct_b": 80.0
+  },
+  "ema9": 6297.28,
+  "ema45": 6293.47
+ },
+ "reestimado": {
+  "ridge": "2026-12-04T10:30",
+  "floresta_rede": "2026-12-04T10:30"
+ },
+ "cortes": [
+  [
+   "2026-12-04",
+   "09:00",
+   6272.63,
+   6341.38,
+   6307.01,
+   6340.0
+  ],
+  [
+   "2026-12-04",
+   "09:30",
+   6297.7,
+   6314.12,
+   6305.91,
+   6318.21
+  ],
+  [
+   "2026-12-04",
+   "10:00",
+   6309.81,
+   6316.41,
+   6313.11,
+   6312.5
+  ],
+  [
+   "2026-12-04",
+   "10:30",
+   6310.26,
+   6309.63,
+   6309.94,
+   6312.5
+  ],
+  [
+   "2026-12-04",
+   "11:00",
+   6297.21,
+   6306.0,
+   6301.6,
+   6310.0
+  ],
+  [
+   "2026-12-04",
+   "11:30",
+   6288.97,
+   6290.27,
+   6289.62,
+   6300.58
+  ],
+  [
+   "2026-12-04",
+   "12:00",
+   6290.78,
+   6303.71,
+   6297.24,
+   6295.0
+  ],
+  [
+   "2026-12-04",
+   "12:30",
+   6285.32,
+   6296.38,
+   6290.85,
+   6297.0
+  ],
+  [
+   "2026-12-04",
+   "13:00",
+   6280.5,
+   6300.65,
+   6290.57,
+   6298.0
+  ],
+  [
+   "2026-12-09",
+   "09:00",
+   6280.5,
+   6300.65,
+   6290.57,
+   6298.0
+  ],
+  [
+   "2026-12-09",
+   "09:30",
+   6240.0,
+   6300.65,
+   6270.32,
+   6298.0
+  ],
+  [
+   "2026-12-09",
+   "10:00",
+   6215.78,
+   6274.86,
+   6245.32,
+   6250.0
+  ],
+  [
+   "2026-12-09",
+   "10:30",
+   6225.34,
+   6271.78,
+   6248.56,
+   6250.0
+  ],
+  [
+   "2026-12-09",
+   "11:00",
+   6211.93,
+   6269.43,
+   6240.68,
+   6250.0
+  ],
+  [
+   "2026-12-09",
+   "11:30",
+   6244.13,
+   6275.01,
+   6259.57,
+   6250.0
+  ],
+  [
+   "2026-12-09",
+   "12:00",
+   6224.03,
+   6267.8,
+   6245.91,
+   6250.0
+  ],
+  [
+   "2026-12-09",
+   "12:30",
+   6219.58,
+   6248.25,
+   6233.91,
+   6262.6
+  ],
+  [
+   "2026-12-09",
+   "13:00",
+   6196.87,
+   6266.48,
+   6231.67,
+   6262.6
+  ],
+  [
+   "2026-12-10",
+   "09:00",
+   6196.87,
+   6248.0,
+   6222.43,
+   6260.0
+  ],
+  [
+   "2026-12-10",
+   "09:30",
+   6218.04,
+   6268.15,
+   6243.09,
+   6255.0
+  ],
+  [
+   "2026-12-10",
+   "10:00",
+   6214.82,
+   6251.73,
+   6233.27,
+   6255.0
+  ],
+  [
+   "2026-12-10",
+   "10:30",
+   6252.05,
+   6251.72,
+   6251.89,
+   6267.0
+  ],
+  [
+   "2026-12-10",
+   "11:00",
+   6263.61,
+   6269.25,
+   6266.43,
+   6270.38
+  ],
+  [
+   "2026-12-10",
+   "11:30",
+   6265.7,
+   6277.78,
+   6271.74,
+   6268.05
+  ],
+  [
+   "2026-12-10",
+   "12:00",
+   6257.93,
+   6281.13,
+   6269.53,
+   6271.4
+  ],
+  [
+   "2026-12-10",
+   "12:30",
+   6236.17,
+   6274.21,
+   6255.19,
+   6281.43
+  ],
+  [
+   "2026-12-10",
+   "13:00",
+   6277.98,
+   6281.52,
+   6279.75,
+   6284.0
+  ],
+  [
+   "2026-12-11",
+   "09:00",
+   6261.67,
+   6290.0,
+   6275.84,
+   6284.0
+  ],
+  [
+   "2026-12-11",
+   "09:30",
+   6213.5,
+   6311.04,
+   6262.27,
+   6284.84
+  ],
+  [
+   "2026-12-11",
+   "10:00",
+   6291.86,
+   6295.03,
+   6293.44,
+   6299.84
+  ],
+  [
+   "2026-12-11",
+   "10:30",
+   6314.38,
+   6309.15,
+   6311.76,
+   6313.6
+  ],
+  [
+   "2026-12-11",
+   "11:00",
+   6314.27,
+   6310.5,
+   6312.39,
+   6309.56
+  ],
+  [
+   "2026-12-11",
+   "11:30",
+   6306.01,
+   6312.75,
+   6309.38,
+   6298.75
+  ],
+  [
+   "2026-12-11",
+   "12:00",
+   6304.94,
+   6301.4,
+   6303.17,
+   6310.51
+  ],
+  [
+   "2026-12-11",
+   "12:30",
+   6287.55,
+   6318.62,
+   6303.09,
+   6323.94
+  ],
+  [
+   "2026-12-11",
+   "13:00",
+   6214.27,
+   6401.52,
+   6307.9,
+   6320.0
+  ]
+ ],
+ "segundos": 182
+}
