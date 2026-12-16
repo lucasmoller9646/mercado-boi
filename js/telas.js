@@ -117,6 +117,51 @@
     });
   }
 
+  // ================================================================== TELA — relação de troca com os futuros
+  const ZONA = { bom: { txt: "bom", cor: "#0aac23", fundo: "rgba(10,172,35,.13)" }, ruim: { txt: "ruim", cor: "#dc3c3d", fundo: "rgba(220,60,61,.13)" }, normal: { txt: "na média", cor: "rgba(234,242,236,.74)" } };
+  const ORD_TROCA = ["diesel", "milho", "soja", "ureia"];
+  function telaTroca(M) {
+    const X = M.trocaF;
+    if (!X) { kpis("kpis-troca", [{ rotulo: "Relação de troca", valor: null, nota: "aguardando os futuros do robô" }]); ORD_TROCA.forEach((k) => desenhar("g-troca-" + k, null, "Sem os futuros agora.")); return; }
+    kpis("kpis-troca", ORD_TROCA.filter((k) => X[k]).map((k) => { const x = X[k], z = ZONA[x.zona] || ZONA.normal;
+      return { rotulo: "Boi × " + x.nome.toLowerCase() + " · " + x.un, valor: x.hoje, dec: x.dec, destaque: x.zona === "bom",
+        nota: '<b style="color:' + z.cor + '">' + (x.zona === "bom" ? "● bom" : x.zona === "ruim" ? "● ruim" : "● na média") + "</b> · percentil " + F.n(x.pos * 100, 0) + " desde " + x.desde.slice(0, 4) +
+          (x.umAno ? " · há 1 ano " + F.n(x.umAno, x.dec) : "") };
+    }));
+    ORD_TROCA.forEach((k) => desenharTrocaF(k, X[k]));
+  }
+  function desenharTrocaF(k, x) {
+    const id = "g-troca-" + k, sub = document.getElementById("sub-troca-" + k);
+    if (!x) { desenhar(id, null, "Sem a série deste futuro."); return; }
+    const r = rem(), t = (d) => Date.parse(d + "T12:00Z"), fmt = (v) => F.n(v, x.dec);
+    if (sub) sub.innerHTML = x.unLonga + " · " + x.mercado + (x.cod ? " " + String(x.cod).replace(/\.(CBT|NYM|CME)$/, "") : "") + ", 1ª posição: <b>" + F.n(x.pHoje, x.decP) + " " + x.preco + "</b> · boi " + F.n(x.boi, 2) + " US$/kg";
+    // série semanal; no milho, um buraco onde não há dado da B3 (a StoneX termina em jan/2026)
+    const dados = []; x.pts.forEach((p, i) => { if (i && C2.dif(x.pts[i - 1].d, p.d) > 60) dados.push([t(x.pts[i - 1].d) + 864e5 * 7, null]); dados.push([t(p.d), +p.r.toFixed(4)]); });
+    const vals = x.pts.map((p) => p.r).concat(x.hoje != null ? [x.hoje] : []), lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * 0.06;
+    const yMin = Math.max(0, lo - pad), yMax = hi + pad, ini = t(x.pts[0].d), fim = Math.max(t(x.pts[x.pts.length - 1].d), t(x.dP || x.pts[x.pts.length - 1].d)) + 864e5 * 10;
+    const porT = new Map(x.pts.map((p) => [t(p.d), p]));
+    const lacunas = []; x.pts.forEach((p, i) => { if (i && C2.dif(x.pts[i - 1].d, p.d) > 60) lacunas.push([x.pts[i - 1].d, p.d]); });
+    if (x.hoje != null && x.dP && C2.dif(x.pts[x.pts.length - 1].d, x.dP) > 60) lacunas.push([x.pts[x.pts.length - 1].d, x.dP]);
+    const faixa = (de, ate, cor, txt, pos) => [{ yAxis: de, itemStyle: { color: cor }, label: { show: true, position: pos, formatter: txt, color: COR.t2, fontSize: r * 0.72, fontWeight: 600 } }, { yAxis: ate }];
+    const z = ZONA[x.zona] || ZONA.normal;
+    desenhar(id, base({
+      grid: Object.assign(base().grid, { right: r * 3.6 }), legend: { show: false },
+      xAxis: eixoTempo({ min: ini, max: fim }), yAxis: (() => { const y = eixoY((v) => F.n(v, x.dec >= 2 ? 1 : 0)); y.axisLabel = Object.assign({}, y.axisLabel, { showMinLabel: false, showMaxLabel: false }); return Object.assign(y, { min: +yMin.toFixed(3), max: +yMax.toFixed(3), scale: true }); })(),
+      tooltip: Object.assign(base().tooltip, { formatter: (ps) => { const q = porT.get(ps[0].value[0]);
+        if (!q) { const hp = ps.find((p) => p.seriesName === "Hoje"); return hp ? "<b>Hoje</b><br>" + fmt(x.hoje) + " " + x.un + "<br>" + x.nome + " " + F.n(x.pHoje, x.decP) + " " + x.preco + " · boi " + F.n(x.boi, 2) + " US$/kg" : ""; }
+        return "<b>Semana de " + F.dia(q.d) + "</b><br>" + fmt(q.r) + " " + x.un + "<br>" + x.nome + " " + F.n(q.p, x.decP) + " " + x.preco + (q.o === "stonex" ? " (CCM spot, StoneX)" : "") + "<br>boi " + F.n(q.boi, 2) + " US$/kg de carcaça"; } }),
+      series: [
+        linha("Relação de troca", dados, COR.tinta, Object.assign({ connectNulls: false, lineStyle: { width: 2, color: COR.tinta }, z: 4,
+          markArea: { silent: true, data: [faixa(x.p75, +yMax.toFixed(3), ZONA.bom.fundo, "bom · o boi compra mais que em 3/4 das semanas", "insideTop"), faixa(+yMin.toFixed(3), x.p25, ZONA.ruim.fundo, "ruim · compra menos que em 3/4 das semanas", "insideBottom")]
+            .concat(lacunas.map((g) => [{ xAxis: t(g[0]) + 864e5 * 3, itemStyle: { color: "rgba(6,19,12,.45)" }, label: { show: true, position: "inside", formatter: "sem dado\nda B3", color: COR.t3, fontSize: r * 0.68 } }, { xAxis: t(g[1]) - 864e5 * 3 }])) },
+          markLine: { silent: true, symbol: "none", data: [{ yAxis: +x.p50.toFixed(4) }], lineStyle: { color: COR.t3, type: "dashed", width: 1 }, label: { formatter: "mediana " + fmt(x.p50), color: COR.t3, fontSize: r * 0.68, position: "insideStartTop" } } })),
+        x.hoje == null ? null : { name: "Hoje", type: "scatter", data: [[t(x.dP), +x.hoje.toFixed(4)]], symbolSize: r * 0.85, z: 6, itemStyle: { color: z.cor === ZONA.normal.cor ? COR.tinta : z.cor, borderColor: "#06130c", borderWidth: 2 },
+          label: { show: true, position: "right", formatter: () => fmt(x.hoje), color: COR.tinta, fontSize: r * 0.82, fontWeight: 700, backgroundColor: "rgba(6,19,12,.6)", padding: [2, 5], borderRadius: 5, borderColor: z.cor, borderWidth: 1 } },
+      ].filter(Boolean),
+    }));
+  }
+  const C2 = { dif: (a, b) => Math.round((Date.parse(b + "T12:00Z") - Date.parse(a + "T12:00Z")) / 864e5) };
+
   // ================================================================== TELA 1 — boi gordo e milho
   let modoMilho = null, ultimoMG = null;
   /** Relação de troca: quantos kg de milho 1 kg de carcaça de novillo compra, no Paraguai. */
@@ -1080,5 +1125,5 @@
   document.getElementById("alt-preco").addEventListener("click", (e) => { const bt = e.target.closest("button[data-modo]"); if (!bt) return; modoPreco = bt.dataset.modo; lembra.gravar("mb:modoPreco", modoPreco); if (ultimoMA) telaAbate(ultimoMA); });
   document.getElementById("bt-hoje").addEventListener("click", () => { mesFixo = null; if (ultimoM) telaLucro(ultimoM); });
 
-  window.Telas = { F, COR, telaGordo, telaAbate, telaReposicao, telaLucro, telaCambio, telaIntradia, cotacoes, caberCotacoes, piscar, reanimar, redimensionar, contar, soltarMes };
+  window.Telas = { F, COR, telaGordo, telaAbate, telaTroca, telaReposicao, telaLucro, telaCambio, telaIntradia, cotacoes, caberCotacoes, piscar, reanimar, redimensionar, contar, soltarMes };
 })();

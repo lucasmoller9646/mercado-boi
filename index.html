@@ -14,7 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mercado do Boi">
-<link rel="stylesheet" href="css/app.css?v=2026-12-10b">
+<link rel="stylesheet" href="css/app.css?v=2026-12-16a">
 </head>
 <body>
 <div class="fundo" aria-hidden="true"><i class="foto"></i><i class="veu-foto"></i><i class="bolha b1"></i><i class="bolha b2"></i><i class="bolha b3"></i><i class="grao"></i></div>
@@ -27,6 +27,7 @@
     <nav class="segmentado" role="tablist" aria-label="Telas">
       <button role="tab" data-tela="gordo" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-5 4 3 7-8"/><path d="M15 7h4v4"/></svg><span class="longo">Boi gordo e milho</span><span class="curto">Boi e milho</span></button>
       <button role="tab" data-tela="abate" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M6 18V9l6-4 6 4v9M10 18v-5h4v5"/></svg><span class="longo">Abate e exportação</span><span class="curto">Abate</span></button>
+      <button role="tab" data-tela="troca" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13l-3-3M20 15H7l3 3"/><circle cx="4" cy="9" r="1"/><circle cx="20" cy="15" r="1"/></svg><span class="longo">Relação de troca</span><span class="curto">Troca</span></button>
       <button role="tab" data-tela="reposicao" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h11l-3-3M20 17H9l3 3"/></svg><span class="longo">Reposição</span><span class="curto">Reposição</span></button>
       <button role="tab" data-tela="lucro" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M14.5 9.2c-.6-.8-1.5-1.2-2.6-1.2-1.4 0-2.4.7-2.4 1.8 0 2.6 5.2 1.5 5.2 4.2 0 1.1-1.1 2-2.7 2-1.2 0-2.2-.5-2.8-1.3M12 6.5v1.5M12 16v1.5"/></svg><span class="longo">Lucratividade</span><span class="curto">Lucro</span></button>
       <button role="tab" data-tela="cambio" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M17 4v16M4 8l3-4 3 4M14 16l3 4 3-4"/></svg><span class="longo">Câmbio</span><span class="curto">Câmbio</span></button>
@@ -86,6 +87,21 @@
           <div class="corpo rolavel" id="tab-abate-exp"></div></article>
       </div>
     </section>
+
+    <section id="tela-troca" class="tela" aria-label="Relação de troca">
+      <div class="kpis" id="kpis-troca"></div>
+      <div class="grade grade-troca">
+        <article class="cartao vidro" style="grid-area:diesel"><header><h2>Boi × diesel</h2><p id="sub-troca-diesel">…</p></header>
+          <div class="corpo"><div class="grafico" id="g-troca-diesel"></div><p class="vazio" hidden></p></div></article>
+        <article class="cartao vidro" style="grid-area:milho"><header><h2>Boi × milho</h2><p id="sub-troca-milho">…</p></header>
+          <div class="corpo"><div class="grafico" id="g-troca-milho"></div><p class="vazio" hidden></p></div></article>
+        <article class="cartao vidro" style="grid-area:soja"><header><h2>Boi × soja</h2><p id="sub-troca-soja">…</p></header>
+          <div class="corpo"><div class="grafico" id="g-troca-soja"></div><p class="vazio" hidden></p></div></article>
+        <article class="cartao vidro" style="grid-area:ureia"><header><h2>Boi × ureia</h2><p id="sub-troca-ureia">…</p></header>
+          <div class="corpo"><div class="grafico" id="g-troca-ureia"></div><p class="vazio" hidden></p></div></article>
+      </div>
+    </section>
+
 
     <!-- ============ TELA 2 -->
     <section id="tela-reposicao" class="tela" aria-label="Reposição">
@@ -184,12 +200,12 @@
 </aside>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
-<script src="js/config.js?v=2026-12-10b"></script>
-<script src="js/calc.js?v=2026-12-10b"></script>
-<script src="js/info.js?v=2026-12-10b"></script>
-<script src="js/dados.js?v=2026-12-10b"></script>
-<script src="js/modelo.js?v=2026-12-10b"></script>
-<script src="js/telas.js?v=2026-12-10b"></script>
-<script src="js/app.js?v=2026-12-10b"></script>
+<script src="js/config.js?v=2026-12-16a"></script>
+<script src="js/calc.js?v=2026-12-16a"></script>
+<script src="js/info.js?v=2026-12-16a"></script>
+<script src="js/dados.js?v=2026-12-16a"></script>
+<script src="js/modelo.js?v=2026-12-16a"></script>
+<script src="js/telas.js?v=2026-12-16a"></script>
+<script src="js/app.js?v=2026-12-16a"></script>
 </body>
 </html>

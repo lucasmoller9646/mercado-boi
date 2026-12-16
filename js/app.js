@@ -2,8 +2,8 @@
 (function () {
   "use strict";
   const CFG = window.MB_CONFIG, C = window.Calc, T = window.Telas;
-  const TELAS = ["gordo", "abate", "reposicao", "lucro", "cambio", "intradia"];
-  const DESENHO = { gordo: T.telaGordo, abate: T.telaAbate, reposicao: T.telaReposicao, lucro: T.telaLucro, cambio: T.telaCambio, intradia: T.telaIntradia };
+  const TELAS = ["gordo", "abate", "troca", "reposicao", "lucro", "cambio", "intradia"];
+  const DESENHO = { gordo: T.telaGordo, abate: T.telaAbate, troca: T.telaTroca, reposicao: T.telaReposicao, lucro: T.telaLucro, cambio: T.telaCambio, intradia: T.telaIntradia };
   const $ = (id) => document.getElementById(id);
   const guarda = { ler(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, gravar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sem armazenamento: vale só nesta sessão */ } } };
 
@@ -168,6 +168,7 @@
     try {
       cards();
       const anc = D ? D.anc : await window.Dados.ancoras();
+      if (D) { const tf = await window.Dados.trocaFuturos(); if (tf) anc.tf = tf; }   // o painel fica dias aberto: os futuros da troca se renovam a cada carga
       const [gordo, ind, lotes, b3, fx, yp, cme, br, nts, v2, intra, sen] = await Promise.all([window.Dados.gordo(), window.Dados.indicador(), window.Dados.lotes(), window.Dados.b3(), window.Dados.cambio(), window.Dados.ypoti(S.ponte, S.chave), window.Dados.cme(), window.Dados.boiBr(), window.Dados.noticias(), window.Dados.previsaoV2(), window.Dados.intradia(), window.Dados.senacsa()]);
       // se uma fonte falhar numa atualização, fica o que já estava na tela
       const novo = { anc, gordo, ind, lotes, b3, fx, yp, cme, br, noticias: nts || (D && D.noticias) || null, v2: v2 || (D && D.v2) || null, intra: intra || (D && D.intra) || null, sen: sen || (D && D.sen) || null };
@@ -232,7 +233,7 @@
   document.addEventListener("keydown", (e) => {
     if (e.target.closest && e.target.closest("input, select, textarea")) { if (e.key === "Escape") abrirGaveta(false); return; }
     const k = e.key.toLowerCase();
-    if (k >= "1" && k <= "6" && k.length === 1) ativar(+k - 1);
+    if (k >= "1" && k <= String(TELAS.length) && k.length === 1) ativar(+k - 1);
     else if (k === "arrowright") ativar(atual + 1); else if (k === "arrowleft") ativar(atual - 1);
     else if (k === "c") abrirGaveta(!$("gaveta").classList.contains("aberta"));
     else if (k === "escape") { abrirGaveta(false); fecharInfo(); }

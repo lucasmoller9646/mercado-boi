@@ -223,6 +223,9 @@
         return { boi: pyHoje, milho: mi, r: troca(pyHoje, mi), cod: frenteMilho.cod, basis: recente ? ub.b : frenteMilho.bMed, basisDe: recente ? ub.d : "mediana do mês" }; })(), disp: DISP,
       ypoti: M.boi.vendaHoje != null && milhoHoje != null ? { boi: M.boi.vendaHoje, milho: milhoHoje, r: troca(M.boi.vendaHoje, milhoHoje) } : null };
 
+    // ================================================================ relação de troca com os futuros (diesel, milho B3, soja, ureia)
+    try { M.trocaF = trocaFuturos(D.anc && D.anc.tf, pyD, pyV, M.boi.pyHoje, M.boi.dataVA, D.b3 && D.b3.ccm, brlHoje, M.hoje); } catch (e) { console.error("[MercadoBoi] troca com futuros:", e); M.trocaF = null; }
+
     // ================================================================ reposição
     const ind = D.ind, u = ind.length ? ind[ind.length - 1] : null;
     const ant = ind.length > 1 ? ind[ind.length - 2] : null;
@@ -370,6 +373,46 @@
     const ps = S.filter((q) => q.inf != null && !q.va).map((q) => (q.prod - q.inf) / (q.sup - q.inf)).sort((a, b) => a - b);
     if (ps.length) L.posMed = ps[Math.floor(ps.length / 2)];
     return L;
+  }
+
+  /** Relação de troca do boi do Paraguai (US$/kg de carcaça) com a primeira posição dos futuros.
+   *  Diesel em litros por kg de carcaça; milho, soja e ureia em kg por kg de carcaça. Semanal (último dado de cada semana)
+   *  desde 2015, e a faixa histórica (P25–P75) marca o que é bom (o boi compra mais) e o que é ruim. */
+  function trocaFuturos(tf, pyD, pyV, pyHoje, dataVA, ccm, brlHoje, hoje) {
+    if (!tf || !tf.series || !pyD.length) return null;
+    const vaEm = C.ultimoAte(pyD, pyV), ini = pyD[0];
+    const DEF = {
+      diesel: { nome: "Diesel", k: 1, un: "L/kg", unLonga: "litros de diesel por kg de carcaça", dec: 2, mercado: "NYMEX ULSD", preco: "US$/L", decP: 3 },
+      milho: { nome: "Milho", k: 1000, un: "kg/kg", unLonga: "kg de milho por kg de carcaça", dec: 1, mercado: "B3 CCM", preco: "US$/t", decP: 0 },
+      soja: { nome: "Soja", k: 1000, un: "kg/kg", unLonga: "kg de soja por kg de carcaça", dec: 1, mercado: "CBOT", preco: "US$/t", decP: 0 },
+      ureia: { nome: "Ureia", k: 1000, un: "kg/kg", unLonga: "kg de ureia por kg de carcaça", dec: 1, mercado: "CME ureia", preco: "US$/t", decP: 0 },
+    };
+    const semana = (d) => { const t = Date.parse(d + "T12:00Z"), w = new Date(t - ((new Date(t).getUTCDay() + 6) % 7) * 864e5); return w.toISOString().slice(0, 10); };
+    const out = {};
+    Object.keys(DEF).forEach((k) => {
+      const s = tf.series[k]; if (!s || !s.d || !s.d.length) return;
+      const def = DEF[k], porSem = new Map();
+      s.d.forEach((d, i) => { if (d >= ini && s.v[i] > 0) porSem.set(semana(d), { d, p: s.v[i], o: s.origem ? s.origem[i] : null }); });   // fica o último dia de cada semana
+      const pts = [...porSem.values()].map((x) => { const b = vaEm(x.d); return b > 0 ? { d: x.d, boi: b, p: x.p, r: def.k * b / x.p, o: x.o } : null; }).filter(Boolean);
+      if (pts.length < 20) return;
+      const ord = pts.map((x) => x.r).sort((a, b) => a - b), q = (f) => C.quantil(ord, f);
+      // hoje: o último preço do futuro (para o milho, o primeiro vencimento da B3 agora, pelo dólar do momento) contra o último boi
+      let pHoje = s.v[s.v.length - 1], dP = s.d[s.d.length - 1], cod = s.contrato || s.cod || null;
+      if (k === "milho") {
+        const f = (ccm || []).filter((c) => c.venc >= hoje && c.preco > 0).sort((a, b) => (a.venc < b.venc ? -1 : 1))[0];
+        if (f && brlHoje > 0) { pHoje = f.preco / 60 * 1000 / brlHoje; dP = hoje; cod = f.cod; }
+        else if (s.ultimo) cod = s.ultimo.cod;
+      }
+      const rH = pyHoje > 0 && pHoje > 0 ? def.k * pyHoje / pHoje : null;
+      const pos = rH == null ? null : ord.filter((v) => v <= rH).length / ord.length;
+      const umAno = pts.filter((x) => x.d <= C.somaDias(dP, -365)).pop();
+      const z = rH == null ? null : rH >= q(0.75) ? "bom" : rH <= q(0.25) ? "ruim" : "normal";
+      out[k] = Object.assign({}, def, { pts, p10: q(0.1), p25: q(0.25), p50: q(0.5), p75: q(0.75), p90: q(0.9), min: ord[0], max: ord[ord.length - 1],
+        hoje: rH, pos, zona: z, pHoje, dP, cod, boi: pyHoje, dBoi: dataVA, umAno: umAno ? umAno.r : null, desde: pts[0].d,
+        fonte: s.fonte, lacuna: k === "milho" ? pts.filter((x, i) => i && C.difDias(pts[i - 1].d, x.d) > 60).map((x, i) => x.d) : [] });
+    });
+    out.atualizado = tf.atualizado;
+    return Object.keys(out).length > 1 ? out : null;
   }
 
   function senacsa(S0) {

@@ -3,11 +3,32 @@
 (function () {
   "use strict";
   const pct = (v) => Math.round(v * 100);
+  // formatação dos números (a mesma das telas); chamada só quando a bolinha abre, depois de telas.js carregar
+  const F = { n: (v, d) => window.Telas.F.n(v, d), pct: (v, d, s) => window.Telas.F.pct(v, d, s), mesAno: (d) => window.Telas.F.mesAno(d), dia: (d) => window.Telas.F.dia(d) };
   const F2 = (v) => (v == null ? "–" : String(Math.round(v * 1e4) / 1e4).replace(".", ","));
   const baseTxt = { vendedor: "preço por cabeça ÷ peso informado pelo vendedor", balanca: "preço por cabeça ÷ peso de balança na chegada", posto: "custo posto fazenda (animal + frete + comissão) ÷ peso de balança" };
 
+  function trocaInfo(M, k, fonte, conta, ressalva) {
+    const x = M.trocaF && M.trocaF[k];
+    const ler = "A linha é a relação semanal desde " + (x ? x.desde.slice(0, 4) : "2015") + " (boi do Paraguai: âncora Correlación até mai/2026, depois o novillo do Valor Agro). A faixa verde é o quarto melhor da história (acima do percentil 75: o boi compra mais que em três de cada quatro semanas), a vermelha o quarto pior (abaixo do percentil 25), e a tracejada a mediana. O ponto é hoje. " + ressalva +
+      (x && x.hoje != null ? " Hoje: " + F.n(x.hoje, x.dec) + " " + x.un + ", percentil " + F.n(x.pos * 100, 0) + " (faixa " + F.n(x.p25, x.dec) + " a " + F.n(x.p75, x.dec) + ", mediana " + F.n(x.p50, x.dec) + ")." : "");
+    return { fonte, conta, ler };
+  }
+
   window.MB_INFO = {
     // ------------------------------------------------------------ boi gordo e milho
+    "g-troca-diesel": (M) => trocaInfo(M, "diesel", "NYMEX, ULSD (diesel de baixo enxofre, porto de Nova York), primeira posição contínua, via Yahoo Finance, em US$/galão ÷ 3,785 = US$/litro. É o futuro de diesel com dados abertos; o gasóleo da ICE (Londres) tem volume parecido, mas sem fonte aberta, e os dois andam juntos.",
+      "Litros de diesel = preço do boi (US$/kg de carcaça) ÷ diesel (US$/litro).",
+      "É diesel de bolsa, sem frete, impostos e margem: o litro na bomba do Paraguai custa bem mais, então o número absoluto é maior que o da vida real. O que importa é a posição contra a própria história."),
+    "g-troca-milho": (M) => trocaInfo(M, "milho", "B3, milho (CCM), primeiro vencimento, em R$/saca de 60 kg ÷ PTAX de venda (no robô) ou ÷ dólar do momento (o ponto de hoje) = US$/t. Antes de dez/2026, o “CCM B3 spot” semanal que a StoneX usa no estudo do basis (nov/2019 a jan/2026). De fev a nov/2026 não há dado: o robô grava o CCM uma vez por dia daqui em diante.",
+      "kg de milho = 1.000 × boi (US$/kg de carcaça) ÷ milho (US$/t).",
+      "É o milho da bolsa brasileira; o milho posto no Paraguai sai pelo basis (ver o cartão do milho na tela do boi, que usa o milho interno e as nossas compras)."),
+    "g-troca-soja": (M) => trocaInfo(M, "soja", "CBOT (Chicago), soja em grão, primeira posição contínua, via Yahoo Finance, em centavos de dólar por bushel → US$/t (1 bushel = 27,216 kg).",
+      "kg de soja = 1.000 × boi (US$/kg de carcaça) ÷ soja (US$/t).",
+      "Mostra o boi contra a lavoura que disputa a terra com ele: com a relação alta, a pecuária ganha da soja no uso da área; baixa, a soja paga mais."),
+    "g-troca-ureia": (M) => trocaInfo(M, "ureia", "CME, ureia granular FOB Golfo dos EUA (UFV), primeira posição contínua, via Yahoo Finance, em US$ por tonelada curta → US$/t métrica. É o futuro de ureia com mais história; a CME também tem a ureia CFR Brasil (UFB), mais perto do Paraguai, só desde 2024.",
+      "kg de ureia = 1.000 × boi (US$/kg de carcaça) ÷ ureia (US$/t).",
+      "Ureia de bolsa (FOB Golfo), sem frete até o Paraguai: serve para dizer se adubar pasto está caro ou barato em boi, não para orçar a compra."),
     "g-limites": (M) => {
       const L = M.sen && M.sen.limites, h = L && L.hoje;
       return {
