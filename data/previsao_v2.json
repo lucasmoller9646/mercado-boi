@@ -26,7 +26,7 @@
    "prob_acerto": 0.62,
    "estado": "ligado",
    "selo": "fraca_comprovada",
-   "ridge_pct": 0.206,
+   "ridge_pct": 0.205,
    "rf_pct": 0.215,
    "media_pct": 0.21,
    "ganho_260": 0.041,
@@ -47,7 +47,7 @@
    "semanas": 4,
    "dias": 30,
    "alvo": "2027-01-12",
-   "var_pct": 0.888,
+   "var_pct": 0.887,
    "centro": 6375,
    "desvio_pct": 2.75,
    "desvio_normal_pct": 2.47,
@@ -65,9 +65,9 @@
    "prob_acerto": 0.74,
    "estado": "ligado",
    "selo": "moderada_comprovada",
-   "ridge_pct": 0.791,
+   "ridge_pct": 0.79,
    "rf_pct": 0.985,
-   "media_pct": 0.888,
+   "media_pct": 0.887,
    "ganho_260": 0.305,
    "chave_ligada_pct": 73.3,
    "parcelas_ridge": {
@@ -86,27 +86,27 @@
    "semanas": 9,
    "dias": 60,
    "alvo": "2027-02-16",
-   "var_pct": 1.93,
+   "var_pct": 1.935,
    "centro": 6442,
    "desvio_pct": 4.58,
    "desvio_normal_pct": 4.2,
    "faixa1": [
-    6153,
-    6744
+    6154,
+    6745
    ],
    "faixa2": [
     5878,
-    7060
+    7061
    ],
-   "z": 0.421,
+   "z": 0.422,
    "direcao": "alta",
    "nivel": "forte",
    "prob_acerto": 0.74,
    "estado": "ligado",
    "selo": "moderada_comprovada",
-   "ridge_pct": 1.377,
-   "rf_pct": 2.482,
-   "media_pct": 1.93,
+   "ridge_pct": 1.372,
+   "rf_pct": 2.497,
+   "media_pct": 1.935,
    "ganho_260": 0.113,
    "chave_ligada_pct": 79.2,
    "parcelas_ridge": {
@@ -143,9 +143,9 @@
    "prob_acerto": null,
    "estado": "apagado",
    "selo": "instavel",
-   "ridge_pct": 1.731,
-   "rf_pct": 2.746,
-   "media_pct": 2.239,
+   "ridge_pct": 1.72,
+   "rf_pct": 2.744,
+   "media_pct": 2.232,
    "ganho_260": -0.258,
    "chave_ligada_pct": 64.6,
    "parcelas_ridge": {
@@ -331,8 +331,8 @@
   "dem13": 5.082,
   "vix1": 15.146,
   "vixniv": 32.666,
-  "embl4": 20.044,
-  "embpy13": 43.085,
+  "embl4": 16.158,
+  "embpy13": 39.635,
   "sp4": -6.284,
   "ust13": -14.0,
   "infl1": 0.141,
@@ -346,7 +346,7 @@
   "saz_60d": -0.534,
   "saz_90d": -1.441
  },
- "gerado": "2026-12-16T08:15:20Z",
+ "gerado": "2026-12-16T10:27:43Z",
  "falhas": {},
  "ultimo_dado": {
   "brl": "2026-12-15",
@@ -354,13 +354,13 @@
   "ust10": "2026-12-14",
   "vix": "2026-12-15",
   "sp500": "2026-12-15",
-  "embl": "2026-12-14",
-  "embpy": "2026-12-14",
+  "embl": "2026-12-11",
+  "embpy": "2026-12-11",
   "cpi_py": "2026-09-30",
   "cpi_us": "2026-11-30",
   "fed": "2026-11-30",
   "tpm": "2026-11-30",
   "reservas": "2026-07-31"
  },
- "segundos": 517
+ "segundos": 548
 }
