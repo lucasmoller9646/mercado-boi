@@ -660,11 +660,34 @@
 
   // ---- travas de câmbio (NDF)
   const COR_NDF = "#5fd0e8";
+  /** Começo do período das travas: 60 dias antes do primeiro vencimento ou 30 antes da primeira contratação, o que vier antes. */
+  function inicioTravas(N) { const t = (d) => Date.parse(d + "T12:00Z"); return Math.min(t(N.ops[0].venc) - 60 * 864e5, N.origens.length ? t(N.origens[0].d) - 30 * 864e5 : Infinity); }
+  /** IFR 14 desde o começo das travas, com um losango no dia de cada contratação: acima de 70 o dólar tinha subido rápido (bom para vender a termo). */
+  function ifrTravas(N, hoje) {
+    const r = rem(), t = (d) => Date.parse(d + "T12:00Z"), g0 = (v) => F.n(v, 0), ini = inicioTravas(N), fim = t(hoje) + 6 * 864e5;
+    const pts = N.ifr.d.map((d, i) => (N.ifr.v[i] == null ? null : [t(d), +N.ifr.v[i].toFixed(1)])).filter((q) => q && q[0] >= ini), porT = new Map(pts.map((q) => [q[0], q[1]]));
+    const zona = (a, b, cor) => [{ yAxis: a, itemStyle: { color: cor } }, { yAxis: b }], og = N.origens.filter((o) => o.ifr != null);
+    return base({
+      grid: { left: r * 0.4, right: r * 2.2, top: r * 0.8, bottom: r * 0.3, containLabel: true }, legend: { show: false },
+      xAxis: eixoTempo({ min: ini, max: fim }),
+      yAxis: eixoY(g0, { scale: false, min: 0, max: 100, interval: 10, axisLabel: { color: COR.t3, fontSize: r * 0.76, formatter: (v) => (v === 30 || v === 50 || v === 70 || v === 0 || v === 100 ? v : "") }, splitLine: { show: false } }),
+      tooltip: Object.assign(base().tooltip, { formatter: (ps) => { const q = ps.find((x) => x.seriesName === "IFR 14"); if (!q) return ""; const o = og.find((x) => t(x.d) === q.value[0]), v = q.value[1];
+        return "<b>" + F.dia(new Date(q.value[0]).toISOString().slice(0, 10)) + "</b><br>IFR 14: " + g0(v) + (v >= 70 ? " · sobrecomprado" : v <= 30 ? " · sobrevendido" : " · zona neutra") +
+          (o ? "<br><b style='color:" + COR_NDF + "'>◆ " + o.ops.length + " trava" + (o.ops.length > 1 ? "s" : "") + "</b> · US$ " + F.n(o.vol / 1e6, 1) + " mi · dólar a " + g0(o.s0) : ""); } }),
+      series: [
+        linha("IFR 14", pts, COR.tinta, Object.assign({ lineStyle: { width: 2, color: COR.tinta },
+          markLine: { silent: true, symbol: "none", data: [{ yAxis: 70 }, { yAxis: 30 }], lineStyle: { color: COR.t3, type: "dashed", width: 1 }, label: { show: false } },
+          markArea: { silent: true, label: { show: false }, data: [zona(70, 100, "rgba(220,60,61,.22)"), zona(30, 70, "rgba(234,242,236,.05)"), zona(0, 30, "rgba(10,172,35,.2)")] } }, rotuloFim(g0, COR.tinta))),
+        { name: "Travas", type: "scatter", data: og.map((o) => Object.assign({ value: [t(o.d), +o.ifr.toFixed(1)], o }, o.ifr < 50 ? { label: { position: "bottom" } } : {})), symbol: "diamond", symbolSize: r * 1.2, z: 8, itemStyle: { color: "#06130C", borderColor: COR_NDF, borderWidth: 2.5 }, tooltip: { show: false },
+          label: { show: true, position: "top", distance: r * 0.4, formatter: (q) => q.data.o.ops.length + " trava" + (q.data.o.ops.length > 1 ? "s" : "") + " · " + F.dia(q.data.o.d).slice(0, 5) + "\nIFR " + F.n(q.value[1], 0), color: COR_NDF, fontSize: r * 0.72, fontWeight: 700, lineHeight: r * 0.92, align: "center",
+            backgroundColor: "rgba(6,19,12,.7)", padding: [2, 5], borderRadius: 4 }, labelLayout: { moveOverlap: "shiftY" } },
+      ],
+    });
+  }
   /** Mapa das travas no tempo: dólar do BCP, o ponto de origem (contratação, no spot do dia) ligado a cada taxa travada no vencimento. */
   function mapaTravas(N, P, V, X) {
     const r = rem(), t = (d) => Date.parse(d + "T12:00Z"), g0 = (v) => F.n(v, 0), bi = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + F.n(Math.abs(v) / 1e9, 2) + " bi", mi = (v) => F.n(v / 1e6, 1);
-    const pri = [N.ops[0].venc].concat(N.origens.length ? [N.origens[0].d] : []).sort()[0];
-    const ini = t(pri) - (N.origens.length && N.origens[0].d <= pri ? 30 : 60) * 864e5, fim = t(N.ops[N.ops.length - 1].venc) + 18 * 864e5, hoje = X.dias[X.dias.length - 1].d;
+    const ini = inicioTravas(N), fim = t(N.ops[N.ops.length - 1].venc) + 18 * 864e5, hoje = X.dias[X.dias.length - 1].d;
     const bcp = N.serie.d.map((d, i) => [t(d), +N.serie.v[i].toFixed(1)]).filter((q) => q[0] >= ini);
     const ligacoes = N.ops.filter((o) => o.dc && o.s0 != null).map((o) => ({ name: "_lig", type: "line", data: [[t(o.dc), o.s0], [t(o.venc), o.taxa]], symbol: "none", silent: true, tooltip: { show: false }, z: 3,
       lineStyle: { color: COR_NDF, width: 1, type: [3, 4], opacity: 0.75 } }));
@@ -695,7 +718,8 @@
         { name: "_l1", type: "line", data: pf.map((q) => [t(q.d), +(q.s1 - q.i1).toFixed(1)]), stack: "lq", symbol: "none", lineStyle: { opacity: 0 }, areaStyle: { color: "rgba(234,242,236,.12)" }, silent: true, tooltip: { show: false }, z: 1 },
         linha("Previsão v2 (centro)", [[t(hoje), +V.referencial.toFixed(1)]].concat(pf.map((q) => [t(q.d), +q.med.toFixed(1)])), COR.tinta, { lineStyle: { width: 1.6, color: COR.tinta, type: "dashed" }, silent: true, z: 2 }),
       ] : []).concat(ligacoes, barras, [
-        { name: "Contratação (spot do dia)", type: "scatter", data: N.origens.map((o) => ({ value: [t(o.d), +o.s0.toFixed(1)], o })), symbol: "diamond", symbolSize: r * 1.25, z: 8, itemStyle: { color: "#06130C", borderColor: COR_NDF, borderWidth: 2.5 },
+        { name: "Contratação (spot do dia)", type: "scatter", data: N.origens.map((o) => { const aperto = N.ops.some((x) => Math.abs(t(x.venc) - t(o.d)) <= 25 * 864e5 && x.taxa > o.s0);   // há uma taxa travada logo acima: o rótulo desce
+          return Object.assign({ value: [t(o.d), +o.s0.toFixed(1)], o }, aperto ? { label: { position: "left", offset: [r * 1.5, r * 2.3], align: "center" } } : {}); }), symbol: "diamond", symbolSize: r * 1.25, z: 8, itemStyle: { color: "#06130C", borderColor: COR_NDF, borderWidth: 2.5 },
           label: { show: true, position: "top", distance: r * 0.4, offset: [0, -r * 3.4], formatter: (q) => q.data.o.ops.length + " trava" + (q.data.o.ops.length > 1 ? "s" : "") + " · " + F.dia(q.data.o.d).slice(0, 5) + "\nspot " + F.n(q.value[1], 0), color: COR_NDF, fontSize: r * 0.74, fontWeight: 700, lineHeight: r * 0.95, align: "center", backgroundColor: "rgba(6,19,12,.7)", padding: [2, 5], borderRadius: 4 } },
         { name: "Taxa travada · vencida", type: "scatter", data: venc.map((o) => Object.assign(ponto(o), { itemStyle: { color: o.res >= 0 ? COR.bom : COR.ruim } })), z: 7, itemStyle: { color: COR.bom, borderColor: "#06130C", borderWidth: 1.5 },
           label: { show: true, position: "top", distance: r * 0.3, formatter: rot, color: COR.tinta, fontSize: r * 0.72, fontWeight: 600, lineHeight: r * 0.9, align: "center" }, labelLayout: { moveOverlap: "shiftY" } },
@@ -896,7 +920,10 @@
     const zona = (a, b, cor) => [{ yAxis: a, itemStyle: { color: cor } }, { yAxis: b }];
     const rotZona = { name: "_zonas", type: "scatter", symbolSize: 0, silent: true, tooltip: { show: false }, z: 1, data: [[0, 96, "Sobrecomprado · subiu rápido demais, costuma corrigir para baixo"], [0, 66, "Zona neutra · sem exagero"], [0, 26, "Sobrevendido · caiu rápido demais, costuma repicar para cima"]],
       label: { show: true, position: "right", distance: r * 0.3, formatter: (q) => q.value[2], color: COR.t2, fontSize: r * 0.72, verticalAlign: "top" } };
-    desenhar("g-cambio-ifr", base({
+    const subIfr = document.getElementById("sub-cambio-ifr");
+    if (subIfr) subIfr.textContent = N && modoHist === "ndf" ? "Losango = dia em que travamos; acima de 70 o dólar tinha subido rápido" : "Mede se o dólar subiu ou caiu rápido demais";
+    if (N && modoHist === "ndf") desenhar("g-cambio-ifr", ifrTravas(N, X.dias[n - 1].d));
+    else desenhar("g-cambio-ifr", base({
       grid: { left: r * 0.4, right: r * 3.2, top: r * 0.8, bottom: r * 0.3, containLabel: true }, legend: { show: false },
       xAxis: eixoX({ type: "category", data: datas, boundaryGap: false, axisLabel: { color: COR.t3, fontSize: r * 0.76, hideOverlap: true, interval: Math.max(0, Math.floor(n / 6) - 1) } }),
       yAxis: eixoY(g0, { scale: false, min: 0, max: 100, interval: 10, axisLabel: { color: COR.t3, fontSize: r * 0.76, formatter: (v) => (v === 30 || v === 50 || v === 70 || v === 0 || v === 100 ? v : "") }, splitLine: { show: false } }),

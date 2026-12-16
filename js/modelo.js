@@ -360,8 +360,12 @@
     const m = new Map(); if (X) X.dias.forEach((x) => m.set(x.d, x.ref || x.c));
     if (hist && hist.d) hist.d.forEach((d, i) => { if (hist.v[i] > 0) m.set(d, hist.v[i]); });
     const ds = [...m.keys()].sort(), vs = ds.map((d) => m.get(d)), em = ds.length ? C.ultimoAte(ds, vs) : () => null;
-    const ifrTela = new Map(); if (X) X.dias.forEach((x, i) => { if (X.ifr[i] != null) ifrTela.set(x.d, X.ifr[i]); });   // o mesmo IFR do gráfico, quando o dia está nas velas
-    const ifrS = C.ifr(vs, 14), iAte = (d) => { let lo = 0, hi = ds.length - 1, r = -1; while (lo <= hi) { const k = (lo + hi) >> 1; if (ds[k] <= d) { r = k; lo = k + 1; } else hi = k - 1; } return r; };
+    // IFR 14 numa série só: o BCP diário antes das velas e, daí em diante, o fechamento de cada vela (o mesmo número do gráfico de força relativa)
+    const fd = [], fv = [], x0 = X ? X.dias[0].d : "9999";
+    if (hist && hist.d) hist.d.forEach((d, i) => { if (d < x0 && hist.v[i] > 0) { fd.push(d); fv.push(hist.v[i]); } });
+    if (X) X.dias.forEach((x) => { fd.push(x.d); fv.push(x.c); });
+    const ifrL = C.ifr(fv, 14), ifrEm = (d) => { let lo = 0, hi = fd.length - 1, r = -1; while (lo <= hi) { const k = (lo + hi) >> 1; if (fd[k] <= d) { r = k; lo = k + 1; } else hi = k - 1; } return r >= 0 ? ifrL[r] : null; };
+    const iAte = (d) => { let lo = 0, hi = ds.length - 1, r = -1; while (lo <= hi) { const k = (lo + hi) >> 1; if (ds[k] <= d) { r = k; lo = k + 1; } else hi = k - 1; } return r; };
     const spot = X ? X.ult.medio : vs[vs.length - 1], dif = (a, b) => Math.round((Date.parse(b + "T12:00Z") - Date.parse(a + "T12:00Z")) / 864e5);
     const L = ops.slice().sort((a, b) => (a.venc < b.venc ? -1 : a.venc > b.venc ? 1 : (a.n || 0) - (b.n || 0))).map((o) => {
       const vencido = o.venc < hoje || (o.venc === hoje && /liquid/.test(o.sit)), liqEst = vencido && o.liq == null, liq = o.liq != null ? o.liq : vencido ? em(o.venc) : null;
@@ -369,14 +373,14 @@
       let pos = null;   // onde o dólar estava na faixa dos 250 pregões anteriores (0 = mínima, 1 = máxima)
       if (i0 >= 20 && s0 != null) { const j = vs.slice(Math.max(0, i0 - 250), i0 + 1), lo = Math.min(...j), hi = Math.max(...j); pos = hi > lo ? Math.min(1, Math.max(0, (s0 - lo) / (hi - lo))) : null; }
       return Object.assign({}, o, { vencido, liq, liqEst, s0, s0Est, res: liq != null ? (o.taxa - liq) * o.vol : null, mtm: !vencido && spot ? (o.taxa - spot) * o.vol : null,
-        premio: s0 ? o.taxa / s0 - 1 : null, prazo: o.dc ? dif(o.dc, o.venc) : null, faltam: !vencido ? dif(hoje, o.venc) : null, ifr0: o.dc && ifrTela.has(o.dc) ? ifrTela.get(o.dc) : i0 >= 0 ? ifrS[i0] : null, pos0: pos });
+        premio: s0 ? o.taxa / s0 - 1 : null, prazo: o.dc ? dif(o.dc, o.venc) : null, faltam: !vencido ? dif(hoje, o.venc) : null, ifr0: o.dc ? ifrEm(o.dc) : null, pos0: pos });
     });
     const soma = (a, f) => a.reduce((t, x) => t + (f(x) || 0), 0), media = (a) => (soma(a, (x) => x.vol) ? soma(a, (x) => x.taxa * x.vol) / soma(a, (x) => x.vol) : null);
     const venc = L.filter((x) => x.vencido), ab = L.filter((x) => !x.vencido), com0 = L.filter((x) => x.dc && x.s0 != null);
     // contratações agrupadas por dia (várias travas no mesmo dia viram um ponto de origem)
     const porDia = new Map(); com0.forEach((x) => { if (!porDia.has(x.dc)) porDia.set(x.dc, []); porDia.get(x.dc).push(x); });
     const origens = [...porDia.entries()].sort().map(([d, xs]) => ({ d, s0: xs[0].s0, est: xs[0].s0Est, ops: xs, vol: soma(xs, (x) => x.vol), ifr: xs[0].ifr0, pos: xs[0].pos0 }));
-    return { ops: L, origens, spot, serie: { d: ds, v: vs }, vol: soma(L, (x) => x.vol), taxa: media(L), abertos: { n: ab.length, vol: soma(ab, (x) => x.vol), taxa: media(ab), mtm: soma(ab, (x) => x.mtm) },
+    return { ops: L, origens, spot, serie: { d: ds, v: vs }, ifr: { d: fd, v: ifrL }, vol: soma(L, (x) => x.vol), taxa: media(L), abertos: { n: ab.length, vol: soma(ab, (x) => x.vol), taxa: media(ab), mtm: soma(ab, (x) => x.mtm) },
       vencidos: { n: venc.length, vol: soma(venc, (x) => x.vol), taxa: media(venc), res: soma(venc.filter((x) => !x.liqEst), (x) => x.res), resEst: soma(venc.filter((x) => x.liqEst), (x) => x.res),
         nEst: venc.filter((x) => x.liqEst).length, ganhos: venc.filter((x) => x.res > 0).length },
       semData: L.filter((x) => !x.dc).length };
