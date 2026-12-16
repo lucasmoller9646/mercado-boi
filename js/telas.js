@@ -133,7 +133,7 @@
     const q = document.getElementById("quadro-troca");
     if (q) {
       const linhas = ["diesel", "milhoPy", "milho", "farelo", "soja", "sojaPy", "ureia"].filter((k) => X[k]).map((k) => { const x = X[k];
-        return "<tr><th>" + x.nome + "<small>" + x.mercado + " · " + F.dia(x.dP) + "</small></th><td>" + F.n(x.pHoje, x.decP) + " <small>" + x.preco + "</small></td><td class=\"forte\">" + F.n(x.hoje, x.dec) + " <small>" + x.un + "</small></td><td>" +
+        return "<tr><th>" + x.nome + " <small>" + F.dia(x.dP).slice(0, 5) + "</small></th><td>" + F.n(x.pHoje, x.decP) + " <small>" + x.preco + "</small></td><td class=\"forte\">" + F.n(x.hoje, x.dec) + " <small>" + x.un + "</small></td><td>" +
           F.n(x.p25, x.dec) + "–" + F.n(x.p75, x.dec) + "</td><td>" + F.n(x.pos * 100, 0) + "</td><td>" + zTxt(x) + "</td><td>" + (x.umAno ? F.n(x.umAno, x.dec) : "–") + "</td><td>" + x.desde.slice(0, 4) + "</td></tr>"; });
       q.innerHTML = '<table class="conta exp troca"><thead><tr><th>boi ' + F.n(X.diesel ? X.diesel.boi : (X.milhoPy || {}).boi, 2) + ' US$/kg</th><th>preço</th><th>hoje</th><th>P25–P75</th><th>percentil</th><th>leitura</th><th>há 1 ano</th><th>desde</th></tr></thead><tbody>' + linhas.join("") + "</tbody></table>" +
         '<p class="nota-quadro">Faixa P25–P75: metade das semanas da história ficou aí. Acima dela (verde) o boi compra mais que em três de cada quatro semanas. PROGRAIN até ' + (X.prograinAte ? F.dia(X.prograinAte) : "–") + ".</p>";
