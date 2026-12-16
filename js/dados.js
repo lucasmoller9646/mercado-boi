@@ -28,13 +28,18 @@
 
   // ------------------------------------------------------------ séries embutidas (âncoras)
   async function ancoras() {
-    const [boi, milho, pyg, moedas, tf] = await Promise.all([pegar("data/boi_ancora.json", "json"), pegar("data/milho_ancora.json?t=" + Math.floor(Date.now() / 36e5), "json"),
+    const [boi, milho, pyg, moedas, tf, pg] = await Promise.all([pegar("data/boi_ancora.json", "json"), pegar("data/milho_ancora.json?t=" + Math.floor(Date.now() / 36e5), "json"),
       // dólar do BCP dia a dia desde 2010 (cotização referencial, gravada pelo robô): histórico do termômetro técnico
       pegar("data/pyg_historico.json?t=" + Math.floor(Date.now() / 36e5), "json", 20000).then((j) => (j && j.d && j.d.length > 300 ? j : null)).catch(() => null),
       // real (PTAX) e DXY dia a dia desde 2010, para o gráfico de índice 100
       pegar("data/moedas_historico.json?t=" + Math.floor(Date.now() / 36e5), "json", 20000).catch(() => null),
-      trocaFuturos()]);
-    return { boi, milho, pyg, moedas, tf };
+      trocaFuturos(), prograin()]);
+    return { boi, milho, pyg, moedas, tf, pg };
+  }
+
+  /** Preços físicos do PROGRAIN (milho de Canindeyú, B3, soja de Asunción), convertidos de PROGRAIN.xlsx por tools/prograin.py. */
+  function prograin() {
+    return pegar("data/prograin.json?t=" + Math.floor(Date.now() / 36e5), "json", 20000).then((j) => (j && j.milho_py ? j : null)).catch(() => null);
   }
 
   /** Futuros da relação de troca (diesel NYMEX, soja CBOT, milho B3, ureia CME), gravados pelo robô de 3 em 3 horas. */
@@ -340,5 +345,5 @@
     } catch (e) { const msg = String(e.message || e); marca("ypoti", "erro", msg); marca("bcp", "erro", /chave/.test(msg) ? msg : "ponte fora do ar"); return vazio; }
   }
 
-  window.Dados = { trocaFuturos, estado, ancoras, gordo, indicador, lotes, b3, cambio, ypoti, cambioBcp, cme, boiBr, noticias, previsaoV2, intradia, senacsa };
+  window.Dados = { trocaFuturos, prograin, estado, ancoras, gordo, indicador, lotes, b3, cambio, ypoti, cambioBcp, cme, boiBr, noticias, previsaoV2, intradia, senacsa };
 })();

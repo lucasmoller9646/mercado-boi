@@ -119,39 +119,53 @@
 
   // ================================================================== TELA — relação de troca com os futuros
   const ZONA = { bom: { txt: "bom", cor: "#0aac23", fundo: "rgba(10,172,35,.13)" }, ruim: { txt: "ruim", cor: "#dc3c3d", fundo: "rgba(220,60,61,.13)" }, normal: { txt: "na média", cor: "rgba(234,242,236,.74)" } };
-  const ORD_TROCA = ["diesel", "milho", "soja", "ureia"];
+  const ORD_TROCA = ["diesel", "milhoPy", "farelo", "soja", "ureia"];
   function telaTroca(M) {
     const X = M.trocaF;
-    if (!X) { kpis("kpis-troca", [{ rotulo: "Relação de troca", valor: null, nota: "aguardando os futuros do robô" }]); ORD_TROCA.forEach((k) => desenhar("g-troca-" + k, null, "Sem os futuros agora.")); return; }
-    kpis("kpis-troca", ORD_TROCA.filter((k) => X[k]).map((k) => { const x = X[k], z = ZONA[x.zona] || ZONA.normal;
+    if (!X) { kpis("kpis-troca", [{ rotulo: "Relação de troca", valor: null, nota: "aguardando os dados" }]); ORD_TROCA.forEach((k) => desenhar("g-troca-" + k, null, "Sem dados agora.")); return; }
+    const zTxt = (x) => { const z = ZONA[x.zona] || ZONA.normal; return '<b style="color:' + z.cor + '">' + (x.zona === "bom" ? "● bom" : x.zona === "ruim" ? "● ruim" : "● na média") + "</b>"; };
+    kpis("kpis-troca", ORD_TROCA.filter((k) => X[k]).map((k) => { const x = X[k];
       return { rotulo: "Boi × " + x.nome.toLowerCase() + " · " + x.un, valor: x.hoje, dec: x.dec, destaque: x.zona === "bom",
-        nota: '<b style="color:' + z.cor + '">' + (x.zona === "bom" ? "● bom" : x.zona === "ruim" ? "● ruim" : "● na média") + "</b> · percentil " + F.n(x.pos * 100, 0) + " desde " + x.desde.slice(0, 4) +
-          (x.umAno ? " · há 1 ano " + F.n(x.umAno, x.dec) : "") };
+        nota: zTxt(x) + " · percentil " + F.n(x.pos * 100, 0) + " desde " + x.desde.slice(0, 4) + (x.umAno ? " · há 1 ano " + F.n(x.umAno, x.dec) : "") };
     }));
     ORD_TROCA.forEach((k) => desenharTrocaF(k, X[k]));
+    // quadro: todas as relações lado a lado
+    const q = document.getElementById("quadro-troca");
+    if (q) {
+      const linhas = ["diesel", "milhoPy", "milho", "farelo", "soja", "sojaPy", "ureia"].filter((k) => X[k]).map((k) => { const x = X[k];
+        return "<tr><th>" + x.nome + "<small>" + x.mercado + " · " + F.dia(x.dP) + "</small></th><td>" + F.n(x.pHoje, x.decP) + " <small>" + x.preco + "</small></td><td class=\"forte\">" + F.n(x.hoje, x.dec) + " <small>" + x.un + "</small></td><td>" +
+          F.n(x.p25, x.dec) + "–" + F.n(x.p75, x.dec) + "</td><td>" + F.n(x.pos * 100, 0) + "</td><td>" + zTxt(x) + "</td><td>" + (x.umAno ? F.n(x.umAno, x.dec) : "–") + "</td><td>" + x.desde.slice(0, 4) + "</td></tr>"; });
+      q.innerHTML = '<table class="conta exp troca"><thead><tr><th>boi ' + F.n(X.diesel ? X.diesel.boi : (X.milhoPy || {}).boi, 2) + ' US$/kg</th><th>preço</th><th>hoje</th><th>P25–P75</th><th>percentil</th><th>leitura</th><th>há 1 ano</th><th>desde</th></tr></thead><tbody>' + linhas.join("") + "</tbody></table>" +
+        '<p class="nota-quadro">Faixa P25–P75: metade das semanas da história ficou aí. Acima dela (verde) o boi compra mais que em três de cada quatro semanas. PROGRAIN até ' + (X.prograinAte ? F.dia(X.prograinAte) : "–") + ".</p>";
+    }
   }
   function desenharTrocaF(k, x) {
     const id = "g-troca-" + k, sub = document.getElementById("sub-troca-" + k);
     if (!x) { desenhar(id, null, "Sem a série deste futuro."); return; }
     const r = rem(), t = (d) => Date.parse(d + "T12:00Z"), fmt = (v) => F.n(v, x.dec);
-    if (sub) sub.innerHTML = x.unLonga + " · " + x.mercado + (x.cod ? " " + String(x.cod).replace(/\.(CBT|NYM|CME)$/, "") : "") + ", 1ª posição: <b>" + F.n(x.pHoje, x.decP) + " " + x.preco + "</b> · boi " + F.n(x.boi, 2) + " US$/kg";
+    if (sub) sub.innerHTML = x.unLonga + " · " + x.mercado + (x.cod ? " (" + String(x.cod).replace(/\.(CBT|NYM|CME)$/, "") + ")" : "") + ": <b>" + F.n(x.pHoje, x.decP) + " " + x.preco + "</b> · boi " + F.n(x.boi, 2) + " US$/kg";
     // série semanal; no milho, um buraco onde não há dado da B3 (a StoneX termina em jan/2026)
     const dados = []; x.pts.forEach((p, i) => { if (i && C2.dif(x.pts[i - 1].d, p.d) > 60) dados.push([t(x.pts[i - 1].d) + 864e5 * 7, null]); dados.push([t(p.d), +p.r.toFixed(4)]); });
-    const vals = x.pts.map((p) => p.r).concat(x.hoje != null ? [x.hoje] : []), lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * 0.06;
+    const vals = x.pts.map((p) => p.r).concat(x.hoje != null ? [x.hoje] : []).concat(x.comp ? x.comp.pts.filter((p) => p.d >= x.pts[0].d).map((p) => p.r).concat(x.comp.hoje != null ? [x.comp.hoje] : []) : []), lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * 0.06;
     const yMin = Math.max(0, lo - pad), yMax = hi + pad, ini = t(x.pts[0].d), fim = Math.max(t(x.pts[x.pts.length - 1].d), t(x.dP || x.pts[x.pts.length - 1].d)) + 864e5 * 10;
-    const porT = new Map(x.pts.map((p) => [t(p.d), p]));
+    const porT = new Map(x.pts.map((p) => [t(p.d), p])), cp = x.comp && x.comp.pts && x.comp.pts.length ? x.comp : null;
+    const cpEm = cp ? (() => { const ds = cp.pts.map((p) => t(p.d)); return (tt) => { let i = ds.length - 1; while (i >= 0 && ds[i] > tt + 3 * 864e5) i--; return i >= 0 && tt - ds[i] < 10 * 864e5 ? cp.pts[i] : null; }; })() : null;
     const lacunas = []; x.pts.forEach((p, i) => { if (i && C2.dif(x.pts[i - 1].d, p.d) > 60) lacunas.push([x.pts[i - 1].d, p.d]); });
     if (x.hoje != null && x.dP && C2.dif(x.pts[x.pts.length - 1].d, x.dP) > 60) lacunas.push([x.pts[x.pts.length - 1].d, x.dP]);
     const faixa = (de, ate, cor, txt, pos) => [{ yAxis: de, itemStyle: { color: cor }, label: { show: true, position: pos, formatter: txt, color: COR.t2, fontSize: r * 0.72, fontWeight: 600 } }, { yAxis: ate }];
     const z = ZONA[x.zona] || ZONA.normal;
     desenhar(id, base({
-      grid: Object.assign(base().grid, { right: r * 3.6 }), legend: { show: false },
+      grid: Object.assign(base().grid, { right: r * 3.6 }), legend: cp ? Object.assign(base().legend, { data: [x.nome, cp.nome] }) : { show: false },
       xAxis: eixoTempo({ min: ini, max: fim }), yAxis: (() => { const y = eixoY((v) => F.n(v, x.dec >= 2 ? 1 : 0)); y.axisLabel = Object.assign({}, y.axisLabel, { showMinLabel: false, showMaxLabel: false }); return Object.assign(y, { min: +yMin.toFixed(3), max: +yMax.toFixed(3), scale: true }); })(),
       tooltip: Object.assign(base().tooltip, { formatter: (ps) => { const q = porT.get(ps[0].value[0]);
         if (!q) { const hp = ps.find((p) => p.seriesName === "Hoje"); return hp ? "<b>Hoje</b><br>" + fmt(x.hoje) + " " + x.un + "<br>" + x.nome + " " + F.n(x.pHoje, x.decP) + " " + x.preco + " · boi " + F.n(x.boi, 2) + " US$/kg" : ""; }
-        return "<b>Semana de " + F.dia(q.d) + "</b><br>" + fmt(q.r) + " " + x.un + "<br>" + x.nome + " " + F.n(q.p, x.decP) + " " + x.preco + (q.o === "stonex" ? " (CCM spot, StoneX)" : "") + "<br>boi " + F.n(q.boi, 2) + " US$/kg de carcaça"; } }),
+        const orig = (o) => !o ? "" : o === "stonex" ? (x.nome === "Milho PY" ? " (StoneX produtor + disponível)" : " (CCM spot, StoneX)") : o.indexOf("prograin:") === 0 ? " (PROGRAIN" + (o.indexOf("termo") > 0 ? ", " + o.split(" ").slice(-2).join(" ") + " meses" : "") + ")" : " (" + o + ")";
+        const c = cpEm ? cpEm(q.d ? t(q.d) : ps[0].value[0]) : null;
+        return "<b>Semana de " + F.dia(q.d) + "</b><br>" + fmt(q.r) + " " + x.un + "<br>" + x.nome + " " + F.n(q.p, x.decP) + " " + x.preco + orig(q.o) + (c ? "<br>" + cp.nome + ": " + F.n(c.r, x.dec) + " " + x.un + " (" + F.n(c.p, cp.decP) + " " + cp.preco + ")" : "") + "<br>boi " + F.n(q.boi, 2) + " US$/kg de carcaça"; } }),
       series: [
-        linha("Relação de troca", dados, COR.tinta, Object.assign({ connectNulls: false, lineStyle: { width: 2, color: COR.tinta }, z: 4,
+        cp ? linha(cp.nome, cp.pts.filter((p) => p.d >= x.pts[0].d).map((p) => [t(p.d), +p.r.toFixed(4)]), COR.amarelo, Object.assign({ lineStyle: { width: 1.4, color: COR.amarelo, type: [5, 4] }, z: 3 }, cp.hoje != null ? {} : rotuloFim(fmt, COR.amarelo))) : null,
+        cp && cp.hoje != null ? { name: cp.nome, type: "scatter", data: [[t(cp.dP), +cp.hoje.toFixed(4)]], symbolSize: r * 0.6, z: 5, itemStyle: { color: COR.amarelo }, label: { show: true, position: "left", formatter: () => fmt(cp.hoje), color: COR.amarelo, fontSize: r * 0.72, fontWeight: 600 }, tooltip: { show: false } } : null,
+        linha(x.nome, dados, COR.tinta, Object.assign({ connectNulls: false, lineStyle: { width: 2, color: COR.tinta }, z: 4,
           markArea: { silent: true, data: [faixa(x.p75, +yMax.toFixed(3), ZONA.bom.fundo, "bom · o boi compra mais que em 3/4 das semanas", "insideTop"), faixa(+yMin.toFixed(3), x.p25, ZONA.ruim.fundo, "ruim · compra menos que em 3/4 das semanas", "insideBottom")]
             .concat(lacunas.map((g) => [{ xAxis: t(g[0]) + 864e5 * 3, itemStyle: { color: "rgba(6,19,12,.45)" }, label: { show: true, position: "inside", formatter: "sem dado\nda B3", color: COR.t3, fontSize: r * 0.68 } }, { xAxis: t(g[1]) - 864e5 * 3 }])) },
           markLine: { silent: true, symbol: "none", data: [{ yAxis: +x.p50.toFixed(4) }], lineStyle: { color: COR.t3, type: "dashed", width: 1 }, label: { formatter: "mediana " + fmt(x.p50), color: COR.t3, fontSize: r * 0.68, position: "insideStartTop" } } })),

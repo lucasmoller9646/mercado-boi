@@ -135,7 +135,11 @@ body:not(.parado) .discreto, .discreto:focus-visible { opacity: .85; }
 .tela.ativa .bordo .bd { animation: sobe .7s cubic-bezier(.2,.7,.2,1) both; animation-delay: .1s; }
 .grade-repo { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: "pesos pesos pesos pesos agio agio agio agio alfa alfa alfa alfa" "nuvem nuvem nuvem nuvem nuvem nuvem razao razao razao beta beta beta"; }
 .grade-cambio { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: "hist hist hist hist hist hist hist hist termo termo termo termo" "dia dia dia moedas moedas moedas ifr ifr ifr tec tec tec"; grid-template-rows: minmax(0, 1.3fr) minmax(0, 1fr); }
-.grade-troca { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); grid-template-areas: "diesel milho" "soja ureia"; }
+.grade-troca { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); grid-template-areas: "diesel milho farelo" "soja ureia quadro"; }
+.conta.troca th small, .conta.troca td small { display: inline; font-size: .62rem; color: var(--tinta-3); font-weight: 400; }
+.conta.troca th:first-child small { display: block; }
+.conta.troca td, .conta.troca th { padding-top: .28rem; padding-bottom: .28rem; }
+.nota-quadro { margin: .5rem 0 0; font-size: .66rem; color: var(--tinta-3); line-height: 1.35; }
 .grade-gordo { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-areas: "lim lim lim lim lim lim serie serie serie bbasis bbasis bbasis" "bcurva bcurva bcurva mserie mserie mserie mbasis mbasis mbasis mcurva mcurva mcurva"; }
 .destaque-lim { border-color: rgba(234,242,236,.26); }
 #sub-limites b, [id^="sub-troca-"] b { color: var(--tinta); font-weight: 700; }

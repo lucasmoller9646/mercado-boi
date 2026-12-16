@@ -3,6 +3,7 @@
 
 - Diesel: ULSD (NY Harbor) da NYMEX, primeira posição contínua (Yahoo HO=F), US$/galão -> US$/litro.
 - Soja: CBOT, primeira posição contínua (Yahoo ZS=F), centavos/bushel -> US$/t.
+- Farelo de soja: CBOT, primeira posição contínua (Yahoo ZM=F), US$/t curta -> US$/t.
 - Milho: CCM da B3, primeiro vencimento (cotação pública da B3, uma leitura por dia), R$/saca de 60 kg -> US$/t pela PTAX
   do dia; antes do primeiro dia gravado, o "CCM B3 spot" semanal da StoneX (data/milho_ancora.json, até jan/2026).
 - Ureia: futuro de ureia da CME/CBOT, se o Yahoo tiver algum (testa os códigos e registra no log).
@@ -127,6 +128,8 @@ def main():
                                    "NYMEX ULSD (NY Harbor), primeira posição contínua, via Yahoo Finance; US$/galão ÷ 3,785")
     series["soja"] = serie_yahoo(series, "soja", "ZS=F", lambda v: v / 100 / BUSHEL_SOJA * 1000, 2, "US$/t",
                                  "CBOT soja, primeira posição contínua, via Yahoo Finance; ¢/bushel → US$/t (1 bu = 27,216 kg)")
+    series["farelo"] = serie_yahoo(series, "farelo", "ZM=F", lambda v: v / TON_CURTA * 1000, 1, "US$/t",
+                                   "CBOT farelo de soja, primeira posição contínua, via Yahoo Finance; US$/t curta → US$/t")
     # milho da B3: a série da StoneX até jan/2026 e uma leitura por dia a partir daqui
     mi = dict(series.get("milho") or {})
     if not mi.get("d"):

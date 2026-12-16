@@ -224,7 +224,7 @@
       ypoti: M.boi.vendaHoje != null && milhoHoje != null ? { boi: M.boi.vendaHoje, milho: milhoHoje, r: troca(M.boi.vendaHoje, milhoHoje) } : null };
 
     // ================================================================ relação de troca com os futuros (diesel, milho B3, soja, ureia)
-    try { M.trocaF = trocaFuturos(D.anc && D.anc.tf, pyD, pyV, M.boi.pyHoje, M.boi.dataVA, D.b3 && D.b3.ccm, brlHoje, M.hoje); } catch (e) { console.error("[MercadoBoi] troca com futuros:", e); M.trocaF = null; }
+    try { M.trocaF = trocaFuturos(D.anc && D.anc.tf, pyD, pyV, M.boi.pyHoje, M.boi.dataVA, D.b3 && D.b3.ccm, brlHoje, M.hoje, D.anc && D.anc.pg, D.anc && D.anc.milho, DISP); } catch (e) { console.error("[MercadoBoi] troca com futuros:", e); M.trocaF = null; }
 
     // ================================================================ reposição
     const ind = D.ind, u = ind.length ? ind[ind.length - 1] : null;
@@ -378,41 +378,69 @@
   /** Relação de troca do boi do Paraguai (US$/kg de carcaça) com a primeira posição dos futuros.
    *  Diesel em litros por kg de carcaça; milho, soja e ureia em kg por kg de carcaça. Semanal (último dado de cada semana)
    *  desde 2015, e a faixa histórica (P25–P75) marca o que é bom (o boi compra mais) e o que é ruim. */
-  function trocaFuturos(tf, pyD, pyV, pyHoje, dataVA, ccm, brlHoje, hoje) {
-    if (!tf || !tf.series || !pyD.length) return null;
+  /** Relação de troca do boi do Paraguai (US$/kg de carcaça) com insumos e grãos.
+   *  Diesel em litros por kg de carcaça; os demais em kg por kg de carcaça. Semanal (último dado de cada semana) desde 2015
+   *  (ou desde o começo da série), e a faixa histórica (P25–P75) marca o que é bom (o boi compra mais) e o que é ruim.
+   *  Milho Paraguai = preço ao produtor da StoneX + disponível até jan/2026, depois o milho de Canindeyú do PROGRAIN.
+   *  Milho B3 = CCM spot da StoneX até jan/2026, depois a B3 do PROGRAIN e a leitura diária do robô.
+   *  Soja Paraguai = CBOT do contrato de referência + prêmio de Asunción (PROGRAIN). */
+  function trocaFuturos(tf, pyD, pyV, pyHoje, dataVA, ccm, brlHoje, hoje, pg, ancM, DISP) {
+    const ser = Object.assign({}, (tf && tf.series) || {});
+    if (!pyD.length) return null;
     const vaEm = C.ultimoAte(pyD, pyV), ini = pyD[0];
+    // ---- milho do Paraguai, disponível
+    if (ancM && ancM.d && ancM.py) {
+      const d = [], v = [], o = [], fimSx = ancM.d[ancM.d.length - 1];
+      ancM.d.forEach((x, i) => { if (ancM.py[i] > 0) { d.push(x); v.push(ancM.py[i] + DISP); o.push("stonex"); } });
+      if (pg && pg.milho_py) pg.milho_py.d.forEach((x, i) => { if (x > fimSx) { d.push(x); v.push(pg.milho_py.v[i]); o.push("prograin:" + (pg.milho_py.como[i] || "")); } });
+      ser.milhoPy = { d, v, origem: o, fonte: "StoneX (preço ao produtor + " + DISP + " US$/t) até " + fimSx + "; depois PROGRAIN, Canindeyú" };
+    }
+    // ---- milho da B3: preenche com o PROGRAIN o que a StoneX e o robô não cobrem
+    if (ser.milho && pg && pg.b3) {
+      const m = new Map(ser.milho.d.map((x, i) => [x, [ser.milho.v[i], (ser.milho.origem || [])[i] || "stonex"]])), fimSx = ancM && ancM.d ? ancM.d[ancM.d.length - 1] : "";
+      pg.b3.d.forEach((x, i) => { if (x > fimSx && !m.has(x)) m.set(x, [pg.b3.v[i], "prograin:" + pg.b3.contrato[i]]); });
+      const ds = [...m.keys()].sort();
+      ser.milho = Object.assign({}, ser.milho, { d: ds, v: ds.map((x) => m.get(x)[0]), origem: ds.map((x) => m.get(x)[1]) });
+    }
+    if (pg && pg.soja_py) ser.sojaPy = { d: pg.soja_py.d, v: pg.soja_py.v, origem: pg.soja_py.contrato.map((c, i) => "prêmio " + pg.soja_py.premio[i] + " sobre " + c) };
     const DEF = {
-      diesel: { nome: "Diesel", k: 1, un: "L/kg", unLonga: "litros de diesel por kg de carcaça", dec: 2, mercado: "NYMEX ULSD", preco: "US$/L", decP: 3 },
-      milho: { nome: "Milho", k: 1000, un: "kg/kg", unLonga: "kg de milho por kg de carcaça", dec: 1, mercado: "B3 CCM", preco: "US$/t", decP: 0 },
-      soja: { nome: "Soja", k: 1000, un: "kg/kg", unLonga: "kg de soja por kg de carcaça", dec: 1, mercado: "CBOT", preco: "US$/t", decP: 0 },
-      ureia: { nome: "Ureia", k: 1000, un: "kg/kg", unLonga: "kg de ureia por kg de carcaça", dec: 1, mercado: "CME ureia", preco: "US$/t", decP: 0 },
+      diesel: { nome: "Diesel", k: 1, un: "L/kg", unLonga: "litros de diesel por kg de carcaça", dec: 2, mercado: "NYMEX ULSD, 1ª posição", preco: "US$/L", decP: 3 },
+      milhoPy: { nome: "Milho PY", k: 1000, un: "kg/kg", unLonga: "kg de milho disponível no Paraguai por kg de carcaça", dec: 1, mercado: "Canindeyú (PROGRAIN)", preco: "US$/t", decP: 0 },
+      milho: { nome: "Milho B3", k: 1000, un: "kg/kg", unLonga: "kg de milho por kg de carcaça", dec: 1, mercado: "B3 CCM, 1ª posição", preco: "US$/t", decP: 0 },
+      farelo: { nome: "Farelo de soja", k: 1000, un: "kg/kg", unLonga: "kg de farelo de soja por kg de carcaça", dec: 2, mercado: "CBOT, 1ª posição", preco: "US$/t", decP: 0 },
+      soja: { nome: "Soja", k: 1000, un: "kg/kg", unLonga: "kg de soja por kg de carcaça", dec: 1, mercado: "CBOT, 1ª posição", preco: "US$/t", decP: 0 },
+      sojaPy: { nome: "Soja PY", k: 1000, un: "kg/kg", unLonga: "kg de soja em Asunción por kg de carcaça", dec: 1, mercado: "Asunción (PROGRAIN)", preco: "US$/t", decP: 0 },
+      ureia: { nome: "Ureia", k: 1000, un: "kg/kg", unLonga: "kg de ureia por kg de carcaça", dec: 1, mercado: "CME ureia FOB Golfo, 1ª posição", preco: "US$/t", decP: 0 },
     };
     const semana = (d) => { const t = Date.parse(d + "T12:00Z"), w = new Date(t - ((new Date(t).getUTCDay() + 6) % 7) * 864e5); return w.toISOString().slice(0, 10); };
     const out = {};
     Object.keys(DEF).forEach((k) => {
-      const s = tf.series[k]; if (!s || !s.d || !s.d.length) return;
+      const s = ser[k]; if (!s || !s.d || !s.d.length) return;
       const def = DEF[k], porSem = new Map();
       s.d.forEach((d, i) => { if (d >= ini && s.v[i] > 0) porSem.set(semana(d), { d, p: s.v[i], o: s.origem ? s.origem[i] : null }); });   // fica o último dia de cada semana
       const pts = [...porSem.values()].map((x) => { const b = vaEm(x.d); return b > 0 ? { d: x.d, boi: b, p: x.p, r: def.k * b / x.p, o: x.o } : null; }).filter(Boolean);
       if (pts.length < 20) return;
       const ord = pts.map((x) => x.r).sort((a, b) => a - b), q = (f) => C.quantil(ord, f);
-      // hoje: o último preço do futuro (para o milho, o primeiro vencimento da B3 agora, pelo dólar do momento) contra o último boi
+      // hoje: o último preço (para o milho da B3, o primeiro vencimento agora, pelo dólar do momento) contra o último boi
       let pHoje = s.v[s.v.length - 1], dP = s.d[s.d.length - 1], cod = s.contrato || s.cod || null;
       if (k === "milho") {
         const f = (ccm || []).filter((c) => c.venc >= hoje && c.preco > 0).sort((a, b) => (a.venc < b.venc ? -1 : 1))[0];
         if (f && brlHoje > 0) { pHoje = f.preco / 60 * 1000 / brlHoje; dP = hoje; cod = f.cod; }
         else if (s.ultimo) cod = s.ultimo.cod;
       }
+      if (k === "milhoPy" || k === "sojaPy") cod = null;
       const rH = pyHoje > 0 && pHoje > 0 ? def.k * pyHoje / pHoje : null;
       const pos = rH == null ? null : ord.filter((v) => v <= rH).length / ord.length;
       const umAno = pts.filter((x) => x.d <= C.somaDias(dP, -365)).pop();
       const z = rH == null ? null : rH >= q(0.75) ? "bom" : rH <= q(0.25) ? "ruim" : "normal";
       out[k] = Object.assign({}, def, { pts, p10: q(0.1), p25: q(0.25), p50: q(0.5), p75: q(0.75), p90: q(0.9), min: ord[0], max: ord[ord.length - 1],
-        hoje: rH, pos, zona: z, pHoje, dP, cod, boi: pyHoje, dBoi: dataVA, umAno: umAno ? umAno.r : null, desde: pts[0].d,
-        fonte: s.fonte, lacuna: k === "milho" ? pts.filter((x, i) => i && C.difDias(pts[i - 1].d, x.d) > 60).map((x, i) => x.d) : [] });
+        hoje: rH, pos, zona: z, pHoje, dP, cod, boi: pyHoje, dBoi: dataVA, umAno: umAno ? umAno.r : null, desde: pts[0].d, fonte: s.fonte });
     });
-    out.atualizado = tf.atualizado;
-    return Object.keys(out).length > 1 ? out : null;
+    // comparações desenhadas no mesmo cartão: a B3 no cartão do milho do Paraguai, Asunción no cartão da soja
+    if (out.milhoPy && out.milho) out.milhoPy.comp = out.milho;
+    if (out.soja && out.sojaPy) out.soja.comp = out.sojaPy;
+    out.atualizado = tf && tf.atualizado; out.prograinAte = pg && pg.ate;
+    return Object.keys(out).length > 2 ? out : null;
   }
 
   function senacsa(S0) {
