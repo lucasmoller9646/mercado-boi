@@ -220,6 +220,11 @@ body:not(.parado) .discreto, .discreto:focus-visible { opacity: .85; }
 .conta.premissas { margin-top: .4rem; }
 .apagado { color: var(--tinta-3) !important; font-weight: 400 !important; }
 .conta.premissas tr.total td:last-child { color: var(--tinta) !important; }
+.conta.ndf { margin-top: .5rem; }
+#tecnica-cambio .conta.premissas td { white-space: normal; line-height: 1.3; }
+.conta.ndf .sobe { color: var(--bom); } .conta.ndf .desce { color: var(--ruim); } #tecnica-cambio .sobe { color: var(--bom); } #tecnica-cambio .desce { color: var(--ruim); }
+.conta.ndf th:first-child { width: 1.6rem; }
+#sub-cambio-hist b { color: var(--tinta); }
 .nota-conta { margin: .45rem 0 0; font-size: .68rem; color: var(--tinta-3); line-height: 1.4; }
 
 /* ---------- rodapé: fontes de dados */

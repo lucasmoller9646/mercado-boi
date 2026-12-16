@@ -207,6 +207,8 @@
   }
 
   /** Limites teóricos do preço ao produtor (o gráfico da DATAGRO): piso e teto = fração do preço exportado do mês. */
+  // cores das duas metodologias: SENACSA (preço exportado) em linha cheia, Novillo Tipo (APPEC) em pontilhado mais claro
+  const COR_NT = { teto: "#f39a8e", piso: "#86dc96" };
   function desenharLimites(M) {
     const L = M.sen && M.sen.limites, sub = document.getElementById("sub-limites");
     const S = L ? L.semanas.filter((q) => q.inf != null && q.d >= "2024-01-01") : [];
@@ -214,32 +216,39 @@
     const r = rem(), t = (d) => Date.parse(d + "T12:00Z"), d2 = (v) => F.n(v, 2), porT = new Map(S.map((q) => [t(q.d), q]));
     const pub = S.filter((q) => !q.est), est = S.filter((q) => q.est);
     if (pub.length && est.length) est.unshift(pub[pub.length - 1]);   // emenda o trecho estimado no último mês publicado
-    const h = L.hoje;
-    if (sub && h) sub.innerHTML = "US$/kg de carcaça · " + (h.va ? "Valor Agro " : "") + F.dia(h.d) + ": <b>" + d2(h.prod) + "</b>, " + F.pct(h.pos, 0) + " da faixa (" + d2(h.inf) + " a " + d2(h.sup) + ")";
-    const ponto = (q, k) => [t(q.d), +q[k].toFixed(3)];
+    const h = L.hoje, temNT = S.some((q) => q.ntInf != null);
+    if (sub && h) sub.innerHTML = "US$/kg de carcaça · " + (h.va ? "Valor Agro " : "") + F.dia(h.d) + ": <b>" + d2(h.prod) + "</b> · " + F.pct(h.pos, 0) + " da faixa SENACSA (" + d2(h.inf) + "–" + d2(h.sup) + ")" +
+      (h.posNT != null ? " · " + F.pct(h.posNT, 0) + " da faixa Novillo Tipo (" + d2(h.ntInf) + "–" + d2(h.ntSup) + ")" : "");
+    const ponto = (q, k) => [t(q.d), q[k] == null ? null : +q[k].toFixed(3)];
+    const fim = { labelLayout: { moveOverlap: "shiftY" } };
     const lim = (nome, k, cor) => {
-      const s = [linha(nome, pub.map((q) => ponto(q, k)), cor, Object.assign({ step: "end", lineStyle: { width: 2.4, color: cor } }, est.length ? {} : rotuloFim(d2, cor)))];
-      if (est.length) s.push(linha(nome, est.map((q) => ponto(q, k)), cor, Object.assign({ step: "end", lineStyle: { width: 2.4, color: cor, type: [6, 4] } }, rotuloFim(d2, cor))));
+      const s = [linha(nome, pub.map((q) => ponto(q, k)), cor, Object.assign({ step: "end", lineStyle: { width: 2.4, color: cor } }, est.length ? {} : Object.assign(rotuloFim(d2, cor), fim)))];
+      if (est.length) s.push(linha(nome, est.map((q) => ponto(q, k)), cor, Object.assign({ step: "end", lineStyle: { width: 2.4, color: cor, type: [6, 4] } }, rotuloFim(d2, cor), fim)));
       return s;
     };
+    const limNT = (nome, k, cor) => linha(nome, S.filter((q) => q[k] != null).map((q) => ponto(q, k)), cor,
+      Object.assign({ step: "end", connectNulls: false, lineStyle: { width: 2.2, color: cor, type: [2, 4], cap: "round" }, z: 4 }, rotuloFim(d2, cor), fim));
     const fimPub = pub.length ? pub[pub.length - 1].d : null;
+    const nomes = ["Preço ao produtor", "Teto SENACSA", "Piso SENACSA"].concat(temNT ? ["Teto Novillo Tipo", "Piso Novillo Tipo"] : []);
     desenhar("g-limites", base({
       grid: Object.assign(base().grid, { right: r * 3.8 }),
-      legend: Object.assign(base().legend, { data: ["Preço ao produtor", "Limite inferior", "Limite superior"] }),
-      xAxis: eixoTempo({ min: t("2024-01-01") }), yAxis: eixoY((v) => F.n(v, 2)),
+      legend: Object.assign(base().legend, { data: nomes }),
+      xAxis: eixoTempo({ min: t("2024-01-01") }), yAxis: eixoY((v) => F.n(v, 2), { min: Math.floor((Math.min(...S.map((q) => Math.min(q.prod, q.inf, q.ntInf != null ? q.ntInf : q.inf))) - 0.1) * 2) / 2 }),
       tooltip: Object.assign(base().tooltip, { formatter: (ps) => { const q = porT.get(ps[0].value[0]); if (!q) return "";
-        return "<b>Semana de " + F.dia(q.d) + "</b>" + (q.va ? " · Valor Agro" : "") + "<br>produtor " + d2(q.prod) + " US$/kg<br>faixa " + d2(q.inf) + " a " + d2(q.sup) +
-          " · " + F.pct((q.prod - q.inf) / (q.sup - q.inf), 0) + " da faixa<br>exportado " + d2(q.exp) + " US$/kg" + (q.est ? " (último mês publicado, " + F.mesAno(L.mesExp + "-01") + ")" : "") +
-          "<br>ágio do exportado sobre o produtor " + F.pct(q.agio, 1); } }),
+        return "<b>Semana de " + F.dia(q.d) + "</b>" + (q.va ? " · Valor Agro" : "") + "<br>produtor <b>" + d2(q.prod) + "</b> US$/kg de carcaça" +
+          "<br><u>SENACSA</u>: " + d2(q.inf) + " a " + d2(q.sup) + " · " + F.pct((q.prod - q.inf) / (q.sup - q.inf), 0) + " da faixa<br>&nbsp;exportado " + d2(q.exp) + " US$/kg" + (q.est ? " (último mês publicado, " + F.mesAno(L.mesExp + "-01") + ")" : "") + " · ágio " + F.pct(q.agio, 1) +
+          (q.ntInf != null ? "<br><u>Novillo Tipo</u>: " + d2(q.ntInf) + " a " + d2(q.ntSup) + " · " + F.pct((q.prod - q.ntInf) / (q.ntSup - q.ntInf), 0) + " da faixa<br>&nbsp;receita do frigorífico " + d2(q.ntKg) + " US$/kg de carcaça" + (q.ntEst ? " (último mês publicado, " + F.mesAno(L.mesNT + "-01") + ")" : "") : ""); } }),
       series: [
         { name: "_base", type: "line", data: S.map((q) => ponto(q, "inf")), stack: "lt", symbol: "none", step: "end", lineStyle: { opacity: 0 }, areaStyle: { opacity: 0 }, silent: true, tooltip: { show: false } },
         { name: "_faixa", type: "line", data: S.map((q) => [t(q.d), +(q.sup - q.inf).toFixed(3)]), stack: "lt", symbol: "none", step: "end", lineStyle: { opacity: 0 }, areaStyle: { color: "rgba(234,242,236,.05)" }, silent: true, tooltip: { show: false },
           markArea: est.length > 1 ? { silent: true, itemStyle: { color: "rgba(234,242,236,.045)" }, label: { show: true, position: "insideBottom", color: COR.t3, fontSize: r * 0.68, formatter: "exportação ainda\nnão publicada" },
             data: [[{ xAxis: t(fimPub) }, { xAxis: t(S[S.length - 1].d) + 864e5 * 6 }]] } : undefined },
-        ...lim("Limite superior", "sup", COR.ruim),
-        ...lim("Limite inferior", "inf", COR.bom),
-        linha("Preço ao produtor", S.map((q) => [t(q.d), q.prod]), COR.tinta, Object.assign({ lineStyle: { width: 2.8, color: COR.tinta }, z: 5 }, rotuloFim(d2, COR.tinta))),
-      ],
+        ...lim("Teto SENACSA", "sup", COR.ruim),
+        ...lim("Piso SENACSA", "inf", COR.bom),
+        temNT ? limNT("Teto Novillo Tipo", "ntSup", COR_NT.teto) : null,
+        temNT ? limNT("Piso Novillo Tipo", "ntInf", COR_NT.piso) : null,
+        linha("Preço ao produtor", S.map((q) => [t(q.d), q.prod]), COR.tinta, Object.assign({ lineStyle: { width: 2.8, color: COR.tinta }, z: 5 }, rotuloFim(d2, COR.tinta), fim)),
+      ].filter(Boolean),
     }));
   }
 
@@ -649,7 +658,71 @@
     }));
   }
 
+  // ---- travas de câmbio (NDF)
+  const COR_NDF = "#5fd0e8";
+  /** Mapa das travas no tempo: dólar do BCP, o ponto de origem (contratação, no spot do dia) ligado a cada taxa travada no vencimento. */
+  function mapaTravas(N, P, V, X) {
+    const r = rem(), t = (d) => Date.parse(d + "T12:00Z"), g0 = (v) => F.n(v, 0), bi = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + F.n(Math.abs(v) / 1e9, 2) + " bi", mi = (v) => F.n(v / 1e6, 1);
+    const pri = [N.ops[0].venc].concat(N.origens.length ? [N.origens[0].d] : []).sort()[0];
+    const ini = t(pri) - (N.origens.length && N.origens[0].d <= pri ? 30 : 60) * 864e5, fim = t(N.ops[N.ops.length - 1].venc) + 18 * 864e5, hoje = X.dias[X.dias.length - 1].d;
+    const bcp = N.serie.d.map((d, i) => [t(d), +N.serie.v[i].toFixed(1)]).filter((q) => q[0] >= ini);
+    const ligacoes = N.ops.filter((o) => o.dc && o.s0 != null).map((o) => ({ name: "_lig", type: "line", data: [[t(o.dc), o.s0], [t(o.venc), o.taxa]], symbol: "none", silent: true, tooltip: { show: false }, z: 3,
+      lineStyle: { color: COR_NDF, width: 1, type: [3, 4], opacity: 0.75 } }));
+    const barras = N.ops.filter((o) => o.vencido && o.liq != null).map((o) => ({ name: "_res", type: "line", data: [[t(o.venc), o.taxa], [t(o.venc), +o.liq.toFixed(1)]], symbol: "none", silent: true, tooltip: { show: false }, z: 4,
+      lineStyle: { color: o.res >= 0 ? COR.bom : COR.ruim, width: 3, type: o.liqEst ? [4, 3] : "solid", opacity: 0.9 } }));
+    const ponto = (o) => ({ value: [t(o.venc), o.taxa], o, symbolSize: r * (0.55 + 0.38 * Math.sqrt(o.vol / 1e6)) });
+    const rot = (q) => { const o = q.data.o; return F.n(o.taxa, 0) + (o.res != null ? "\n" + (o.liqEst ? "≈ " : "") + bi(o.res) : ""); };
+    const venc = N.ops.filter((o) => o.vencido), ab = N.ops.filter((o) => !o.vencido);
+    const dica = (o) => "<b>NDF nº " + (o.n || "") + "</b> · US$ " + mi(o.vol) + " mi<br>taxa travada <b>" + g0(o.taxa) + "</b> para " + F.dia(o.venc) +
+      (o.dc ? "<br>contratado em " + F.dia(o.dc) + " com o dólar a " + g0(o.s0) + (o.s0Est ? " (BCP do dia)" : "") + (o.premio != null ? " · " + F.pct(o.premio, 1, true) + " sobre o spot, " + o.prazo + " dias" : "") : "<br><span style='opacity:.75'>falta a data da contratação na planilha</span>") +
+      (o.vencido ? "<br>dólar no vencimento " + g0(o.liq) + (o.liqEst ? " (BCP do dia, estimado)" : "") + " · resultado <b>" + (o.liqEst ? "≈ " : "") + bi(o.res) + " Gs</b>"
+        : "<br>faltam " + o.faltam + " dias · contra o dólar de hoje (" + g0(N.spot) + "): " + bi(o.mtm) + " Gs");
+    const pf = P.filter((q) => t(q.d) <= fim), bt = base().tooltip;
+    return base({
+      grid: { left: r * 0.4, right: r * 1.6, top: r * 2.6, bottom: r * 0.3, containLabel: true },
+      legend: Object.assign(base().legend, { data: ["Dólar BCP", { name: "Contratação (spot do dia)", itemStyle: { color: "#06130C", borderColor: COR_NDF, borderWidth: 2 } }, "Taxa travada · em aberto", { name: "Taxa travada · vencida", itemStyle: { color: COR.bom } }].concat(pf.length ? ["Previsão v2 (centro)"] : []) }),
+      xAxis: eixoTempo({ min: ini, max: fim }), yAxis: eixoY(g0, (() => { const vs = bcp.map((q) => q[1]).concat(N.ops.map((o) => o.taxa), pf.map((q) => q.i1), pf.map((q) => q.s1)), lo = Math.min(...vs), hi = Math.max(...vs);
+        return { min: Math.floor((lo - 40) / 100) * 100, max: Math.ceil((hi + 110) / 100) * 100 }; })()),
+      tooltip: { trigger: "item", confine: true, backgroundColor: bt.backgroundColor, borderColor: bt.borderColor, borderWidth: 1, textStyle: bt.textStyle, extraCssText: bt.extraCssText,
+        formatter: (q) => (q.seriesName === "Contratação (spot do dia)" ? "<b>Contratação de " + F.dia(q.data.o.d) + "</b><br>" + q.data.o.ops.length + " trava" + (q.data.o.ops.length > 1 ? "s" : "") + " · US$ " + mi(q.data.o.vol) + " mi · dólar a " + g0(q.data.o.s0) +
+          (q.data.o.ifr != null ? "<br>IFR 14 no dia: " + F.n(q.data.o.ifr, 0) : "") + (q.data.o.pos != null ? " · dólar a " + F.pct(q.data.o.pos, 0) + " da faixa de 250 pregões" : "") + "<br>taxas de " + g0(q.data.o.ops[0].taxa) + " a " + g0(q.data.o.ops[q.data.o.ops.length - 1].taxa)
+          : q.data && q.data.o ? dica(q.data.o) : "") },
+      series: [
+        linha("Dólar BCP", bcp, COR.tinta, { lineStyle: { width: 1.8, color: COR.tinta }, silent: true, z: 2,
+          markLine: { silent: true, symbol: "none", data: [{ xAxis: t(hoje) }], lineStyle: { color: COR.t3, width: 1, type: "solid" }, label: { formatter: "hoje " + g0(N.spot), color: COR.t2, fontSize: r * 0.72, position: "insideEndTop" } } }),
+      ].concat(pf.length ? [
+        { name: "_l0", type: "line", data: pf.map((q) => [t(q.d), +q.i1.toFixed(1)]), stack: "lq", symbol: "none", lineStyle: { opacity: 0 }, areaStyle: { opacity: 0 }, silent: true, tooltip: { show: false }, z: 1 },
+        { name: "_l1", type: "line", data: pf.map((q) => [t(q.d), +(q.s1 - q.i1).toFixed(1)]), stack: "lq", symbol: "none", lineStyle: { opacity: 0 }, areaStyle: { color: "rgba(234,242,236,.12)" }, silent: true, tooltip: { show: false }, z: 1 },
+        linha("Previsão v2 (centro)", [[t(hoje), +V.referencial.toFixed(1)]].concat(pf.map((q) => [t(q.d), +q.med.toFixed(1)])), COR.tinta, { lineStyle: { width: 1.6, color: COR.tinta, type: "dashed" }, silent: true, z: 2 }),
+      ] : []).concat(ligacoes, barras, [
+        { name: "Contratação (spot do dia)", type: "scatter", data: N.origens.map((o) => ({ value: [t(o.d), +o.s0.toFixed(1)], o })), symbol: "diamond", symbolSize: r * 1.25, z: 8, itemStyle: { color: "#06130C", borderColor: COR_NDF, borderWidth: 2.5 },
+          label: { show: true, position: "top", distance: r * 0.4, offset: [0, -r * 3.4], formatter: (q) => q.data.o.ops.length + " trava" + (q.data.o.ops.length > 1 ? "s" : "") + " · " + F.dia(q.data.o.d).slice(0, 5) + "\nspot " + F.n(q.value[1], 0), color: COR_NDF, fontSize: r * 0.74, fontWeight: 700, lineHeight: r * 0.95, align: "center", backgroundColor: "rgba(6,19,12,.7)", padding: [2, 5], borderRadius: 4 } },
+        { name: "Taxa travada · vencida", type: "scatter", data: venc.map((o) => Object.assign(ponto(o), { itemStyle: { color: o.res >= 0 ? COR.bom : COR.ruim } })), z: 7, itemStyle: { color: COR.bom, borderColor: "#06130C", borderWidth: 1.5 },
+          label: { show: true, position: "top", distance: r * 0.3, formatter: rot, color: COR.tinta, fontSize: r * 0.72, fontWeight: 600, lineHeight: r * 0.9, align: "center" }, labelLayout: { moveOverlap: "shiftY" } },
+        { name: "Taxa travada · em aberto", type: "scatter", data: ab.map(ponto), z: 7, itemStyle: { color: COR_NDF, borderColor: "#06130C", borderWidth: 1.5 },
+          label: { show: true, position: "top", distance: r * 0.3, formatter: (q) => F.n(q.value[1], 0), color: COR_NDF, fontSize: r * 0.74, fontWeight: 700 } },
+      ]),
+    });
+  }
+  /** Quadro das travas: resumo do programa, o que se sabe do momento da contratação e a lista dos contratos. */
+  function quadroTravas(N, bi, mi, g0) {
+    const dm = (d) => d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(2, 4), V = N.vencidos, A = N.abertos, cor = (v) => (v > 0 ? "sobe" : v < 0 ? "desce" : "");
+    const linhas = N.ops.map((o) => "<tr><th>" + (o.n || "") + "</th><td>" + (o.dc ? dm(o.dc).slice(0, 5) + " · " + g0(o.s0) : "<span class='apagado'>falta</span>") + "</td><td>" + dm(o.venc) + "</td><td class='forte'>" + g0(o.taxa) + "</td><td>" + mi(o.vol) + "</td><td>" +
+      (o.vencido ? "<span class='" + cor(o.res) + "'>" + (o.liqEst ? "≈ " : "") + bi(o.res) + "</span>" : "<span class='apagado'>hoje " + bi(o.mtm) + "</span>") + "</td></tr>").join("");
+    return '<table class="conta premissas"><thead><tr><th>Programa de travas</th><th></th></tr></thead><tbody>' +
+      "<tr><th>Total</th><td>" + N.ops.length + " travas · US$ " + mi(N.vol) + " mi · média " + g0(N.taxa) + "</td></tr>" +
+      "<tr><th>Vencidas</th><td>" + V.n + " (" + V.ganhos + " com ganho) · <span class='" + cor(V.res) + "'>" + bi(V.res) + "</span> apurado" + (V.nEst ? "<br><span class='apagado'>e ≈ " + bi(V.resEst) + " em " + V.nEst + ", pelo BCP do dia</span>" : "") + "</td></tr>" +
+      "<tr><th>Em aberto</th><td>" + A.n + " · US$ " + mi(A.vol) + " mi a " + g0(A.taxa) + "<br>contra o dólar de hoje (" + g0(N.spot) + "): <span class='" + cor(A.mtm) + "'>" + bi(A.mtm) + "</span></td></tr>" +
+      N.origens.map((o) => "<tr><th>Contratado em " + dm(o.d).slice(0, 5) + "</th><td>dólar a " + g0(o.s0) + (o.ifr != null ? " · IFR 14 em " + F.n(o.ifr, 0) : "") + (o.pos != null ? "<br>" + F.pct(o.pos, 0) + " da faixa de 250 pregões" : "") + "</td></tr>").join("") +
+      "</tbody></table>" +
+      '<table class="conta exp ndf"><thead><tr><th>nº</th><th>contratado</th><th>vence</th><th>taxa</th><th>US$ mi</th><th>resultado</th></tr></thead><tbody>' + linhas + "</tbody></table>" +
+      "<p class='nota-conta'>≈ = sem a liquidação na planilha: estimado pelo dólar do BCP no dia do vencimento. Em aberto: diferença contra o dólar de hoje, sem o prêmio do prazo." +
+      (N.semData ? " Faltam a data e o spot da contratação de " + N.semData + " travas: preencha na planilha das travas e elas entram no mapa." : "") + "</p>";
+  }
+
+  let ultimoMC = null;
   function telaCambio(M) {
+    ultimoMC = M;
     noticias(M);
     moedasIndice(M);
     const X = M.cambio, r = rem(), semDados = M.S.chave ? "Aguardando o câmbio do BCP (ponte de dados não respondeu)." : "Entre com o seu usuário do Ypoti Campo: abra a engrenagem (⚙) e toque em Entrar.";
@@ -698,7 +771,7 @@
     const fut = (f) => X.dias.map((_, i) => (i === n - 1 ? f(null) : null)).concat(P.map((q) => +f(q).toFixed(1)));
     const leque = (nome, f, cor) => ({ name: nome, type: "line", data: fut(f), stack: "leque", stackStrategy: "all", symbol: "none", lineStyle: { opacity: 0 }, areaStyle: { color: cor, opacity: 1 }, itemStyle: { color: cor }, silent: true, tooltip: { show: false }, connectNulls: false, z: 1 });
     const c80 = "rgba(234,242,236,.10)", c50 = "rgba(234,242,236,.22)";   // 2 desvios e 1 desvio
-    desenhar("g-cambio-hist", base({
+    const optHist = base({
       grid: { left: r * 0.4, right: r * 1.4, top: r * 2.6, bottom: r * 0.3, containLabel: true },
       legend: Object.assign(base().legend, { data: ["Dólar (vela do dia)", "Média de 10 dias", "Média de 50 dias", "Picos", "Vales"].concat(P.length ? ["Previsão v2 (centro)", { name: "1 desvio (≈ 4 em 5)", itemStyle: { color: "rgba(234,242,236,.5)" } }, { name: "2 desvios (≈ 19 em 20)", itemStyle: { color: "rgba(234,242,236,.25)" } }] : []) }),
       xAxis: eixoX({ type: "category", data: cat, boundaryGap: true, axisLabel: { color: COR.t3, fontSize: r * 0.76, hideOverlap: true, interval: Math.max(0, Math.floor(cat.length / 13) - 1) } }),
@@ -729,7 +802,39 @@
         { name: "_marcos", type: "scatter", data: [p30 ? [n + i30, +p30.med.toFixed(1), "30 dias"] : null, p90 ? [n + i90, +p90.med.toFixed(1), "90 dias"] : null].filter(Boolean), symbolSize: r * 0.6, itemStyle: { color: COR.tinta, borderColor: "#06130C", borderWidth: 2 }, z: 7, tooltip: { show: false },
           label: { show: true, position: "top", distance: r * 0.5, formatter: (q) => q.value[2] + "\n" + F.n(q.value[1], 0), color: COR.tinta, fontSize: r * 0.76, fontWeight: 600, lineHeight: r * 0.95, backgroundColor: "rgba(6,19,12,.6)", padding: [3, 6], borderRadius: 5, align: "center" } },
       ] : []),
-    }));
+    });
+    // ---- travas de câmbio (NDF) por cima das velas: onde contratamos (losango no spot do dia) e as taxas travadas no vencimento
+    const N = M.ndf, bi = (v) => (v == null ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + F.n(Math.abs(v) / 1e9, 2) + " bi"), mi = (v) => F.n(v / 1e6, 1);
+    const altH = document.getElementById("alt-hist"); if (altH) { altH.hidden = !N; altH.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.modo === modoHist))); }
+    const ixDe = (d) => { if (d <= X.dias[n - 1].d) { if (d < X.dias[0].d) return null; let i = n - 1; while (i > 0 && X.dias[i].d > d) i--; return i; }
+      const j = P.findIndex((q) => q.d >= d); return j < 0 ? null : n + j; };
+    const ndfIfr = [];
+    if (N) {
+      const porIx = new Map(), poe = (i, t) => porIx.set(i, (porIx.get(i) || "") + "<br>" + t);
+      const og = N.origens.map((o) => { const i = ixDe(o.d); if (i == null) return null; poe(i, "<b style='color:" + COR_NDF + "'>◆ NDF contratado</b>: " + o.ops.length + " trava" + (o.ops.length > 1 ? "s" : "") + ", US$ " + mi(o.vol) + " mi · spot " + g0(o.s0) + " → taxas " + g0(o.ops[0].taxa) + " a " + g0(o.ops[o.ops.length - 1].taxa));
+        if (i < n && X.ifr[i] != null) ndfIfr.push({ value: [i, +X.ifr[i].toFixed(1)], o }); return { value: [i, +o.s0.toFixed(1)], o }; }).filter(Boolean);
+      const tv = N.ops.map((o) => { const i = ixDe(o.venc); if (i == null) return null; poe(i, "<b style='color:" + COR_NDF + "'>● NDF nº " + (o.n || "") + "</b> vence: taxa " + g0(o.taxa) + " · US$ " + mi(o.vol) + " mi" + (o.res != null ? " · resultado " + (o.liqEst ? "≈ " : "") + bi(o.res) : ""));
+        return { value: [i, o.taxa], o, itemStyle: { color: o.vencido ? (o.res >= 0 ? COR.bom : COR.ruim) : COR_NDF } }; }).filter(Boolean);
+      if (og.length || tv.length) {
+        optHist.legend.data = optHist.legend.data.concat(["NDF · contratação", "NDF · taxa travada"]);
+        optHist.series.push({ name: "NDF · contratação", type: "scatter", data: og, symbol: "diamond", symbolSize: r * 1.15, z: 8, itemStyle: { color: "#06130C", borderColor: COR_NDF, borderWidth: 2.5 }, tooltip: { show: false },
+          label: { show: true, position: "bottom", distance: r * 0.4, formatter: (q) => "NDF " + q.data.o.ops.length + "×\n" + F.n(q.value[1], 0), color: COR_NDF, fontSize: r * 0.72, fontWeight: 700, lineHeight: r * 0.9, backgroundColor: "rgba(6,19,12,.7)", padding: [2, 5], borderRadius: 4 } });
+        optHist.series.push({ name: "NDF · taxa travada", type: "scatter", data: tv, symbol: "circle", symbolSize: r * 0.8, z: 8, itemStyle: { color: COR_NDF, borderColor: "#06130C", borderWidth: 1.5 }, tooltip: { show: false },
+          label: { show: true, position: "top", distance: r * 0.3, formatter: (q) => F.n(q.value[1], 0), color: COR_NDF, fontSize: r * 0.72, fontWeight: 700 }, labelLayout: { hideOverlap: true } });
+        const vsN = og.concat(tv).map((q) => q.value[1]), y = optHist.yAxis; y.min = Math.min(y.min, Math.floor((Math.min(...vsN) - 20) / 50) * 50); y.max = Math.max(y.max, Math.ceil((Math.max(...vsN) + 20) / 50) * 50);
+        const f0 = optHist.tooltip.formatter; optHist.tooltip.formatter = (ps) => f0(ps) + (porIx.get(ps[0].dataIndex) || "");
+      }
+    }
+    const tituloHist = document.getElementById("tit-cambio-hist"), subHist = document.getElementById("sub-cambio-hist");
+    if (N && modoHist === "ndf") {
+      if (tituloHist) tituloHist.textContent = "Travas de câmbio (NDF): onde contratamos e as taxas travadas";
+      if (subHist) subHist.innerHTML = N.ops.length + " travas · US$ " + mi(N.vol) + " mi · taxa média " + g0(N.taxa) + " · em aberto US$ " + mi(N.abertos.vol) + " mi a <b>" + g0(N.abertos.taxa) + "</b> (dólar hoje " + g0(N.spot) + ")";
+      desenhar("g-cambio-hist", mapaTravas(N, P, V, X));
+    } else {
+      if (tituloHist) tituloHist.textContent = "Dólar em guaranis: velas, médias, picos, vales e previsão";
+      if (subHist) subHist.textContent = "Gs por US$, preço médio entre compra e venda do BCP";
+      desenhar("g-cambio-hist", optHist);
+    }
 
     // ---- velocímetro (modelo v2, 7 dias): direção e força pelo z = |previsão| ÷ desvio; sinal fraco = neutro; chave desligada = apagado
     const elT = document.getElementById("g-cambio-termo"), wT = elT.clientWidth || 300, hT = elT.clientHeight || 150, raio = Math.max(36, Math.min(hT * 0.6, wT * 0.4));
@@ -798,7 +903,9 @@
       tooltip: Object.assign(base().tooltip, { formatter: (ps) => { ps = ps.filter((q) => q.seriesName === "IFR 14"); if (!ps.length) return ""; const v = ps[0].value; return "<b>" + F.dia(X.dias[ps[0].dataIndex].d) + "</b><br>IFR 14: " + (v == null ? "–" : F.n(v, 0) + (v >= 70 ? " · sobrecomprado" : v <= 30 ? " · sobrevendido" : " · zona neutra")); } }),
       series: [linha("IFR 14", X.ifr.map((v) => (v == null ? null : +v.toFixed(1))), COR.tinta, Object.assign({ connectNulls: false, lineStyle: { width: 2.2, color: COR.tinta },
         markLine: { silent: true, symbol: "none", data: [{ yAxis: 70 }, { yAxis: 30 }], lineStyle: { color: COR.t3, type: "dashed", width: 1 }, label: { show: false } },
-        markArea: { silent: true, label: { show: false }, data: [zona(70, 100, "rgba(220,60,61,.22)"), zona(30, 70, "rgba(234,242,236,.05)"), zona(0, 30, "rgba(10,172,35,.2)")] } }, rotuloFim(g0, COR.tinta))), rotZona],
+        markArea: { silent: true, label: { show: false }, data: [zona(70, 100, "rgba(220,60,61,.22)"), zona(30, 70, "rgba(234,242,236,.05)"), zona(0, 30, "rgba(10,172,35,.2)")] } }, rotuloFim(g0, COR.tinta))), rotZona]
+        .concat(ndfIfr.length ? [{ name: "NDF", type: "scatter", data: ndfIfr, symbol: "diamond", symbolSize: r * 1.1, z: 8, itemStyle: { color: "#06130C", borderColor: COR_NDF, borderWidth: 2.5 }, tooltip: { show: false },
+          label: { show: true, position: "top", distance: r * 0.35, formatter: (q) => "NDF " + q.data.o.ops.length + "× · IFR " + F.n(q.value[1], 0), color: COR_NDF, fontSize: r * 0.72, fontWeight: 700, backgroundColor: "rgba(6,19,12,.6)", padding: [2, 4], borderRadius: 4 } }] : []),
     }));
 
     // ---- leitura técnica: níveis, projeção e últimos picos e vales
@@ -811,6 +918,10 @@
       (t.estado === "apagado" ? "<span class='apagado'>apagado · </span>" : "") + g0(t.centro) + "</td><td>" + g0(t.faixa1[0]) + "–" + g0(t.faixa1[1]) + "</td><td>" + g0(t.faixa2[0]) + "–" + g0(t.faixa2[1]) + "</td></tr>";
     const ganhos = VT.map((t) => { const q = (Q[t.horizonte] || {}).publicado; return q ? t.horizonte.replace(" dias", " d") + " " + (q.ganho_pct > 0 ? "+" : "") + F.n(q.ganho_pct, 1) + "%" : null; }).filter(Boolean).join(" · ");
     const LV = V && V.longo;
+    const titTec = document.getElementById("tit-cambio-tec"), subTec = document.getElementById("sub-cambio-tec");
+    if (titTec) titTec.textContent = N && modoHist === "ndf" ? "Travas: operações e resultado" : "Previsão e níveis";
+    if (subTec) subTec.textContent = N && modoHist === "ndf" ? "Resultado = (taxa travada − câmbio da liquidação) × volume" : "De 7 a 90 dias com faixas de 1 e 2 desvios; níveis técnicos";
+    if (N && modoHist === "ndf") { document.getElementById("tecnica-cambio").innerHTML = quadroTravas(N, bi, mi, g0); return; }
     document.getElementById("tecnica-cambio").innerHTML =
       (V ? '<table class="conta"><thead><tr><th>Prazo</th><th>Centro</th><th>1 desvio</th><th>2 desvios</th></tr></thead><tbody>' + VT.map(linProj).join("") +
         (LV ? "<tr><th>6 meses <span class='apagado'>· " + dm(LV.alvo) + "</span></th><td><span class='apagado'>sem previsão</span></td><td>" + g0(LV.faixa1[0]) + "–" + g0(LV.faixa1[1]) + "</td><td>" + g0(LV.faixa2[0]) + "–" + g0(LV.faixa2[1]) + "</td></tr>" : "") +
@@ -831,7 +942,7 @@
   // ================================================================== TELA 2 — abate e exportação (SENACSA), preço ao produtor e limites teóricos
   const MES_ABREV = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
   const COR_DEST = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#9887ef", "#6aabf1", "#c4776f"];
-  let modoAbate = lembra.ler("mb:modoAbate") || "tot", modoPreco = lembra.ler("mb:modoPreco") || "py";
+  let modoAbate = lembra.ler("mb:modoAbate") || "tot", modoPreco = lembra.ler("mb:modoPreco") || "py", modoLim = lembra.ler("mb:modoLim") || "agio", modoHist = lembra.ler("mb:modoHist") || "tec";
   let ultimoMA = null;
   function telaAbate(M) {
     ultimoMA = M;
@@ -890,6 +1001,26 @@
       ],
     }));
 
+    // ---- modo "Novillo Tipo": produtor ÷ valor do novilho tipo desde 2000, com os percentis que fazem o piso e o teto
+    document.querySelectorAll("#alt-lim button").forEach((bt) => bt.setAttribute("aria-pressed", String(bt.dataset.modo === modoLim)));
+    const NT = X.nt, subL = document.getElementById("sub-abate-limites");
+    if (modoLim === "nt" && NT) {
+      const tm = (d) => Date.parse(d + "-15T12:00Z"), pc = (v) => F.n(v * 100, 1) + "%";
+      if (subL) subL.textContent = "Compra do gado ÷ valor do Novillo Tipo (APPEC); faixa = percentis " + F.n(NT.pInf * 100, 0) + " e " + F.n(NT.pSup * 100, 0) + " desde " + NT.desde;
+      desenhar("g-abate-limites", base({
+        legend: Object.assign(base().legend, { data: ["Produtor ÷ Novillo Tipo", "Margem do frigorífico"] }),
+        xAxis: eixoTempo(), yAxis: [eixoY((v) => F.n(v * 100, 0) + "%"), Object.assign(eixoY((v) => F.n(v * 100, 0) + "%"), { show: false })],
+        tooltip: Object.assign(base().tooltip, { formatter: (ps) => { const x = NT.meses.find((q) => tm(q.d) === ps[0].value[0]); if (!x) return "";
+          return "<b>" + F.mesAno(x.d + "-01") + "</b><br>produtor ÷ novilho " + pc(x.rho) + "<br>valor do novilho " + F.n(x.nt, 0) + " US$/cab (" + F.n(x.kg, 2) + " US$/kg de carcaça)<br>custo de compra " + F.n(x.compra, 0) + " US$/cab (" + F.n(x.prod, 2) + " US$/kg)<br>margem bruta do frigorífico " + F.n(x.mbi, 0) + " US$/cab (" + pc(x.mbiPct) + ")"; } }),
+        series: [
+          linha("Produtor ÷ Novillo Tipo", NT.meses.map((x) => [tm(x.d), +x.rho.toFixed(4)]), COR.amarelo, Object.assign({ lineStyle: { width: 2, color: COR.amarelo },
+            markArea: { silent: true, data: [[{ xAxis: tm(NT.desde + "-01"), yAxis: NT.fInf, itemStyle: { color: "rgba(234,242,236,.07)" }, label: { show: false } }, { xAxis: tm(NT.ult.d), yAxis: NT.fSup }]] },
+            markLine: { silent: true, symbol: "none", lineStyle: { type: "dashed", width: 1 }, data: [{ yAxis: NT.fSup, lineStyle: { color: COR.ruim }, label: { formatter: "teto " + pc(NT.fSup), color: COR.ruim, fontSize: r * 0.68, position: "insideEndTop" } },
+              { yAxis: NT.fInf, lineStyle: { color: COR.bom }, label: { formatter: "piso " + pc(NT.fInf), color: COR.bom, fontSize: r * 0.68, position: "insideEndBottom" } }] } }, rotuloFim(pc, COR.amarelo))),
+        ],
+      }));
+    } else {
+    if (subL) subL.textContent = "Preço exportado ÷ preço ao produtor − 1; a faixa equivale aos limites teóricos";
     // ---- ágio do preço exportado sobre o preço ao produtor (o outro lado dos limites teóricos da tela do boi)
     const sem = L.semanas.filter((q) => q.exp != null), t = (d) => Date.parse(d + "T12:00Z");
     const aInf = 1 / L.fSup - 1, aSup = 1 / L.fInf - 1, aMed = (() => { const v = sem.filter((q) => !q.va).map((q) => q.agio).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : null; })();
@@ -906,6 +1037,7 @@
           rotuloFim((v) => F.n(v, 0) + "%", COR.amarelo))),
       ],
     }) : null, "Sem o preço ao produtor na planilha.");
+    }
 
     // ---- exportação: volume mensal por destino (empilhado), desde jan do ano anterior ao último
     if (E) {
@@ -944,7 +1076,7 @@
       document.getElementById("tab-abate-exp").innerHTML = '<table class="conta exp"><thead><tr><th>' + mesAno(E.ult.d) + '</th><th>Volume (t)</th><th>mês</th><th>ano</th><th>no ano</th><th>US$/kg</th><th>mês</th><th>ano</th><th>no ano</th></tr></thead><tbody>' +
         E.tabela.map((l) => "<tr" + (l.k ? "" : " class='total'") + "><th>" + l.nome + (l.k && l.part != null ? "<small>" + F.pct(l.part, 0) + " do volume</small>" : "") + "</th><td>" + F.n(l.vol / 1e3, 0) + "</td><td>" + pc(l.vMoM) + "</td><td>" + pc(l.vYoY) + "</td><td>" + pc(l.vYTD) +
           "</td><td>" + F.n(l.preco, 2) + "</td><td>" + pc(l.pMoM) + "</td><td>" + pc(l.pYoY) + "</td><td>" + pc(l.pYTD) + "</td></tr>").join("") + "</tbody></table>" +
-        "<p class='nota-conta'>mês = contra o mês anterior; ano = contra o mesmo mês do ano passado; no ano = acumulado de janeiro até " + MES_ABREV[E.ult.m - 1] + " contra o mesmo período do ano passado. Preço = receita ÷ volume. Fonte: SENACSA, pela planilha de atualização manual" + (X.fonte === "planilha" ? "" : " (retrato de 30/11: a planilha não abriu)") + ".</p>";
+        "<p class='nota-conta'>mês = contra o mês anterior; ano = contra o mesmo mês do ano passado; no ano = acumulado de janeiro até " + MES_ABREV[E.ult.m - 1] + " contra o mesmo período do ano passado. Preço = receita ÷ volume. Fonte: SENACSA, pela planilha de atualização manual" + (X.fonte === "planilha" ? "" : " (cópia de reserva: a planilha não abriu)") + ".</p>";
     } else { desenhar("g-abate-volume", null, "Sem exportação."); desenhar("g-abate-preco", null, "Sem exportação."); }
   }
 
@@ -1136,6 +1268,10 @@
   document.getElementById("alt-moedas").addEventListener("click", (e) => { const bt = e.target.closest("button[data-modo]"); if (!bt) return; janMoedas = bt.dataset.modo; lembra.gravar("mb:janMoedas", janMoedas); if (ultimoM) moedasIndice(ultimoM); });
   document.getElementById("alt-milho").addEventListener("click", (e) => { const bt = e.target.closest("button[data-modo]"); if (!bt) return; modoMilho = bt.dataset.modo; lembra.gravar("mb:modoMilho", modoMilho); if (ultimoMG) telaGordo(ultimoMG); });
   document.getElementById("alt-abate").addEventListener("click", (e) => { const bt = e.target.closest("button[data-modo]"); if (!bt) return; modoAbate = bt.dataset.modo; lembra.gravar("mb:modoAbate", modoAbate); if (ultimoMA) telaAbate(ultimoMA); });
+  const altHist = document.getElementById("alt-hist");
+  if (altHist) altHist.addEventListener("click", (e) => { const bt = e.target.closest("button[data-modo]"); if (!bt) return; modoHist = bt.dataset.modo; lembra.gravar("mb:modoHist", modoHist); if (ultimoMC) telaCambio(ultimoMC); });
+  const altLim = document.getElementById("alt-lim");
+  if (altLim) altLim.addEventListener("click", (e) => { const bt = e.target.closest("button[data-modo]"); if (!bt) return; modoLim = bt.dataset.modo; lembra.gravar("mb:modoLim", modoLim); if (ultimoMA) telaAbate(ultimoMA); });
   document.getElementById("alt-preco").addEventListener("click", (e) => { const bt = e.target.closest("button[data-modo]"); if (!bt) return; modoPreco = bt.dataset.modo; lembra.gravar("mb:modoPreco", modoPreco); if (ultimoMA) telaAbate(ultimoMA); });
   document.getElementById("bt-hoje").addEventListener("click", () => { mesFixo = null; if (ultimoM) telaLucro(ultimoM); });
 

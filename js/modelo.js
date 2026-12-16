@@ -91,6 +91,7 @@
     if (pygBcp && pygBcp.d) pygBcp.d.forEach((d, i) => { if (entre(pygBcp.v[i], 4000, 9500)) fxMapa.set(d, pygBcp.v[i]); });
     // câmbio do BCP (referencial do mercado flutuante): quando existe, é ele que vale no painel inteiro
     M.cambio = cambio(D.yp.cambioBcp, S);
+    try { M.ndf = travasNdf(D.yp.ndf, pygBcp, M.cambio, M.hoje); } catch (e) { console.error("[MercadoBoi] NDF:", e); M.ndf = null; }
     M.intra = D.intra || null;   // câmbio intradiário (módulos B e C do modelo v2)
     try { M.sen = senacsa(D.sen); } catch (e) { console.error("[MercadoBoi] SENACSA:", e); M.sen = null; }
     // índice 100: guarani (BCP referencial + o BCP de hoje), real (PTAX + o comercial de agora) e DXY
@@ -350,6 +351,37 @@
   }
 
 
+  // ------------------------------------------------------------------ travas de câmbio (NDF: venda de dólar a termo)
+  /** Junta cada contrato com o dólar do BCP: spot e IFR no dia da contratação, câmbio no vencimento, resultado e marcação a mercado.
+   *  Resultado = (taxa travada − câmbio da liquidação) × volume: positivo quando o dólar terminou abaixo da taxa travada. */
+  function travasNdf(ops, hist, X, hoje) {
+    if (!ops || !ops.length) return null;
+    // dólar de cada dia: a cotização diária do BCP (bate com as liquidações da tesouraria a menos de 2 Gs); os dias que ela ainda não tem vêm dos cortes da ponte
+    const m = new Map(); if (X) X.dias.forEach((x) => m.set(x.d, x.ref || x.c));
+    if (hist && hist.d) hist.d.forEach((d, i) => { if (hist.v[i] > 0) m.set(d, hist.v[i]); });
+    const ds = [...m.keys()].sort(), vs = ds.map((d) => m.get(d)), em = ds.length ? C.ultimoAte(ds, vs) : () => null;
+    const ifrTela = new Map(); if (X) X.dias.forEach((x, i) => { if (X.ifr[i] != null) ifrTela.set(x.d, X.ifr[i]); });   // o mesmo IFR do gráfico, quando o dia está nas velas
+    const ifrS = C.ifr(vs, 14), iAte = (d) => { let lo = 0, hi = ds.length - 1, r = -1; while (lo <= hi) { const k = (lo + hi) >> 1; if (ds[k] <= d) { r = k; lo = k + 1; } else hi = k - 1; } return r; };
+    const spot = X ? X.ult.medio : vs[vs.length - 1], dif = (a, b) => Math.round((Date.parse(b + "T12:00Z") - Date.parse(a + "T12:00Z")) / 864e5);
+    const L = ops.slice().sort((a, b) => (a.venc < b.venc ? -1 : a.venc > b.venc ? 1 : (a.n || 0) - (b.n || 0))).map((o) => {
+      const vencido = o.venc < hoje || (o.venc === hoje && /liquid/.test(o.sit)), liqEst = vencido && o.liq == null, liq = o.liq != null ? o.liq : vencido ? em(o.venc) : null;
+      const s0Est = o.dc != null && o.spot0 == null, s0 = o.spot0 != null ? o.spot0 : o.dc ? em(o.dc) : null, i0 = o.dc ? iAte(o.dc) : -1;
+      let pos = null;   // onde o dólar estava na faixa dos 250 pregões anteriores (0 = mínima, 1 = máxima)
+      if (i0 >= 20 && s0 != null) { const j = vs.slice(Math.max(0, i0 - 250), i0 + 1), lo = Math.min(...j), hi = Math.max(...j); pos = hi > lo ? Math.min(1, Math.max(0, (s0 - lo) / (hi - lo))) : null; }
+      return Object.assign({}, o, { vencido, liq, liqEst, s0, s0Est, res: liq != null ? (o.taxa - liq) * o.vol : null, mtm: !vencido && spot ? (o.taxa - spot) * o.vol : null,
+        premio: s0 ? o.taxa / s0 - 1 : null, prazo: o.dc ? dif(o.dc, o.venc) : null, faltam: !vencido ? dif(hoje, o.venc) : null, ifr0: o.dc && ifrTela.has(o.dc) ? ifrTela.get(o.dc) : i0 >= 0 ? ifrS[i0] : null, pos0: pos });
+    });
+    const soma = (a, f) => a.reduce((t, x) => t + (f(x) || 0), 0), media = (a) => (soma(a, (x) => x.vol) ? soma(a, (x) => x.taxa * x.vol) / soma(a, (x) => x.vol) : null);
+    const venc = L.filter((x) => x.vencido), ab = L.filter((x) => !x.vencido), com0 = L.filter((x) => x.dc && x.s0 != null);
+    // contratações agrupadas por dia (várias travas no mesmo dia viram um ponto de origem)
+    const porDia = new Map(); com0.forEach((x) => { if (!porDia.has(x.dc)) porDia.set(x.dc, []); porDia.get(x.dc).push(x); });
+    const origens = [...porDia.entries()].sort().map(([d, xs]) => ({ d, s0: xs[0].s0, est: xs[0].s0Est, ops: xs, vol: soma(xs, (x) => x.vol), ifr: xs[0].ifr0, pos: xs[0].pos0 }));
+    return { ops: L, origens, spot, serie: { d: ds, v: vs }, vol: soma(L, (x) => x.vol), taxa: media(L), abertos: { n: ab.length, vol: soma(ab, (x) => x.vol), taxa: media(ab), mtm: soma(ab, (x) => x.mtm) },
+      vencidos: { n: venc.length, vol: soma(venc, (x) => x.vol), taxa: media(venc), res: soma(venc.filter((x) => !x.liqEst), (x) => x.res), resEst: soma(venc.filter((x) => x.liqEst), (x) => x.res),
+        nEst: venc.filter((x) => x.liqEst).length, ganhos: venc.filter((x) => x.res > 0).length },
+      semData: L.filter((x) => !x.dc).length };
+  }
+
   // ------------------------------------------------------------------ SENACSA: abate, exportação, preço ao produtor e limites teóricos
   const chavePais = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
   const ym = (a, m) => a + "-" + String(m).padStart(2, "0");
@@ -359,7 +391,7 @@
     const ultPlan = S.length ? S[S.length - 1].d : null;
     const ultExp = S.filter((q) => q.exp != null && !q.est).pop();
     const mais = (d, p) => { const e = ultExp ? ultExp.exp : null;
-      S.push({ d, prod: p, exp: e, inf: e == null ? null : e * L.fInf, sup: e == null ? null : e * L.fSup, agio: e == null ? null : e / p - 1, est: true, va: true }); };
+      S.push((L.comNT || ((q) => q))({ d, prod: p, exp: e, inf: e == null ? null : e * L.fInf, sup: e == null ? null : e * L.fSup, agio: e == null ? null : e / p - 1, est: true, va: true })); };
     if (ultPlan) {
       // segundas-feiras depois da última semana da planilha, até a semana do último Valor Agro
       for (let t = Date.parse(ultPlan + "T12:00Z") + 7 * 864e5; iso(t) <= vaFim; t += 7 * 864e5) { const v = vaEm(iso(t)); if (v > 0) mais(iso(t), v); }
@@ -368,16 +400,19 @@
     }
     L.ultPlanilha = ultPlan; L.mesExp = ultExp ? ultExp.d.slice(0, 7) : null;
     const h = S.filter((q) => q.inf != null).pop();
-    if (h) L.hoje = Object.assign({}, h, { pos: (h.prod - h.inf) / (h.sup - h.inf), folgaTeto: h.sup - h.prod, folgaPiso: h.prod - h.inf });
+    if (h) L.hoje = Object.assign({}, h, { pos: (h.prod - h.inf) / (h.sup - h.inf), folgaTeto: h.sup - h.prod, folgaPiso: h.prod - h.inf,
+      posNT: h.ntInf != null ? (h.prod - h.ntInf) / (h.ntSup - h.ntInf) : null });
+    // quantas semanas ficaram dentro de cada faixa (só as semanas com as duas faixas publicadas)
+    const comp = S.filter((q) => q.inf != null && q.ntInf != null && !q.est && !q.ntEst);
+    if (comp.length) L.cobertura = { n: comp.length, senacsa: comp.filter((q) => q.prod >= q.inf && q.prod <= q.sup).length, nt: comp.filter((q) => q.prod >= q.ntInf && q.prod <= q.ntSup).length,
+      largS: comp.reduce((a, q) => a + q.sup - q.inf, 0) / comp.length, largN: comp.reduce((a, q) => a + q.ntSup - q.ntInf, 0) / comp.length, desde: comp[0].d };
+    const ntPub = S.filter((q) => q.ntKg != null && !q.ntEst).pop(); L.mesNT = ntPub ? ntPub.d.slice(0, 7) : null;
     // posição na faixa ao longo do tempo (0 = piso, 1 = teto), para a leitura histórica
     const ps = S.filter((q) => q.inf != null && !q.va).map((q) => (q.prod - q.inf) / (q.sup - q.inf)).sort((a, b) => a - b);
     if (ps.length) L.posMed = ps[Math.floor(ps.length / 2)];
     return L;
   }
 
-  /** Relação de troca do boi do Paraguai (US$/kg de carcaça) com a primeira posição dos futuros.
-   *  Diesel em litros por kg de carcaça; milho, soja e ureia em kg por kg de carcaça. Semanal (último dado de cada semana)
-   *  desde 2015, e a faixa histórica (P25–P75) marca o que é bom (o boi compra mais) e o que é ruim. */
   /** Relação de troca do boi do Paraguai (US$/kg de carcaça) com insumos e grãos.
    *  Diesel em litros por kg de carcaça; os demais em kg por kg de carcaça. Semanal (último dado de cada semana) desde 2015
    *  (ou desde o começo da série), e a faixa histórica (P25–P75) marca o que é bom (o boi compra mais) e o que é ruim.
@@ -500,9 +535,21 @@
     // ---- preço ao produtor × preço exportado (média ponderada de todos os destinos) e limites teóricos
     const fI = P.fInf || 0.5988, fS = P.fSup || 0.7519, precoMes = new Map((R.exp ? R.exp.meses : []).map((x) => [x.d, x.preco]));
     const ultExp = R.exp ? R.exp.ult : null;
-    R.limites = { fInf: fI, fSup: fS, semanas: (S0.prod || []).map(([d, p]) => { let e = precoMes.get(d.slice(0, 7)), est = false;
+    // ---- Novillo Tipo da APPEC: receita do frigorífico por kg de carcaça e a razão produtor ÷ novilho (custo de compra ÷ valor)
+    const KG = P.ntKg || 259.2, pI = P.ntPInf != null ? P.ntPInf : 0.05, pS = P.ntPSup != null ? P.ntPSup : 0.95, desde = String(P.ntDesde || 2010);
+    const ntM = (S0.nt || []).filter((r) => r[1] > 0 && r[2] > 0).map(([d, nt, cp, iva]) => ({ d, nt, compra: cp, iva, kg: nt / KG, prod: cp / KG, rho: cp / nt, mbi: nt - (cp - iva), mbiPct: (nt - (cp - iva)) / nt }))
+      .sort((a, b) => (a.d < b.d ? -1 : 1));
+    if (ntM.length) {
+      const ord = ntM.filter((x) => x.d >= desde).map((x) => x.rho).sort((a, b) => a - b);
+      R.nt = { meses: ntM, kg: KG, pInf: pI, pSup: pS, desde, fInf: C.quantil(ord, pI), fSup: C.quantil(ord, pS), p50: C.quantil(ord, 0.5), ult: ntM[ntM.length - 1], n: ord.length };
+    }
+    const ntMes = new Map(ntM.map((x) => [x.d, x.kg])), ultNT = ntM.length ? ntM[ntM.length - 1] : null;
+    const comNT = (q) => { if (!R.nt) return q; let k = ntMes.get(q.d.slice(0, 7)), e = false;
+      if (k == null && ultNT && q.d.slice(0, 7) > ultNT.d) { k = ultNT.kg; e = true; }
+      return Object.assign(q, { ntKg: k == null ? null : k, ntInf: k == null ? null : k * R.nt.fInf, ntSup: k == null ? null : k * R.nt.fSup, ntEst: e }); };
+    R.limites = { fInf: fI, fSup: fS, nt: R.nt || null, comNT, semanas: (S0.prod || []).map(([d, p]) => { let e = precoMes.get(d.slice(0, 7)), est = false;
       if (e == null && ultExp && d.slice(0, 7) > ultExp.d) { e = ultExp.preco; est = true; }
-      return { d, prod: p, exp: e == null ? null : e, inf: e == null ? null : e * fI, sup: e == null ? null : e * fS, agio: e == null ? null : e / p - 1, est }; }) };
+      return comNT({ d, prod: p, exp: e == null ? null : e, inf: e == null ? null : e * fI, sup: e == null ? null : e * fS, agio: e == null ? null : e / p - 1, est }); }) };
     // ---- Argentina (APEA, US$/t) × Paraguai (SENACSA, US$/kg) por destino
     const pares = [["Chile", 2, "CHILE"], ["Israel", 3, "ISRAEL"], ["EUA", 4, "ESTADOS UNIDOS DE AMERICA"], ["China (AR) × Taiwan (PY)", 5, "TAIWAN"]];
     R.nowcast = pares.map(([nome, i, k]) => ({ nome, ar: (S0.apea || []).map((r) => [r[0], r[i] > 0 ? r[i] / 1000 : null]).filter((q) => q[1] != null),

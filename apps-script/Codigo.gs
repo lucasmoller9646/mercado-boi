@@ -2,7 +2,7 @@
  * Mercado do Boi — ponte de dados (Google Apps Script, app da Web).
  *
  * Serve em JSON, somente leitura, as colunas necessárias das planilhas internas
- * (compras de reposição, resultados do confinamento, matérias-primas e câmbio do BCP) para o painel
+ * (compras de reposição, resultados do confinamento, matérias-primas, câmbio do BCP e travas de câmbio) para o painel
  * publicado no GitHub Pages. As planilhas continuam privadas: quem lê é a conta que
  * implanta este script. Nomes de fornecedores, facturas, guías e links não são enviados.
  *
@@ -17,7 +17,7 @@
  *           <URL do app>?k=<chave>&fresco=1   → ignora o cache
  */
 
-var VERSAO = '2026-11-27c';
+var VERSAO = '2026-12-16a';
 var CACHE_MINUTOS = 15;
 
 var FONTES = {
@@ -56,6 +56,12 @@ var FONTES = {
     id: '1UTd1ImU9o5oFeZn_n8oeGHchA4YEzciP-bwMRjTF3J0', abas: '^CONTRA[A-Z]*\\s+MAIZ\\s+SECO',
     colunas: ['AÑO', 'FECHA', 'PRODUCTO', 'CANTIDAD', 'PRECIO USD/TON', 'ESTADO DEL CONTRATO', 'FLETE A CARGO DE'],
     obrigatoria: 'FECHA'
+  },
+  // travas de câmbio (NDF): planilha "Mercado do Boi - Travas de câmbio (NDF)", uma linha por contrato
+  ndf: {
+    id: '1urobokNAHBcpOqc6DVc5Wpal_enC4V4cJgWAObW9cG0', aba: 'NDF',
+    colunas: ['N', 'Data da contratação', 'Spot na contratação', 'Taxa travada', 'Vencimento', 'Volume USD', 'Situação', 'Câmbio da liquidação'],
+    obrigatoria: 'Vencimento'
   },
   milho_contratos: {
     id: '1UTd1ImU9o5oFeZn_n8oeGHchA4YEzciP-bwMRjTF3J0', aba: 'Contratos Materia Prima',

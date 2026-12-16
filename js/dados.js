@@ -147,20 +147,23 @@
   // Planilha de atualização manual (os números saem num canal de WhatsApp). Cada aba que não abrir cai no retrato data/senacsa.json.
   async function senacsa() {
     const P = CFG.planilhas.senacsa, n = (v) => (v == null || v === "" ? null : C.num(v));
-    const abas = ["Abate mensal", "Exportação", "Preço ao produtor", "Argentina APEA", "Parâmetros", "Abate anual 1990-2005"];
-    const [ab, ex, pr, ar, pa, an] = await Promise.all(abas.map((a) => gviz(P.id, a, { cabecalhos: 1 }).catch(() => null)));
+    const abas = ["Abate mensal", "Exportação", "Preço ao produtor", "Argentina APEA", "Parâmetros", "Abate anual 1990-2005", "Novillo Tipo (APPEC)"];
+    const [ab, ex, pr, ar, pa, an, nt] = await Promise.all(abas.map((a) => gviz(P.id, a, { cabecalhos: 1 }).catch(() => null)));
     let arq = null;
     const doArquivo = async () => { if (!arq) arq = await pegar("data/senacsa.json?t=" + Math.floor(Date.now() / 36e5), "json", 20000).catch(() => ({})); return arq; };
-    const out = { fonte: "planilha", falhas: abas.filter((_, i) => ![ab, ex, pr, ar, pa, an][i]) };
+    const out = { fonte: "planilha", falhas: abas.filter((_, i) => ![ab, ex, pr, ar, pa, an, nt][i]) };
     out.abate = ab ? ab.linhas.map((l) => l.slice(0, 10).map(n)).filter((l) => l[0] > 1900 && l[1] >= 1 && l[1] <= 12) : (await doArquivo()).abate || [];
     out.exp = ex ? ex.linhas.map((l) => [C.data(l[0]), String(l[1] == null ? "" : l[1]).trim(), n(l[2]), n(l[3])]).filter((l) => l[0] && l[1] && !/^total/i.test(l[1]) && l[2] != null).map((l) => [l[0].slice(0, 7), l[1], l[2], l[3]])
       : (await doArquivo()).exp || [];
     out.prod = pr ? pr.linhas.map((l) => [C.data(l[0]), n(l[1])]).filter((l) => l[0] && l[1] > 0) : (await doArquivo()).prod || [];
     out.apea = ar ? ar.linhas.map((l) => [C.data(l[0])].concat(l.slice(1, 6).map(n))).filter((l) => l[0]) : (await doArquivo()).apea || [];
+    // Novillo Tipo da APPEC (mensal, USD/cab): valor do novilho, custo de compra do gado e recupero de IVA
+    out.nt = nt ? nt.linhas.map((l) => [C.data(l[0]), n(l[1]), n(l[2]), n(l[3])]).filter((l) => l[0] && l[1] > 0 && l[2] > 0).map((l) => [l[0].slice(0, 7), l[1], l[2], l[3] || 0])
+      : (await doArquivo()).nt || [];
     out.anual = an ? an.linhas.map((l) => l.slice(0, 3).map(n)).filter((l) => l[0] > 1900) : (await doArquivo()).anual || [];
     if (pa) {
       const v = (pre) => { const l = pa.linhas.find((q) => String(q[0] || "").toLowerCase().startsWith(pre)); return l ? n(l[1]) : null; };
-      out.par = { fInf: v("fator do limite inferior"), fSup: v("fator do limite superior"), destinos: pa.linhas.filter((q) => /^destino/i.test(String(q[0] || "")) && q[1]).map((q) => String(q[1]).trim()) };
+      out.par = { fInf: v("fator do limite inferior"), fSup: v("fator do limite superior"), ntKg: v("novillo tipo: kg"), ntPInf: v("novillo tipo: percentil do piso"), ntPSup: v("novillo tipo: percentil do teto"), ntDesde: v("novillo tipo: ano inicial"), destinos: pa.linhas.filter((q) => /^destino/i.test(String(q[0] || "")) && q[1]).map((q) => String(q[1]).trim()) };
     } else out.par = (await doArquivo()).par || {};
     if (!out.abate.length && !out.exp.length) { marca("senacsa", "erro", "sem abate e exportação"); return null; }
     if (!ab || !ex) out.fonte = "arquivo";
@@ -257,7 +260,7 @@
   }
 
   async function ypoti(url, chave) {
-    const vazio = { compras: [], vendas: [], milho: [], contratosMilho: [], cambioBcp: [], ligado: false };
+    const vazio = { compras: [], vendas: [], milho: [], contratosMilho: [], cambioBcp: [], ndf: [], ligado: false };
     if (!url) { marca("ypoti", "desligado", "ponte não configurada"); marca("bcp", "desligado", "ponte não configurada"); return vazio; }
     // a chave fica no navegador; dentro do portal ypoti.com/apps o navegador guarda à parte, então é preciso colar a chave lá também
     if (!chave) { const msg = "entre com o usuário do Ypoti Campo (engrenagem)"; marca("ypoti", "erro", msg); marca("bcp", "erro", msg); return vazio; }
@@ -265,7 +268,7 @@
     try {
       const j = await pegar(url + (url.indexOf("?") < 0 ? "?" : "&") + "k=" + encodeURIComponent(chave || ""), "json", 90000);
       if (!j.ok) throw new Error(j.erro === "chave" ? "chave de acesso incorreta" : (j.mensagem || "erro na ponte"));
-      const out = { compras: [], vendas: [], milho: [], contratosMilho: [], cambioBcp: [], ligado: true };
+      const out = { compras: [], vendas: [], milho: [], contratosMilho: [], cambioBcp: [], ndf: [], ligado: true };
       const avisos = [];
 
       // ---- compras de reposição (planilha em formato es: 1.234.567,89 quando vier como texto)
@@ -336,6 +339,13 @@
       const ultEntrega = out.milho.length ? out.milho[out.milho.length - 1].d : "0000";
       for (const c of out.contratosMilho) if (c.d > ultEntrega && c.t > 0) out.milho.push({ d: c.d, usd: c.usd, t: c.t, posto: null, prod: c.prod, contrato: true });
       out.milho.sort((a, b) => (a.d < b.d ? -1 : 1));
+      // ---- travas de câmbio (NDF): só chegam pela ponte (dado da empresa); a fonte existe a partir da ponte 2026-12-16a
+      t = tabela(j.fontes.ndf);
+      if (t) for (const l of t.linhas) {
+        const venc = C.data(l[t.c("Vencimento")]), taxa = C.num(l[t.c("Taxa travada")]), vol = C.num(l[t.c("Volume USD")]); if (!venc || !(taxa > 0) || !(vol > 0)) continue;
+        const nn = (k) => { const v = l[t.c(k)]; return v == null || v === "" ? null : C.num(v); };
+        out.ndf.push({ n: nn("N"), dc: C.data(l[t.c("Data da contratação")]) || null, spot0: nn("Spot na contratação"), taxa, venc, vol, sit: String(l[t.c("Situação")] || "").trim().toLowerCase(), liq: nn("Câmbio da liquidação") });
+      }
       out.cambioBcp = lerCambio(j.fontes.cambio_bcp);
       const uc = out.cambioBcp[out.cambioBcp.length - 1];
       marca("bcp", uc ? "ok" : "erro", uc ? "corte de " + uc.h + " · " + uc.d.slice(8) + "/" + uc.d.slice(5, 7) : "planilha do câmbio não respondeu");
