@@ -524,6 +524,16 @@
       let vol = 0, rec = 0; for (const q of porPais.values()) { vol += q[0]; rec += q[1]; }
       mens.push({ d, a, m, porPais, vol, rec, preco: vol > 0 ? rec / vol : null, cumTot: [...cum.get(d).values()].reduce((t, q) => [t[0] + q[0], t[1] + q[1]], [0, 0]) });
     }
+    // Acumulado que encolhe de um mês para o outro (set/2023 na base do SENACSA veio incompleto): o mês e o seguinte
+    // dariam preços sem sentido. Os dois passam a valer a média do bimestre, medida contra o último acumulado bom.
+    for (let i = 0; i + 1 < mens.length; i++) {
+      const x = mens[i], y = mens[i + 1];
+      if (!(x.vol <= 0) || x.m === 1 || y.a !== x.a || y.m !== x.m + 1) continue;
+      const base = cum.get(ym(x.a, x.m - 1)) || new Map(), porPais = new Map();
+      for (const [k, q] of cum.get(y.d)) { const b0 = base.get(k) || [0, 0]; porPais.set(k, [(q[0] - b0[0]) / 2, (q[1] - b0[1]) / 2]); }
+      let vol = 0, rec = 0; for (const q of porPais.values()) { vol += q[0]; rec += q[1]; }
+      for (const w of [x, y]) Object.assign(w, { porPais, vol, rec, preco: vol > 0 ? rec / vol : null, emenda: true });
+    }
     if (mens.length) {
       const mm = new Map(mens.map((x) => [x.d, x])), u = mens[mens.length - 1];
       const pega = (d, k) => { const x = mm.get(d); if (!x) return null; if (!k) return [x.vol, x.rec]; return x.porPais.get(k) || [0, 0]; };
