@@ -8,27 +8,27 @@
    "semanas": 1,
    "dias": 7,
    "alvo": "2026-12-22",
-   "var_pct": 0.206,
+   "var_pct": 0.21,
    "centro": 6332,
    "desvio_pct": 1.31,
    "desvio_normal_pct": 1.13,
    "faixa1": [
     6250,
-    6415
+    6416
    ],
    "faixa2": [
     6169,
     6500
    ],
-   "z": 0.157,
+   "z": 0.161,
    "direcao": "alta",
    "nivel": "moderado",
    "prob_acerto": 0.62,
    "estado": "ligado",
    "selo": "fraca_comprovada",
-   "ridge_pct": 0.197,
-   "rf_pct": 0.214,
-   "media_pct": 0.206,
+   "ridge_pct": 0.206,
+   "rf_pct": 0.215,
+   "media_pct": 0.21,
    "ganho_260": 0.041,
    "chave_ligada_pct": 93.1,
    "parcelas_ridge": {
@@ -36,10 +36,10 @@
     "brl13p": 0.032,
     "brl13": 0.032,
     "saz": -0.024,
-    "sp4": 0.019,
+    "sp4": 0.023,
     "tend": 0.017,
     "infl3": 0.016,
-    "vixniv": 0.012
+    "vixniv": 0.013
    }
   },
   {
@@ -47,27 +47,27 @@
    "semanas": 4,
    "dias": 30,
    "alvo": "2027-01-12",
-   "var_pct": 0.869,
-   "centro": 6374,
+   "var_pct": 0.888,
+   "centro": 6375,
    "desvio_pct": 2.75,
    "desvio_normal_pct": 2.47,
    "faixa1": [
-    6201,
-    6552
+    6202,
+    6553
    ],
    "faixa2": [
-    6032,
-    6735
+    6034,
+    6736
    ],
-   "z": 0.315,
+   "z": 0.322,
    "direcao": "alta",
    "nivel": "forte",
    "prob_acerto": 0.74,
    "estado": "ligado",
    "selo": "moderada_comprovada",
-   "ridge_pct": 0.77,
-   "rf_pct": 0.968,
-   "media_pct": 0.869,
+   "ridge_pct": 0.791,
+   "rf_pct": 0.985,
+   "media_pct": 0.888,
    "ganho_260": 0.305,
    "chave_ligada_pct": 73.3,
    "parcelas_ridge": {
@@ -75,8 +75,8 @@
     "brl13p": 0.115,
     "brl13": 0.109,
     "tend": 0.062,
+    "sp4": 0.059,
     "infl3": 0.052,
-    "sp4": 0.048,
     "mom13": 0.037,
     "difj": -0.035
    }
@@ -86,27 +86,27 @@
    "semanas": 9,
    "dias": 60,
    "alvo": "2027-02-16",
-   "var_pct": 1.89,
-   "centro": 6439,
+   "var_pct": 1.93,
+   "centro": 6442,
    "desvio_pct": 4.58,
    "desvio_normal_pct": 4.2,
    "faixa1": [
-    6151,
-    6741
+    6153,
+    6744
    ],
    "faixa2": [
-    5875,
-    7058
+    5878,
+    7060
    ],
-   "z": 0.412,
+   "z": 0.421,
    "direcao": "alta",
    "nivel": "forte",
    "prob_acerto": 0.74,
    "estado": "ligado",
    "selo": "moderada_comprovada",
-   "ridge_pct": 1.348,
-   "rf_pct": 2.431,
-   "media_pct": 1.89,
+   "ridge_pct": 1.377,
+   "rf_pct": 2.482,
+   "media_pct": 1.93,
    "ganho_260": 0.113,
    "chave_ligada_pct": 79.2,
    "parcelas_ridge": {
@@ -117,7 +117,7 @@
     "tend": 0.091,
     "difj": -0.088,
     "mom13": 0.08,
-    "saz": -0.064
+    "sp4": 0.07
    }
   },
   {
@@ -143,9 +143,9 @@
    "prob_acerto": null,
    "estado": "apagado",
    "selo": "instavel",
-   "ridge_pct": 1.694,
-   "rf_pct": 2.698,
-   "media_pct": 2.196,
+   "ridge_pct": 1.731,
+   "rf_pct": 2.746,
+   "media_pct": 2.239,
    "ganho_260": -0.258,
    "chave_ligada_pct": 64.6,
    "parcelas_ridge": {
@@ -179,7 +179,7 @@
   "horizonte": "7 dias",
   "direcao": "alta",
   "nivel": "moderado",
-  "z": 0.157,
+  "z": 0.161,
   "prob_acerto": 0.62,
   "estado": "ligado"
  },
@@ -329,12 +329,12 @@
   "brl13": 11.678,
   "brl13p": 11.678,
   "dem13": 5.082,
-  "vix1": 11.987,
-  "vixniv": 29.567,
-  "embl4": 16.158,
-  "embpy13": 39.635,
-  "sp4": -4.971,
-  "ust13": -12.0,
+  "vix1": 15.146,
+  "vixniv": 32.666,
+  "embl4": 20.044,
+  "embpy13": 43.085,
+  "sp4": -6.284,
+  "ust13": -14.0,
   "infl1": 0.141,
   "infl3": 0.0,
   "difj": 1.62,
@@ -346,21 +346,21 @@
   "saz_60d": -0.534,
   "saz_90d": -1.441
  },
- "gerado": "2026-12-15T17:11:48Z",
+ "gerado": "2026-12-16T08:15:20Z",
  "falhas": {},
  "ultimo_dado": {
   "brl": "2026-12-15",
   "dem": "2026-12-11",
-  "ust10": "2026-12-11",
-  "vix": "2026-12-14",
-  "sp500": "2026-12-14",
-  "embl": "2026-12-11",
-  "embpy": "2026-12-11",
+  "ust10": "2026-12-14",
+  "vix": "2026-12-15",
+  "sp500": "2026-12-15",
+  "embl": "2026-12-14",
+  "embpy": "2026-12-14",
   "cpi_py": "2026-09-30",
   "cpi_us": "2026-11-30",
   "fed": "2026-11-30",
   "tpm": "2026-11-30",
   "reservas": "2026-07-31"
  },
- "segundos": 525
+ "segundos": 517
 }
