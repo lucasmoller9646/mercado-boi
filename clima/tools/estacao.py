@@ -98,6 +98,32 @@ def resumir(leituras):
     return [fecha(k, dias[k], True) for k in sorted(dias)], [fecha(k, horas[k], False) for k in sorted(horas)]
 
 
+def diagnostico(leituras):
+    """Chuva por dia calculada de quatro jeitos, para comparar com o servidor (só números, nada de chaves)."""
+    v = {}
+    ant = None
+    for x in leituras:
+        d = x["t"].astimezone(FUSO).date().isoformat()
+        o = v.setdefault(d, {"n": 0, "a": 0.0, "b": 0.0, "dmax": 0.0, "dult": None, "gap": 0})
+        o["n"] += 1
+        if ant is not None and x["chuvaTotal"] is not None and ant["chuvaTotal"] is not None:
+            dif = x["chuvaTotal"] - ant["chuvaTotal"]
+            seg = (x["t"] - ant["t"]).total_seconds()
+            if 0 < dif < 150:
+                o["b"] += dif
+                if seg <= 1800:
+                    o["a"] += dif
+                else:
+                    o["gap"] += 1
+        if x["chuvaDia"] is not None:
+            o["dmax"] = max(o["dmax"], x["chuvaDia"]); o["dult"] = x["chuvaDia"]
+        ant = x
+    print("DIAG dia n atual sem_limite dailyrain_max dailyrain_ultimo saltos>30min")
+    for d in sorted(v):
+        o = v[d]
+        print("DIAG %s %d %.1f %.1f %.1f %s %d" % (d, o["n"], o["a"], o["b"], o["dmax"], "-" if o["dult"] is None else "%.1f" % o["dult"], o["gap"]))
+
+
 def main():
     chaves = (os.environ.get("AMBIENT_API_KEY", "").strip(), os.environ.get("AMBIENT_APP_KEY", "").strip())
     if not all(chaves):
@@ -136,6 +162,8 @@ def main():
     if not leituras:
         raise SystemExit("Estação: nenhuma leitura no período")
     dias, horas = resumir(leituras)
+    if os.environ.get("CLIMA_DIAGNOSTICO"):
+        diagnostico(leituras)
     primeiro = leituras[0]["t"].astimezone(FUSO).date().isoformat()
     for x in dias:
         if x["d"] == primeiro and x["d"] in feitos and feitos[x["d"]]["n"] >= x["n"]:
