@@ -29,12 +29,13 @@
 
   /** Série observada dia a dia: estação quando o dia tem leituras suficientes; senão a API pública. */
   function observado(D) {
-    const mapa = new Map(D.obs.dias), E = D.est || {}, min = CFG.estacao.minLeituras;
+    // Mesma regra do "Clima por período" do servidor: o dia é da estação com pelo menos 20 horas medidas (hora = 6 leituras)
+    // ou 200 das 288 leituras; os índices de conforto hora a hora só contam nos dias com as 20 horas. Senão, Open-Meteo.
+    const mapa = new Map(D.obs.dias), E = D.est || {}, min = CFG.estacao.minLeituras, minH = CFG.estacao.minHorasDia;
     (E.diario || []).forEach((x) => {
-      const cheio = x.n >= min && x.d >= CFG.estacao.desde, hoje = x.d === D.hoje;
-      if (!cheio && !hoje) return;
-      if (hoje && !cheio && x.n < 12) return;
-      mapa.set(x.d, { d: x.d, chuva: x.chuva, tmax: x.tmax, tmin: x.tmin, ur: x.ur, vento: x.vento, rajada: x.rajada, tmaxH: x.tmaxH, tminH: x.tminH, fonte: "estacao", parcial: hoje && !cheio, n: x.n });
+      const horas = x.horas == null ? 0 : x.horas, cheio = x.d >= CFG.estacao.desde && (horas >= minH || x.n >= min);
+      if (!cheio) return;
+      mapa.set(x.d, { d: x.d, chuva: x.chuva, tmax: x.tmax, tmin: x.tmin, ur: x.ur, vento: x.vento, rajada: x.rajada, tmaxH: x.tmaxH, tminH: x.tminH, fonte: "estacao", conforto: horas >= minH, n: x.n, horas });
     });
     const dias = [...mapa.keys()].sort(); if (!dias.length) return { serie: [], mapa };
     const serie = []; for (let d = dias[0]; d <= D.hoje; d = soma(d, 1)) serie.push(mapa.get(d) || { d, chuva: null, tmax: null, tmin: null, fonte: null });
@@ -46,15 +47,15 @@
   // ------------------------------------------------------------------ conforto térmico do gado
   const K = CFG.conforto;
   /** ITU clássico (temperatura × umidade): 0,8·T + UR·(T − 14,4) + 46,4, com T em °C e UR em fração. */
-  const itu = (t, ur) => (t == null || ur == null ? null : 0.8 * t + (ur / 100) * (t - 14.4) + 46.4);
+  /** ITU (NRC 1971), a mesma conta do servidor: (1,8·T + 32) − (0,55 − 0,0055·UR)·(1,8·T − 26). */
+  const itu = (t, ur) => (t == null || ur == null ? null : 1.8 * t + 32 - (0.55 - 0.0055 * ur) * (1.8 * t - 26));
   /** Temperatura de globo negro estimada pela temperatura do ar e a radiação solar (MLA B.FLT.0387). */
   const globo = (t, rad) => 1.33 * t - 2.65 * Math.sqrt(Math.max(0, t)) + 3.21 * Math.log10((rad || 0) + 1) + 3.5;
-  /** HLI (Gaughan et al. 2008): duas equações, acima e abaixo de 25 °C de globo negro, ligadas por uma transição suave. Vento em m/s, UR em %. */
+  /** HLI (Gaughan et al. 2008): equação "quente" acima de 25 °C de globo negro e "amena" abaixo (troca seca, como o servidor). Vento em m/s, UR em %. */
   function hli(t, ur, ventoMs, rad) {
     if (t == null || ur == null) return null;
     const bg = globo(t, rad), ws = Math.max(0, ventoMs == null ? 2 : ventoMs);
-    const quente = 8.62 + 0.38 * ur + 1.55 * bg - 0.5 * ws + Math.exp(2.4 - ws), ameno = 10.66 + 0.28 * ur + 1.3 * bg - ws, s = 1 / (1 + Math.exp(-(bg - 25) / 2.25));
-    return ameno + (quente - ameno) * s;
+    return bg > 25 ? 8.62 + 0.38 * ur + 1.55 * bg - 0.5 * ws + Math.exp(2.4 - ws) : 10.66 + 0.28 * ur + 1.3 * bg - ws;
   }
   /** Acrescenta ITU, HLI e a carga acumulada (AHL) de cada genótipo às horas, em ordem de tempo. */
   function conforto(horas) {

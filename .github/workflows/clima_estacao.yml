@@ -38,7 +38,7 @@ jobs:
           DIAS: ${{ github.event.inputs.dias }}
         run: |
           export CLIMA_SAIDA="$RUNNER_TEMP/clima"
-          if [ -n "$DIAS" ]; then CLIMA_DIAGNOSTICO=1 python clima/tools/estacao.py "--dias=$DIAS"; else python clima/tools/estacao.py; fi
+          if [ -n "$DIAS" ]; then python clima/tools/estacao.py "--dias=$DIAS"; else python clima/tools/estacao.py; fi
       - name: Publicar no ramo clima-dados
         run: |
           cd "$RUNNER_TEMP/clima"

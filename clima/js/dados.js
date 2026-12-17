@@ -100,16 +100,21 @@
   // ------------------------------------------------------------------ observado (API pública)
   async function observado() {
     marca("publico", "atualizando", "consultando");
-    const hoje = hojeIso(), v = VARS.join(","), dias = new Map(); let horas = null, fonte = [];
-    const poe = (d, fonteDia) => d.dias.forEach((dia, i) => { if (dia > hoje) return; const c = d.chuva[0][i], tx = d.tmax[0] && d.tmax[0][i], tn = d.tmin[0] && d.tmin[0][i];
-      if (c == null && tx == null) return; const ant = dias.get(dia) || {}; dias.set(dia, { d: dia, chuva: c, tmax: tx, tmin: tn, ur: ant.ur, vento: ant.vento, fonte: fonteDia }); });
-    // 1) reserva gravada pelo robô (NASA POWER)
+    const hoje = hojeIso(), dias = new Map(); let horas = null, fonte = [];
+    // 1) reserva gravada pelo robô (NASA POWER): só vale onde a Open-Meteo não responder
     let hist = null;
     try { hist = await local("historico"); (hist.diario || []).forEach((x) => dias.set(x[0], { d: x[0], chuva: x[1], tmax: x[2], tmin: x[3], ur: x[4], vento: x[5], fonte: "power" })); fonte.push("NASA POWER"); } catch (e) { /* segue */ }
-    // 2) Open-Meteo: arquivo (2 anos) e os últimos 92 dias da análise dos modelos
+    // 2) Open-Meteo exatamente como o servidor (fechamento/clima.py): mesmo ponto e variáveis; arquivo histórico até hoje − 6
+    //    e, depois disso, a previsão com past_days. A umidade média e o vento máximo do dia dão o ITU dos dias sem a estação.
+    const VD = "temperature_2m_max,temperature_2m_min,precipitation_sum,relative_humidity_2m_mean,wind_speed_10m_max";
+    const lista = (j) => { const d = j && j.daily; if (!d || !d.time) throw new Error("resposta sem dias");
+      const v = (k, i) => (d[k] && d[k][i] != null && isFinite(d[k][i]) ? +d[k][i] : null);
+      return { lista: d.time.map((t, i) => ({ d: t, tmax: v("temperature_2m_max", i), tmin: v("temperature_2m_min", i), chuva: v("precipitation_sum", i), ur: v("relative_humidity_2m_mean", i), vento: v("wind_speed_10m_max", i) })) }; };
+    const poe = (r, de, ate) => r.lista.forEach((x) => { if (x.d < de || x.d > ate || (x.tmax == null && x.chuva == null)) return; dias.set(x.d, Object.assign({ fonte: "om" }, x)); });
     const tenta = async (f) => { try { await f(); return true; } catch (e) { console.warn("[Clima] observado: " + e.message); return false; } };
-    const okArq = await tenta(async () => poe(await om("arq:" + hoje, consulta(OM.arq, Object.assign(ponto(), { daily: v, start_date: somaDias(hoje, -760), end_date: somaDias(hoje, -3) })), 12 * 60, diario), "om"));
-    const okRec = await tenta(async () => poe(await om("rec", consulta(OM.prev, Object.assign(ponto(), { daily: v, past_days: 92, forecast_days: 1 })), 55, diario), "om"));
+    const limArq = somaDias(hoje, -6), iniPrev = somaDias(hoje, -5);
+    const okArq = await tenta(async () => poe(await om("obsArq:" + hoje, consulta(OM.arq, Object.assign(ponto(), { daily: VD, start_date: somaDias(hoje, -760), end_date: limArq })), 12 * 60, lista), "0000", limArq));
+    const okRec = await tenta(async () => poe(await om("obsRec", consulta(OM.prev, Object.assign(ponto(), { daily: VD, past_days: 6, forecast_days: 1 })), 55, lista), iniPrev, hoje));
     // hora a hora: 7 dias para trás (gráficos e conforto do gado) e 7 para a frente (conforto previsto)
     await tenta(async () => { horas = await om("horas2", consulta(OM.prev, Object.assign(ponto(), { hourly: HV, past_days: 7, forecast_days: 8 })), 55, (j) => {
       const h = j.hourly; if (!h || !h.time) throw new Error("resposta sem horas");

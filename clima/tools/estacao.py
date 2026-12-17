@@ -11,7 +11,13 @@ As duas chaves NUNCA ficam no repositório: vêm dos segredos do GitHub Actions
 API: https://rt.ambientweather.net/v1/devices (lista e última leitura) e /v1/devices/{mac}?limit=288&endDate=… (até 288
 leituras por chamada, da mais nova para a mais antiga). Limite da Ambient: 1 chamada por segundo.
 A API responde em unidades imperiais; aqui vira °C, mm, km/h e hPa. Dia = dia civil do Paraguai (UTC−3 fixo).
-Chuva do dia = soma dos aumentos do acumulado total (totalrainin), que não zera à meia-noite.
+Mesmas contas do servidor da Ypoti (fechamento/estacao.py e o "Clima por período"), para os números baterem:
+- cada leitura com 2 casas decimais nas unidades métricas;
+- chuva = soma de todos os aumentos do acumulado total (totalrainin) entre leituras seguidas, mesmo com buraco entre elas
+  (a chuva caída no buraco é chuva medida pelo pluviômetro); queda = acumulado zerado, recomeça dali; o dia começa
+  da última leitura do dia anterior;
+- hora válida = pelo menos 6 leituras; "horas" do dia = horas válidas (o painel usa a estação no dia com ≥ 20 horas
+  ou ≥ 200 leituras); médias horárias guardadas com 2 casas.
 """
 import datetime as dt, json, os, sys, time, urllib.parse, urllib.request
 
@@ -23,6 +29,7 @@ INICIO = dt.date(2026, 12, 1)        # a estação começou a transmitir em 01/1
 LEITURAS_DIA = 288                   # uma a cada 5 minutos
 MAX_DIAS = 800                       # dias guardados no arquivo
 HORAS = 96                           # horas recentes guardadas hora a hora
+MIN_LEITURAS_HORA = 6                # hora válida (como o servidor)
 
 c_de_f = lambda f: None if f is None else (f - 32) * 5 / 9
 mm_de_in = lambda x: None if x is None else x * 25.4
@@ -47,13 +54,16 @@ def chamar(caminho, chaves, **par):
 
 
 def leitura(r):
-    """Uma leitura da API em unidades métricas."""
+    """Uma leitura da API em unidades métricas, com 2 casas decimais (como o servidor)."""
     t = dt.datetime.fromtimestamp(r["dateutc"] / 1000, dt.timezone.utc)
-    g = r.get
-    return {"t": t, "temp": c_de_f(g("tempf")), "ur": g("humidity"), "orvalho": c_de_f(g("dewPoint")), "sens": c_de_f(g("feelsLike")),
-            "vento": kmh_de_mph(g("windspeedmph")), "vento2": kmh_de_mph(g("windspdmph_avg2m")), "vento10": kmh_de_mph(g("windspdmph_avg10m")), "rajada": kmh_de_mph(g("windgustmph")), "dir": g("winddir"),
+    def g(k):
+        v = r.get(k)
+        return float(v) if isinstance(v, (int, float)) else None
+    out = {"t": t, "temp": c_de_f(g("tempf")), "ur": g("humidity"), "orvalho": c_de_f(g("dewPoint")), "sens": c_de_f(g("feelsLike")),
+            "vento": kmh_de_mph(g("windspeedmph")), "rajada": kmh_de_mph(g("windgustmph")), "dir": g("winddir"),
             "pressao": hpa_de_inhg(g("baromrelin")), "rad": g("solarradiation"), "uv": g("uv"),
             "chuvaTotal": mm_de_in(g("totalrainin")), "chuvaHora": mm_de_in(g("hourlyrainin")), "chuvaDia": mm_de_in(g("dailyrainin"))}
+    return {k: (round(v, 2) if isinstance(v, float) and k != "t" else v) for k, v in out.items()}
 
 
 def media(v):
@@ -67,16 +77,16 @@ def arr(x, n=1):
 
 def resumir(leituras):
     """Leituras em ordem de tempo → resumos por dia e por hora (hora local)."""
-    dias, horas, ant = {}, {}, None
+    dias, horas, ultimo_total = {}, {}, None
     for x in leituras:
         loc = x["t"].astimezone(FUSO)
         d, h = loc.date().isoformat(), loc.strftime("%Y-%m-%dT%H:00")
         ganho = 0.0
-        if ant is not None and x["chuvaTotal"] is not None and ant["chuvaTotal"] is not None:
-            dif = x["chuvaTotal"] - ant["chuvaTotal"]
-            # aumento só conta entre leituras vizinhas (até 30 min); queda = contador zerado
-            if 0 < dif < 150 and (x["t"] - ant["t"]).total_seconds() <= 1800:
-                ganho = dif
+        if x["chuvaTotal"] is not None:
+            # todo aumento conta, mesmo depois de um buraco nas leituras; queda = acumulado zerado (recomeça dali)
+            if ultimo_total is not None and x["chuvaTotal"] > ultimo_total:
+                ganho = x["chuvaTotal"] - ultimo_total
+            ultimo_total = x["chuvaTotal"]
         for chave, bolsa in ((d, dias), (h, horas)):
             b = bolsa.setdefault(chave, {"n": 0, "chuva": 0.0, "temp": [], "ur": [], "vento": [], "rajada": [], "rad": [], "pressao": [], "tmax": None, "tmin": None})
             b["n"] += 1; b["chuva"] += ganho
@@ -87,90 +97,21 @@ def resumir(leituras):
                     b["tmax"] = (x["temp"], loc.strftime("%H:%M"))
                 if b["tmin"] is None or x["temp"] < b["tmin"][0]:
                     b["tmin"] = (x["temp"], loc.strftime("%H:%M"))
-        ant = x
     def fecha(k, b, dia):
-        o = {"d" if dia else "h": k, "n": b["n"], "chuva": arr(b["chuva"]), "tmed": arr(media(b["temp"])), "ur": arr(media(b["ur"]), 0),
-             "vento": arr(media(b["vento"])), "rajada": arr(max([v for v in b["rajada"] if v is not None], default=None)), "rad": arr(media(b["rad"]), 0)}
+        c = 1 if dia else 2      # o dia guarda 1 casa; a hora, 2 (os índices de conforto saem das médias horárias)
+        o = {"d" if dia else "h": k, "n": b["n"], "chuva": arr(b["chuva"]), "tmed": arr(media(b["temp"]), c), "ur": arr(media(b["ur"]), c),
+             "vento": arr(media(b["vento"]), c), "rajada": arr(max([v for v in b["rajada"] if v is not None], default=None)), "rad": arr(media(b["rad"]), c)}
         o.update(tmax=arr(b["tmax"][0]) if b["tmax"] else None, tmin=arr(b["tmin"][0]) if b["tmin"] else None)
         if dia:
             o.update(tmaxH=b["tmax"][1] if b["tmax"] else None, tminH=b["tmin"][1] if b["tmin"] else None, pressao=arr(media(b["pressao"])))
         return o
-    return [fecha(k, dias[k], True) for k in sorted(dias)], [fecha(k, horas[k], False) for k in sorted(horas)]
-
-
-def diagnostico(leituras):
-    """Chuva por dia calculada de quatro jeitos, para comparar com o servidor (só números, nada de chaves)."""
-    v = {}
-    ant = None
-    for x in leituras:
-        d = x["t"].astimezone(FUSO).date().isoformat()
-        o = v.setdefault(d, {"n": 0, "a": 0.0, "b": 0.0, "dmax": 0.0, "dult": None, "gap": 0})
-        o["n"] += 1
-        if ant is not None and x["chuvaTotal"] is not None and ant["chuvaTotal"] is not None:
-            dif = x["chuvaTotal"] - ant["chuvaTotal"]
-            seg = (x["t"] - ant["t"]).total_seconds()
-            if 0 < dif < 150:
-                o["b"] += dif
-                if seg <= 1800:
-                    o["a"] += dif
-                else:
-                    o["gap"] += 1
-        if x["chuvaDia"] is not None:
-            o["dmax"] = max(o["dmax"], x["chuvaDia"]); o["dult"] = x["chuvaDia"]
-        ant = x
-    print("DIAG dia n atual sem_limite dailyrain_max dailyrain_ultimo saltos>30min")
-    for d in sorted(v):
-        o = v[d]
-        print("DIAG %s %d %.1f %.1f %.1f %s %d" % (d, o["n"], o["a"], o["b"], o["dmax"], "-" if o["dult"] is None else "%.1f" % o["dult"], o["gap"]))
-    # conforto: médias horárias sem arredondar (leituras com 2 casas, como o servidor), três ventos, HLI com troca seca ou suave
-    import math
-    hs = {}
-    for x in leituras:
-        k = x["t"].astimezone(FUSO).strftime("%Y-%m-%dT%H")
-        b = hs.setdefault(k, [])
-        b.append(x)
-    def r2(z):
-        return None if z is None else round(z, 2)
-    def med(b, c):
-        z = [r2(y[c]) for y in b if y.get(c) is not None]
-        return sum(z) / len(z) if z else None
-    def globo(t, r): return 1.33 * t - 2.65 * math.sqrt(max(0, t)) + 3.21 * math.log10((r or 0) + 1) + 3.5
-    def hli(t, ur, ws, r, seco):
-        bg = globo(t, r); ws = max(0, ws)
-        q = 8.62 + 0.38 * ur + 1.55 * bg - 0.5 * ws + math.exp(2.4 - ws); a = 10.66 + 0.28 * ur + 1.3 * bg - ws
-        if seco: return q if bg > 25 else a
-        s = 1 / (1 + math.exp(-(bg - 25) / 2.25)); return a + (q - a) * s
-    def cci(t, ur, ws, r):
-        e = (ur / 100) * 6.105 * math.exp(17.27 * t / (237.7 + t))
-        rh = e * (math.exp(0.00182 * ur + 1.8e-5 * t * ur)) * (0.000054 * t * t + 0.00192 * t - 0.0246) * (ur - 30)
-        wsc = -6.56 / (math.exp(1 / ((2.26 * ws + 0.23) ** 0.45) * (2.9 + 1.14e-6 * ws ** 2.5 - math.log(2.26 * ws + 0.33, 0.3)) ** -2)) - 0.00566 * ws * ws + 3.33
-        rad = 0.0076 * r - 0.00002 * r * t + 0.00005 * t * t * math.sqrt(r) + 0.1 * t - 2
-        return t + rh + wsc + rad
-    for campo in ("vento", "vento2", "vento10"):
-        for seco in (True, False):
-            aH = aZ = 0.0; hh = hz = 0; im = (0, ""); ah = (0, ""); az = (0, ""); cm = (0, "")
-            for k in sorted(hs):
-                b = hs[k]
-                if len(b) < 6: continue
-                t, ur, rad = med(b, "temp"), med(b, "ur"), med(b, "rad")
-                ws = med(b, {"vento": "vento", "vento2": "vento2", "vento10": "vento10"}[campo])
-                if t is None or ur is None: continue
-                ws = (ws or 0) / 3.6
-                h = hli(t, ur, ws, rad, seco)
-                def passo(a, lim): return max(0.0, a + (h - lim) if h > lim else (a + (h - 77) / 2 if h < 77 else a))
-                aH, aZ = passo(aH, 93), passo(aZ, 96)
-                if not ("2026-12-02" <= k[:10] <= "2026-12-15"): continue
-                hh += h > 93; hz += h > 96
-                i = 0.8 * t + ur / 100 * (t - 14.4) + 46.4
-                if i > im[0]: im = (round(i, 2), k)
-                try:
-                    c = cci(t, ur, ws, rad or 0)
-                    if c > cm[0]: cm = (round(c, 2), k)
-                except Exception:
-                    pass
-                if aH > ah[0]: ah = (round(aH, 2), k)
-                if aZ > az[0]: az = (round(aZ, 2), k)
-            print("DIAGC vento=%s seco=%s horas %d/%d ITU %s AHL %s %s CCI %s" % (campo, seco, hh, hz, im, ah, az, cm))
+    hs = [fecha(k, horas[k], False) for k in sorted(horas)]
+    validas = {}
+    for x in hs:
+        if x["n"] >= MIN_LEITURAS_HORA:
+            validas[x["h"][:10]] = validas.get(x["h"][:10], 0) + 1
+    ds = [dict(fecha(k, dias[k], True), horas=validas.get(k, 0)) for k in sorted(dias)]
+    return ds, hs
 
 
 def main():
@@ -211,11 +152,10 @@ def main():
     if not leituras:
         raise SystemExit("Estação: nenhuma leitura no período")
     dias, horas = resumir(leituras)
-    if os.environ.get("CLIMA_DIAGNOSTICO"):
-        diagnostico(leituras)
     primeiro = leituras[0]["t"].astimezone(FUSO).date().isoformat()
     for x in dias:
         if x["d"] == primeiro and x["d"] in feitos and feitos[x["d"]]["n"] >= x["n"]:
+            feitos[x["d"]].setdefault("horas", x["horas"])
             continue          # o primeiro dia da janela veio cortado: fica o resumo antigo, mais completo
         feitos[x["d"]] = x
     diario = [feitos[k] for k in sorted(feitos)][-MAX_DIAS:]

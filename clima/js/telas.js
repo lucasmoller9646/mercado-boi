@@ -197,7 +197,10 @@
     window.Dados.horas(C.soma(p.ini, -3), p.fim, D).then((hs) => { if (meu !== pedido) return;
       let c = C.conforto(hs).filter((x) => x.h >= p.ini + "T00:00");
       if (est.corte48 && c.length > 48) c = c.slice(-48);
-      est.horas = c; est.cdias = C.confortoDias(c); est.carregando = false; desenharTudo();
+      // como o servidor: conforto e carga acumulada só com as horas da estação (3 dias antes para a carga), nos dias com 20 horas medidas
+      const ce = C.conforto(hs.filter((x) => x.fonte === "estacao")).filter((x) => x.h >= p.ini + "T00:00"), cde = C.confortoDias(ce), cd = C.confortoDias(c);
+      est.dias.forEach((x) => { if (x.fonte === "estacao" && x.conforto && cde.has(x.d)) cd.set(x.d, cde.get(x.d)); });
+      est.horas = c; est.cdias = cd; est.cdiasEst = cde; est.carregando = false; desenharTudo();
     }).catch((e) => { if (meu !== pedido) return; console.warn("[Clima] horas do período: " + e.message); est.horas = []; est.cdias = new Map(); est.carregando = false; desenharTudo(); });
   }
   function desenharTudo() { kpisPeriodo(); desenharTemp(); desenharChuva(); desenharUrVento(); desenharItu(); desenharHli(); tabelaPeriodo(); }
@@ -226,18 +229,28 @@
     const chuvosos = com.filter((x) => x.chuva >= 1), maior = com.reduce((a, x) => (!a || x.chuva > a.chuva ? x : a), null);
     let seq = 0, maxSeq = 0, fimSeq = null; com.forEach((x) => { if (x.chuva < 1) { seq++; if (seq > maxSeq) { maxSeq = seq; fimSeq = x.d; } } else seq = 0; });
     const mx = S.filter((x) => x.tmax != null).reduce((a, x) => (!a || x.tmax > a.tmax ? x : a), null), mn = S.filter((x) => x.tmin != null).reduce((a, x) => (!a || x.tmin < a.tmin ? x : a), null);
-    const nEst = S.filter((x) => x.fonte === "estacao").length, nEstK = nEst, cd = est.cdias ? [...est.cdias.values()] : null;
-    const ituMx = cd && cd.filter((c) => c.ituMax != null).reduce((a, c) => (!a || c.ituMax > a.ituMax ? c : a), null), hH = cd ? cd.reduce((t, c) => t + c.hH, 0) : null, hZ = cd ? cd.reduce((t, c) => t + c.hZ, 0) : null;
-    const ahlH = cd ? Math.max(0, ...cd.map((c) => c.ahlH)) : null, ahlZ = cd ? Math.max(0, ...cd.map((c) => c.ahlZ)) : null, aguarde = est.carregando ? "calculando…" : "sem dados hora a hora";
+    const nEst = S.filter((x) => x.fonte === "estacao").length, nEstK = nEst;
+    // conforto como no "Clima por período" do servidor: só os dias da estação com 20 horas medidas, hora a hora;
+    // sem nenhum deles, o ITU do dia da Open-Meteo (máxima × umidade média) e sem HLI.
+    const diasConf = S.filter((x) => x.fonte === "estacao" && x.conforto), cd = est.cdiasEst ? diasConf.map((x) => est.cdiasEst.get(x.d)).filter(Boolean) : null;
+    const pico = (lista, k) => lista.reduce((a, c) => (c[k] != null && (!a || c[k] > a[k]) ? c : a), null);
+    const ituMx = cd && cd.length ? pico(cd, "ituMax") : null, hH = cd && cd.length ? cd.reduce((t, c) => t + c.hH, 0) : null, hZ = cd && cd.length ? cd.reduce((t, c) => t + c.hZ, 0) : null;
+    const aH = cd && cd.length ? pico(cd, "ahlH") : null, aZ = cd && cd.length ? pico(cd, "ahlZ") : null, aguarde = est.carregando ? "calculando…" : "só nos dias medidos pela estação";
+    const ituDia = !diasConf.length ? S.filter((x) => x.fonte !== "estacao" && x.tmax != null && x.ur != null).map((x) => ({ d: x.d, v: C.itu(x.tmax, x.ur) })).reduce((a, x) => (!a || x.v > a.v ? x : a), null) : null;
     kpis("kpis-periodo", [
       { rotulo: nEstK === 0 ? "Chuva no período · estimativa" : "Chuva no período", valor: tot, dec: 0, un: "mm", delta: tot != null && norm > 0 ? tot / norm - 1 : null, deltaTxt: F.pct(tot / norm - 1, 0, true), nota: "· normal " + F.n(norm) + " mm" },
       { rotulo: "Dias com chuva", valor: chuvosos.length, dec: 0, un: "de " + com.length, nota: maior && maior.chuva > 0 ? "maior: " + F.mm(maior.chuva) + " mm em " + F.dm(maior.d) : "nenhuma chuva" },
       { rotulo: "Maior sequência seca", valor: maxSeq, dec: 0, un: maxSeq === 1 ? "dia" : "dias", nota: fimSeq ? "até " + F.dm(fimSeq) + " · menos de 1 mm por dia" : "choveu todos os dias" },
       { rotulo: "Máxima do período", valor: mx && mx.tmax, dec: 1, un: "°C", nota: (mx ? F.dm(mx.d) + (mx.tmaxH ? " às " + mx.tmaxH : "") + " · " : "") + "média das máx. " + F.n(media(S.map((x) => x.tmax)), 1) + "°" },
       { rotulo: "Mínima do período", valor: mn && mn.tmin, dec: 1, un: "°C", nota: (mn ? F.dm(mn.d) + (mn.tminH ? " às " + mn.tminH : "") + " · " : "") + "média das mín. " + F.n(media(S.map((x) => x.tmin)), 1) + "°" },
-      cd && ituMx ? { rotulo: "ITU máximo", valor: ituMx.ituMax, dec: 1, nota: F.dm(ituMx.d) + " às " + ituMx.ituH + " · faixa de " + C.faixaItu(ituMx.ituMax) } : { rotulo: "ITU máximo", valor: null, nota: aguarde },
-      cd && cd.length ? { rotulo: "Horas de calor · híbrido / zebu", texto: F.n(hH) + " h / " + F.n(hZ) + " h", destaque: hH > 0, nota: "HLI > " + LIM_H + " / > " + LIM_Z + " · carga máx. " + F.n(ahlH) + " / " + F.n(ahlZ) }
+      ituMx ? { rotulo: "ITU máximo", valor: ituMx.ituMax, dec: 1, nota: F.dm(ituMx.d) + " às " + ituMx.ituH + " · estação, hora a hora · " + C.faixaItu(ituMx.ituMax) }
+        : ituDia ? { rotulo: "ITU máximo · estimativa", valor: ituDia.v, dec: 1, nota: F.dm(ituDia.d) + " · do dia (máxima × umidade média) · " + C.faixaItu(ituDia.v) }
+        : { rotulo: "ITU máximo", valor: null, nota: aguarde },
+      cd && cd.length ? { rotulo: "Horas de calor · híbrido / zebu", texto: F.n(hH) + " h / " + F.n(hZ) + " h", destaque: hH > 0, nota: "HLI > " + LIM_H + " / > " + LIM_Z + " · em " + cd.filter((c) => c.hH > 0).length + " dia(s)" }
         : { rotulo: "Horas de calor · híbrido / zebu", valor: null, nota: aguarde },
+      cd && cd.length ? { rotulo: "Carga acumulada máx. · híbrido / zebu", texto: F.n(aH ? aH.ahlH : 0, 1) + " / " + F.n(aZ ? aZ.ahlZ : 0, 1), destaque: (aH ? aH.ahlH : 0) >= 20,
+          nota: "AHL · " + (aH && aH.ahlH > 0 ? F.dm(aH.d) : "–") + " / " + (aZ && aZ.ahlZ > 0 ? F.dm(aZ.d) : "–") }
+        : { rotulo: "Carga acumulada máx. · híbrido / zebu", valor: null, nota: aguarde },
     ]);
     const elF = document.getElementById("p-fonte"), semEst = nEst === 0;
     elF.textContent = semEst ? "⚠ Sem a estação neste período: os números são estimativa de modelo, não medição" : nEst < S.length ? nEst + " de " + S.length + " dias medidos pela estação; os outros são estimativa de modelo" : "todos os " + S.length + " dias medidos pela estação";
