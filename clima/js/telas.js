@@ -226,11 +226,11 @@
     const chuvosos = com.filter((x) => x.chuva >= 1), maior = com.reduce((a, x) => (!a || x.chuva > a.chuva ? x : a), null);
     let seq = 0, maxSeq = 0, fimSeq = null; com.forEach((x) => { if (x.chuva < 1) { seq++; if (seq > maxSeq) { maxSeq = seq; fimSeq = x.d; } } else seq = 0; });
     const mx = S.filter((x) => x.tmax != null).reduce((a, x) => (!a || x.tmax > a.tmax ? x : a), null), mn = S.filter((x) => x.tmin != null).reduce((a, x) => (!a || x.tmin < a.tmin ? x : a), null);
-    const nEst = S.filter((x) => x.fonte === "estacao").length, cd = est.cdias ? [...est.cdias.values()] : null;
+    const nEst = S.filter((x) => x.fonte === "estacao").length, nEstK = nEst, cd = est.cdias ? [...est.cdias.values()] : null;
     const ituMx = cd && cd.filter((c) => c.ituMax != null).reduce((a, c) => (!a || c.ituMax > a.ituMax ? c : a), null), hH = cd ? cd.reduce((t, c) => t + c.hH, 0) : null, hZ = cd ? cd.reduce((t, c) => t + c.hZ, 0) : null;
     const ahlH = cd ? Math.max(0, ...cd.map((c) => c.ahlH)) : null, ahlZ = cd ? Math.max(0, ...cd.map((c) => c.ahlZ)) : null, aguarde = est.carregando ? "calculando…" : "sem dados hora a hora";
     kpis("kpis-periodo", [
-      { rotulo: "Chuva no período", valor: tot, dec: 0, un: "mm", delta: tot != null && norm > 0 ? tot / norm - 1 : null, deltaTxt: F.pct(tot / norm - 1, 0, true), nota: "· normal " + F.n(norm) + " mm" },
+      { rotulo: nEstK === 0 ? "Chuva no período · estimativa" : "Chuva no período", valor: tot, dec: 0, un: "mm", delta: tot != null && norm > 0 ? tot / norm - 1 : null, deltaTxt: F.pct(tot / norm - 1, 0, true), nota: "· normal " + F.n(norm) + " mm" },
       { rotulo: "Dias com chuva", valor: chuvosos.length, dec: 0, un: "de " + com.length, nota: maior && maior.chuva > 0 ? "maior: " + F.mm(maior.chuva) + " mm em " + F.dm(maior.d) : "nenhuma chuva" },
       { rotulo: "Maior sequência seca", valor: maxSeq, dec: 0, un: maxSeq === 1 ? "dia" : "dias", nota: fimSeq ? "até " + F.dm(fimSeq) + " · menos de 1 mm por dia" : "choveu todos os dias" },
       { rotulo: "Máxima do período", valor: mx && mx.tmax, dec: 1, un: "°C", nota: (mx ? F.dm(mx.d) + (mx.tmaxH ? " às " + mx.tmaxH : "") + " · " : "") + "média das máx. " + F.n(media(S.map((x) => x.tmax)), 1) + "°" },
@@ -239,7 +239,9 @@
       cd && cd.length ? { rotulo: "Horas de calor · híbrido / zebu", texto: F.n(hH) + " h / " + F.n(hZ) + " h", destaque: hH > 0, nota: "HLI > " + LIM_H + " / > " + LIM_Z + " · carga máx. " + F.n(ahlH) + " / " + F.n(ahlZ) }
         : { rotulo: "Horas de calor · híbrido / zebu", valor: null, nota: aguarde },
     ]);
-    txt("p-fonte", nEst + " de " + S.length + (S.length === 1 ? " dia medido" : " dias medidos") + " pela estação");
+    const elF = document.getElementById("p-fonte"), semEst = nEst === 0;
+    elF.textContent = semEst ? "⚠ Sem a estação neste período: os números são estimativa de modelo, não medição" : nEst < S.length ? nEst + " de " + S.length + " dias medidos pela estação; os outros são estimativa de modelo" : "todos os " + S.length + " dias medidos pela estação";
+    elF.classList.toggle("alerta", nEst < S.length);
   }
 
   function desenharTemp() {
@@ -393,7 +395,7 @@
     html("t-p-tab", '<table class="conta clima"><thead><tr>' + T.cab.map((c) => "<th>" + c + "</th>").join("") + "</tr></thead><tbody>" +
       linhas.slice(0, max).map((l) => "<tr>" + l.map((v, j) => (j === 0 ? "<th>" + v + "</th>" : '<td class="' + (j === l.length - 1 && typeof v === "string" ? "fonte " + (v === "●" ? "estacao" : "") : "") + '">' + cel(v, j) + "</td>")).join("") + "</tr>").join("") + "</tbody></table>" +
       (linhas.length > max ? '<p class="nota-quadro">Mostrando ' + max + " de " + linhas.length + " linhas; o Excel traz todas.</p>" : "") +
-      '<p class="nota-quadro">' + (g === "mes" ? "" : "● medido pela estação · ○ estimado pela API pública. ") + "ITU = temperatura × umidade. HLI = carga de calor (temperatura, umidade, vento e sol); limite de " + LIM_H + " para o híbrido ½ zebu e de " + LIM_Z + " para o zebu, sem sombra." + (est.carregando ? " Os índices aparecem quando os dados hora a hora chegarem." : "") + "</p>");
+      '<p class="nota-quadro">' + (g === "mes" ? "" : "● medido pela estação · ○ estimado por modelo para o ponto (a chuva local pode ser bem diferente). ") + "ITU = temperatura × umidade. HLI = carga de calor (temperatura, umidade, vento e sol); limite de " + LIM_H + " para o híbrido ½ zebu e de " + LIM_Z + " para o zebu, sem sombra." + (est.carregando ? " Os índices aparecem quando os dados hora a hora chegarem." : "") + "</p>");
   }
   function carregarXlsx() { return new Promise((ok, erro) => { if (window.XLSX) return ok(); const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; s.onload = () => ok(); s.onerror = () => erro(new Error("biblioteca do Excel não carregou")); document.head.appendChild(s); }); }
   async function exportarExcel() {
