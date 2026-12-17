@@ -8,7 +8,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: clima
+  group: clima-diario
   cancel-in-progress: false
 jobs:
   atualizar:

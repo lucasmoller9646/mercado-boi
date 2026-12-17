@@ -42,5 +42,43 @@
   }
   const somaChuva = (serie, ini, fim) => { let s = 0, n = 0, falta = 0; for (const x of serie) { if (x.d < ini || x.d > fim) continue; if (x.chuva == null) falta++; else { s += x.chuva; n++; } } return { mm: n ? s : null, n, falta }; };
 
-  window.Calc = { soma, diasNoMes, quantil, fracao, resumo, noDia, somaMembros, mediaMembros, normalChuva, observado, somaChuva };
+
+  // ------------------------------------------------------------------ conforto térmico do gado
+  const K = CFG.conforto;
+  /** ITU clássico (temperatura × umidade): 0,8·T + UR·(T − 14,4) + 46,4, com T em °C e UR em fração. */
+  const itu = (t, ur) => (t == null || ur == null ? null : 0.8 * t + (ur / 100) * (t - 14.4) + 46.4);
+  /** Temperatura de globo negro estimada pela temperatura do ar e a radiação solar (MLA B.FLT.0387). */
+  const globo = (t, rad) => 1.33 * t - 2.65 * Math.sqrt(Math.max(0, t)) + 3.21 * Math.log10((rad || 0) + 1) + 3.5;
+  /** HLI (Gaughan et al. 2008): duas equações, acima e abaixo de 25 °C de globo negro, ligadas por uma transição suave. Vento em m/s, UR em %. */
+  function hli(t, ur, ventoMs, rad) {
+    if (t == null || ur == null) return null;
+    const bg = globo(t, rad), ws = Math.max(0, ventoMs == null ? 2 : ventoMs);
+    const quente = 8.62 + 0.38 * ur + 1.55 * bg - 0.5 * ws + Math.exp(2.4 - ws), ameno = 10.66 + 0.28 * ur + 1.3 * bg - ws, s = 1 / (1 + Math.exp(-(bg - 25) / 2.25));
+    return ameno + (quente - ameno) * s;
+  }
+  /** Acrescenta ITU, HLI e a carga acumulada (AHL) de cada genótipo às horas, em ordem de tempo. */
+  function conforto(horas) {
+    const limH = K.hliHibrido + K.ajusteSombra, limZ = K.hliZebu + K.ajusteSombra; let aH = 0, aZ = 0, ant = null;
+    return horas.map((x) => {
+      const i = itu(x.temp, x.ur), h = hli(x.temp, x.ur, x.ventoMs, x.rad);
+      if (ant && Date.parse(x.h + ":00Z") - Date.parse(ant + ":00Z") > 6 * 3600e3) { aH = 0; aZ = 0; }   // buraco longo nos dados: a carga recomeça
+      if (h != null) { const passo = (a, lim) => Math.max(0, h > lim ? a + (h - lim) : h < K.hliInferior ? a + (h - K.hliInferior) / 2 : a); aH = passo(aH, limH); aZ = passo(aZ, limZ); ant = x.h; }
+      return Object.assign({}, x, { itu: i, hli: h, ahlH: h == null ? null : aH, ahlZ: h == null ? null : aZ });
+    });
+  }
+  /** Resumo por dia das horas já com os índices. */
+  function confortoDias(horas) {
+    const m = new Map(), limH = K.hliHibrido + K.ajusteSombra, limZ = K.hliZebu + K.ajusteSombra;
+    horas.forEach((x) => { const d = x.h.slice(0, 10); let o = m.get(d); if (!o) m.set(d, (o = { d, n: 0, ituMax: null, hliMax: null, hH: 0, hZ: 0, hAlerta: 0, hPerigo: 0, hEmerg: 0, ahlH: 0, ahlZ: 0, sUr: 0, nUr: 0, sVe: 0, nVe: 0, rajada: null, est: 0 }));
+      o.n++; if (x.fonte === "estacao") o.est++;
+      if (x.itu != null) { if (o.ituMax == null || x.itu > o.ituMax) { o.ituMax = x.itu; o.ituH = x.h.slice(11, 16); } if (x.itu >= K.ituEmergencia) o.hEmerg++; else if (x.itu >= K.ituPerigo) o.hPerigo++; else if (x.itu >= K.ituAlerta) o.hAlerta++; }
+      if (x.hli != null) { if (o.hliMax == null || x.hli > o.hliMax) { o.hliMax = x.hli; o.hliH = x.h.slice(11, 16); } if (x.hli > limH) o.hH++; if (x.hli > limZ) o.hZ++; o.ahlH = Math.max(o.ahlH, x.ahlH || 0); o.ahlZ = Math.max(o.ahlZ, x.ahlZ || 0); }
+      if (x.ur != null) { o.sUr += x.ur; o.nUr++; } if (x.vento != null) { o.sVe += x.vento; o.nVe++; } if (x.rajada != null && (o.rajada == null || x.rajada > o.rajada)) o.rajada = x.rajada; });
+    m.forEach((o) => { o.ur = o.nUr ? o.sUr / o.nUr : null; o.vento = o.nVe ? o.sVe / o.nVe : null; });
+    return m;
+  }
+  const faixaItu = (v) => (v == null ? null : v >= K.ituEmergencia ? "emergência" : v >= K.ituPerigo ? "perigo" : v >= K.ituAlerta ? "alerta" : "normal");
+  const faixaAhl = (v) => (v == null ? "–" : v < 1 ? "equilíbrio" : v < 10 ? "leve" : v < 20 ? "moderada" : v < 50 ? "alta" : "muito alta");
+
+  window.Calc = { soma, diasNoMes, quantil, fracao, resumo, noDia, somaMembros, mediaMembros, normalChuva, observado, somaChuva, itu, globo, hli, conforto, confortoDias, faixaItu, faixaAhl };
 })();

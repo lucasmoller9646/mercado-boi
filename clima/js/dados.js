@@ -7,6 +7,7 @@
   const OM = { prev: "https://api.open-meteo.com/v1/forecast", ens: "https://ensemble-api.open-meteo.com/v1/ensemble",
     saz: "https://seasonal-api.open-meteo.com/v1/seasonal", arq: "https://archive-api.open-meteo.com/v1/archive" };
   const VARS = ["precipitation_sum", "temperature_2m_max", "temperature_2m_min"];
+  const HV = "temperature_2m,precipitation,relative_humidity_2m,wind_speed_10m,shortwave_radiation";
   const estado = {}; // fonte → { estado: ok | atualizando | desatualizado | erro | desligado, nota }
   const marca = (k, e, nota) => { estado[k] = { estado: e, nota: nota || "" }; };
 
@@ -101,17 +102,18 @@
     marca("publico", "atualizando", "consultando");
     const hoje = hojeIso(), v = VARS.join(","), dias = new Map(); let horas = null, fonte = [];
     const poe = (d, fonteDia) => d.dias.forEach((dia, i) => { if (dia > hoje) return; const c = d.chuva[0][i], tx = d.tmax[0] && d.tmax[0][i], tn = d.tmin[0] && d.tmin[0][i];
-      if (c == null && tx == null) return; dias.set(dia, { d: dia, chuva: c, tmax: tx, tmin: tn, fonte: fonteDia }); });
+      if (c == null && tx == null) return; const ant = dias.get(dia) || {}; dias.set(dia, { d: dia, chuva: c, tmax: tx, tmin: tn, ur: ant.ur, vento: ant.vento, fonte: fonteDia }); });
     // 1) reserva gravada pelo robô (NASA POWER)
     let hist = null;
-    try { hist = await local("historico"); (hist.diario || []).forEach((x) => dias.set(x[0], { d: x[0], chuva: x[1], tmax: x[2], tmin: x[3], ur: x[4], fonte: "power" })); fonte.push("NASA POWER"); } catch (e) { /* segue */ }
+    try { hist = await local("historico"); (hist.diario || []).forEach((x) => dias.set(x[0], { d: x[0], chuva: x[1], tmax: x[2], tmin: x[3], ur: x[4], vento: x[5], fonte: "power" })); fonte.push("NASA POWER"); } catch (e) { /* segue */ }
     // 2) Open-Meteo: arquivo (2 anos) e os últimos 92 dias da análise dos modelos
     const tenta = async (f) => { try { await f(); return true; } catch (e) { console.warn("[Clima] observado: " + e.message); return false; } };
     const okArq = await tenta(async () => poe(await om("arq:" + hoje, consulta(OM.arq, Object.assign(ponto(), { daily: v, start_date: somaDias(hoje, -760), end_date: somaDias(hoje, -3) })), 12 * 60, diario), "om"));
     const okRec = await tenta(async () => poe(await om("rec", consulta(OM.prev, Object.assign(ponto(), { daily: v, past_days: 92, forecast_days: 1 })), 55, diario), "om"));
-    await tenta(async () => { horas = await om("horas", consulta(OM.prev, Object.assign(ponto(), { hourly: "temperature_2m,precipitation,relative_humidity_2m,wind_speed_10m", past_days: 3, forecast_days: 1 })), 55, (j) => {
+    // hora a hora: 7 dias para trás (gráficos e conforto do gado) e 7 para a frente (conforto previsto)
+    await tenta(async () => { horas = await om("horas2", consulta(OM.prev, Object.assign(ponto(), { hourly: HV, past_days: 7, forecast_days: 8 })), 55, (j) => {
       const h = j.hourly; if (!h || !h.time) throw new Error("resposta sem horas");
-      return { h: h.time, temp: h.temperature_2m, chuva: h.precipitation, ur: h.relative_humidity_2m, vento: h.wind_speed_10m }; }); });
+      return { h: h.time, temp: h.temperature_2m, chuva: h.precipitation, ur: h.relative_humidity_2m, vento: h.wind_speed_10m, rad: h.shortwave_radiation }; }); });
     if (okArq || okRec) fonte.unshift("Open-Meteo");
     if (!dias.size) marca("publico", "erro", "sem resposta"); else marca("publico", okRec ? "ok" : "desatualizado", fonte.join(" + ") + (okRec ? "" : " (Open-Meteo sem resposta)"));
     return { dias, horas, normalTemp: hist && hist.normal ? hist.normal : null };
@@ -121,7 +123,9 @@
   async function estacao() {
     marca("estacao", "atualizando", "lendo");
     try {
-      const e = await local("estacao");
+      let e = null;
+      try { e = await json(CFG.estacao.url + "estacao.json?h=" + Math.floor(Date.now() / 3e5), 15); } catch (err) { /* ramo ainda não existe: cai no arquivo local */ }
+      if (!e) e = await local("estacao");
       if (!e || !e.conectada) { marca("estacao", "desligado", "aguardando as chaves"); return e || { conectada: false, diario: [], horas: [] }; }
       const min = e.agora && e.agora.t ? (Date.now() + P.utc * 3600e3 - Date.parse(e.agora.t + ":00Z")) / 60e3 : Infinity;
       e.atrasoMin = min;
@@ -135,9 +139,43 @@
     catch (e) { marca("nmme", "erro", "arquivo não lido"); return null; }
   }
 
+  // ------------------------------------------------------------------ hora a hora de um período (estação onde houver; senão a API pública)
+  const memo = new Map();
+  async function horasEstacaoMes(ym) { try { return (await json(CFG.estacao.url + "horas-" + ym + ".json?h=" + Math.floor(Date.now() / 6e5), 20)).horas || []; } catch (e) { return []; } }
+  const horaAgora = () => new Date(Date.now() + P.utc * 3600e3).toISOString().slice(0, 13) + ":00";
+  /** Uma hora da API pública no formato do painel. O vento da API é a 10 m; o HLI usa o vento na altura do animal. */
+  function horaPublica(h, temp, chuva, ur, vento, rad) { const f = CFG.conforto.vento10mPara2m; return { h, temp, chuva, ur, vento, ventoMs: vento == null ? null : vento * f / 3.6, rad, fonte: "om" }; }
+  async function horas(ini, fim, D) {
+    const hoje = hojeIso(), agora = horaAgora(), E = D.est || {}, chave = ini + "|" + fim + "|" + agora + "|" + (E.gerado || "");
+    if (memo.has(chave)) return memo.get(chave);
+    const m = new Map(), h0 = ini + "T00:00", h1 = fim + "T23:00", dentro = (h) => h >= h0 && h <= h1 && h <= agora;
+    if (ini < somaDias(hoje, -6)) {
+      try { const fimArq = fim < somaDias(hoje, -2) ? fim : somaDias(hoje, -2), a = (await json(consulta(OM.arq, Object.assign(ponto(), { hourly: HV, start_date: ini, end_date: fimArq })), 90)).hourly;
+        a.time.forEach((t, i) => { if (dentro(t) && a.temperature_2m[i] != null) m.set(t, horaPublica(t, a.temperature_2m[i], a.precipitation[i], a.relative_humidity_2m[i], a.wind_speed_10m[i], a.shortwave_radiation ? a.shortwave_radiation[i] : null)); }); }
+      catch (e) { console.warn("[Clima] horas do arquivo: " + e.message); }
+    }
+    const R = D.obs && D.obs.horas;
+    if (R) R.h.forEach((t, i) => { if (dentro(t) && R.temp[i] != null) m.set(t, horaPublica(t, R.temp[i], R.chuva[i], R.ur[i], R.vento[i], R.rad ? R.rad[i] : null)); });
+    if (E.conectada) {
+      const rec = E.horas || [], meses = new Set(); for (let d = ini; d <= fim; d = somaDias(d, 1)) meses.add(d.slice(0, 7));
+      const antigas = !rec.length || h0 < rec[0].h ? (await Promise.all([...meses].map(horasEstacaoMes))).flat() : [];
+      antigas.concat(rec).forEach((x) => { if (!dentro(x.h) || x.n < CFG.estacao.minLeiturasHora || x.tmed == null || x.h.slice(0, 10) < CFG.estacao.desde) return;
+        m.set(x.h, { h: x.h, temp: x.tmed, tmax: x.tmax, tmin: x.tmin, chuva: x.chuva, ur: x.ur, vento: x.vento, ventoMs: x.vento == null ? null : x.vento / 3.6, rajada: x.rajada, rad: x.rad, fonte: "estacao" }); });
+    }
+    const out = [...m.keys()].sort().map((k) => m.get(k));
+    memo.set(chave, out); if (memo.size > 6) memo.delete(memo.keys().next().value);
+    return out;
+  }
+  /** Horas à frente (previsão da API pública), para o conforto previsto. */
+  function horasFuturas(D, dias) {
+    const R = D.obs && D.obs.horas, agora = horaAgora(), fim = somaDias(hojeIso(), dias || 7) + "T23:00"; if (!R) return [];
+    const out = []; R.h.forEach((t, i) => { if (t > agora && t <= fim && R.temp[i] != null) out.push(horaPublica(t, R.temp[i], R.chuva[i], R.ur[i], R.vento[i], R.rad ? R.rad[i] : null)); });
+    return out;
+  }
+
   async function tudo() {
     const [est, obs, prev, nm] = await Promise.all([estacao(), observado(), previsoes(), nmme()]);
     return { hoje: hojeIso(), est, obs, prev, nmme: nm };
   }
-  window.Dados = { tudo, estado, hojeIso, somaDias };
+  window.Dados = { tudo, estado, hojeIso, somaDias, horas, horasFuturas, horaAgora };
 })();

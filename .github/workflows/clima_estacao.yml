@@ -1,5 +1,6 @@
 name: "Clima: estação (Ambient Weather)"
-# Lê a estação do confinamento a cada 30 minutos e grava clima/data/estacao.json.
+# Lê a estação do confinamento a cada 30 minutos e publica estacao.json e horas-AAAA-MM.json no ramo clima-dados,
+# que o painel lê direto. O ramo é regravado a cada rodada (não acumula histórico de versões).
 # As chaves ficam nos segredos do repositório: AMBIENT_API_KEY e AMBIENT_APP_KEY (Settings › Secrets and variables › Actions).
 on:
   schedule:
@@ -11,18 +12,24 @@ on:
         required: false
 permissions:
   contents: write
-concurrency:
-  group: clima
-  cancel-in-progress: false
+concurrency: { group: clima-estacao, cancel-in-progress: false }
 jobs:
   ler:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+        with: { python-version: "3.12" }
+      - name: Estado da rodada anterior (ramo clima-dados)
+        run: |
+          mkdir -p "$RUNNER_TEMP/clima"
+          if git fetch -q --depth=1 origin clima-dados 2>/dev/null; then
+            for f in $(git ls-tree --name-only FETCH_HEAD); do
+              case "$f" in estacao.json|horas-*.json) git show "FETCH_HEAD:$f" > "$RUNNER_TEMP/clima/$f" ;; esac
+            done
+          fi
+          ls -la "$RUNNER_TEMP/clima"
       - name: Ler a estação
         env:
           AMBIENT_API_KEY: ${{ secrets.AMBIENT_API_KEY }}
@@ -30,10 +37,15 @@ jobs:
           AMBIENT_MAC: ${{ vars.AMBIENT_MAC }}
           DIAS: ${{ github.event.inputs.dias }}
         run: |
+          export CLIMA_SAIDA="$RUNNER_TEMP/clima"
           if [ -n "$DIAS" ]; then python clima/tools/estacao.py "--dias=$DIAS"; else python clima/tools/estacao.py; fi
-      - name: Gravar
+      - name: Publicar no ramo clima-dados
         run: |
+          cd "$RUNNER_TEMP/clima"
+          if [ ! -f estacao.json ]; then echo "sem leitura da estação (chaves ainda não cadastradas?)"; exit 0; fi
+          git init -q -b clima-dados
           git config user.name "robo-clima"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add clima/data/estacao.json
-          git diff --cached --quiet || (git commit -q -m "Clima: estação, leitura de $(date -u +%Y-%m-%dT%H:%MZ)" && git pull -q --rebase && git push -q)
+          git add estacao.json horas-*.json
+          git commit -q -m "Clima: estação, leitura de $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" clima-dados

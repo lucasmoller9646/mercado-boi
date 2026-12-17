@@ -21,3 +21,28 @@
 @media (max-width: 1100px), (max-height: 600px) { .conta.mapa { min-width: 34rem; } }
 .cartao > header.duas { flex-wrap: wrap; row-gap: .15rem; }
 .cartao > header.duas p { order: 5; flex-basis: 100%; max-width: none; text-align: left; }
+
+/* barra do período (Passado) e do modo (Futuro) */
+.barra { flex: none; display: flex; align-items: center; gap: .5rem .8rem; flex-wrap: wrap; padding: .35rem .8rem; border-radius: var(--raio-p); font-size: .8rem; color: var(--tinta-2); }
+.barra-rot { font: 600 .7rem var(--fonte); letter-spacing: .09em; text-transform: uppercase; color: var(--tinta-3); }
+.barra label { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; }
+.barra input[type="date"] { background: rgba(0,0,0,.3); border: 1px solid var(--vidro-borda); border-radius: .5rem; padding: .18rem .45rem; font-size: .8rem; color: var(--tinta); font-variant-numeric: tabular-nums; color-scheme: dark; }
+.barra input[type="date"]:focus-visible, .barra .botao:focus-visible { outline: 2px solid var(--verde-claro); outline-offset: 1px; }
+.barra .alterna { align-self: auto; }
+.barra-nota { font-size: .76rem; color: var(--tinta-3); }
+.barra-nota.larga { flex: 1 1 20rem; color: var(--tinta-2); font-size: .8rem; }
+.barra .fim { margin-left: auto; }
+.barra .botao { border: 1px solid var(--vidro-borda); background: rgba(255,255,255,.1); color: var(--tinta); border-radius: 999px; padding: .22rem .9rem; font-size: .78rem; font-weight: 600; white-space: nowrap; }
+.barra .botao:hover { background: rgba(255,255,255,.2); }
+.barra .botao[aria-pressed="true"] { background: rgba(231,102,36,.3); border-color: rgba(231,102,36,.7); }
+.barra .botao:disabled { opacity: .6; cursor: progress; }
+.barra .fim + .botao { margin-left: 0; }
+.grade[hidden] { display: none !important; }
+#tela-passado .kpi .v, #tela-futuro .kpi .v { font-size: 1.6rem; }
+/* resumo em texto do modo simples */
+.resumo { margin: .2rem 0 0; display: flex; flex-direction: column; gap: .5rem; }
+.resumo > div { padding-bottom: .45rem; border-bottom: 1px solid rgba(255,255,255,.08); }
+.resumo dt { font: 600 .68rem var(--fonte); letter-spacing: .08em; text-transform: uppercase; color: var(--tinta-3); }
+.resumo dd { margin: .1rem 0 0; font-size: .92rem; line-height: 1.4; color: var(--tinta-2); }
+.resumo dd b { color: var(--tinta); font-weight: 600; }
+@media (max-width: 700px) { .barra .alterna { overflow-x: auto; max-width: 100%; } .barra .fim { margin-left: 0; } .conta.clima { min-width: 30rem; } }

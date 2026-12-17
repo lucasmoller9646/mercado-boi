@@ -14,8 +14,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Clima Ypoti">
-<link rel="stylesheet" href="../css/app.css?v=2026-12-17b">
-<link rel="stylesheet" href="css/clima.css?v=2026-12-17b">
+<link rel="stylesheet" href="../css/app.css?v=2026-12-17c">
+<link rel="stylesheet" href="css/clima.css?v=2026-12-17c">
 </head>
 <body>
 <div class="fundo" aria-hidden="true"><i class="foto"></i><i class="veu-foto"></i><i class="bolha b1"></i><i class="bolha b2"></i><i class="bolha b3"></i><i class="grao"></i></div>
@@ -26,8 +26,8 @@
       <img src="../assets/logo-branco.png" alt="Ypoti"><span class="marca-sep"></span><span class="marca-nome">Clima do Confinamento</span>
     </a>
     <nav class="segmentado" role="tablist" aria-label="Telas">
-      <button role="tab" data-tela="passado" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5M12 7.5V12l3 2"/></svg><span class="longo">Passado · o que choveu</span><span class="curto">Passado</span></button>
-      <button role="tab" data-tela="futuro" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17a4 4 0 0 1 .5-8 5.5 5.5 0 0 1 10.6 1.5A3.3 3.3 0 0 1 17.5 17z"/><path d="M9 20l.6-1.4M12.5 20l.6-1.4M16 20l.6-1.4"/></svg><span class="longo">Futuro · o que os modelos indicam</span><span class="curto">Futuro</span></button>
+      <button role="tab" data-tela="passado" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5M12 7.5V12l3 2"/></svg><span class="longo">Passado · estação e período</span><span class="curto">Passado</span></button>
+      <button role="tab" data-tela="futuro" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17a4 4 0 0 1 .5-8 5.5 5.5 0 0 1 10.6 1.5A3.3 3.3 0 0 1 17.5 17z"/><path d="M9 20l.6-1.4M12.5 20l.6-1.4M16 20l.6-1.4"/></svg><span class="longo">Futuro · previsão</span><span class="curto">Futuro</span></button>
     </nav>
     <div id="cotacoes" class="cotacoes" aria-label="Agora no confinamento"></div>
     <div class="topo-dir">
@@ -44,28 +44,57 @@
   <main class="palco">
     <!-- ============ TELA 1 — PASSADO -->
     <section id="tela-passado" class="tela ativa" aria-label="Passado">
-      <div class="kpis" id="kpis-passado"></div>
+      <div class="kpis" id="kpis-agora"></div>
+      <div class="barra vidro" id="barra-periodo" role="group" aria-label="Período">
+        <b class="barra-rot">Período</b>
+        <label>de <input type="date" id="p-ini"></label>
+        <label>até <input type="date" id="p-fim"></label>
+        <div id="p-atalhos" class="alterna" role="group" aria-label="Atalhos de período"></div>
+        <span id="p-gran" class="barra-nota"></span>
+        <span id="p-fonte" class="barra-nota fim"></span>
+        <button type="button" id="bt-excel" class="botao">Excel</button>
+      </div>
+      <div class="kpis" id="kpis-periodo"></div>
       <div class="grade">
-        <article class="cartao vidro"><header><h2>Chuva observada</h2><p id="sub-p-chuva">mm por dia</p>
-          <div id="alt-p-chuva" class="alterna" role="group" aria-label="Período"><button data-modo="dia" aria-pressed="true">Dia</button><button data-modo="semana" aria-pressed="false">Semana</button></div></header>
-          <div class="corpo"><div class="grafico" id="g-p-chuva"></div><p class="vazio" hidden></p></div></article>
-        <article class="cartao vidro"><header><h2>Chuva acumulada no ano e a normal</h2><p id="sub-p-acum">mm desde 1º de janeiro</p></header>
-          <div class="corpo"><div class="grafico" id="g-p-acum"></div><p class="vazio" hidden></p></div></article>
-        <article class="cartao vidro"><header><h2>Máxima e mínima de cada dia</h2><p>°C, últimos 90 dias</p></header>
+        <article class="cartao vidro"><header class="duas"><h2>Temperatura</h2><p id="sub-p-temp">°C</p></header>
           <div class="corpo"><div class="grafico" id="g-p-temp"></div><p class="vazio" hidden></p></div></article>
-        <article class="cartao vidro"><header><h2>Últimas 72 horas</h2><p id="sub-p-horas">temperatura e chuva, hora a hora</p></header>
-          <div class="corpo"><div class="grafico" id="g-p-horas"></div><p class="vazio" hidden></p></div></article>
-        <article class="cartao vidro"><header><h2>Chuva de cada mês e a normal</h2><p>mm por mês · traço branco: normal GPCC 1991–2020</p></header>
-          <div class="corpo"><div class="grafico" id="g-p-meses"></div><p class="vazio" hidden></p></div></article>
-        <article class="cartao vidro"><header><h2>Dia a dia</h2><p>últimos 14 dias e a fonte de cada um</p></header>
-          <div class="corpo rolavel" id="t-p-dias"></div></article>
+        <article class="cartao vidro"><header class="duas"><h2>Chuva</h2><p id="sub-p-chuva">mm</p>
+          <div id="alt-p-chuva" class="alterna" role="group" aria-label="Forma"><button data-modo="barras" aria-pressed="true">No período</button><button data-modo="acum" aria-pressed="false">Acumulada</button></div></header>
+          <div class="corpo"><div class="grafico" id="g-p-chuva"></div><p class="vazio" hidden></p></div></article>
+        <article class="cartao vidro"><header class="duas"><h2>Umidade e vento</h2><p id="sub-p-urv">% e km/h</p></header>
+          <div class="corpo"><div class="grafico" id="g-p-urv"></div><p class="vazio" hidden></p></div></article>
+        <article class="cartao vidro"><header class="duas"><h2>Conforto do gado · temperatura × umidade (ITU)</h2><p id="sub-p-itu">faixas de alerta, perigo e emergência</p></header>
+          <div class="corpo"><div class="grafico" id="g-p-itu"></div><p class="vazio" hidden></p></div></article>
+        <article class="cartao vidro"><header class="duas"><h2>Conforto do gado · carga de calor (HLI) por genótipo</h2><p id="sub-p-hli">limite do híbrido e do zebu</p></header>
+          <div class="corpo"><div class="grafico" id="g-p-hli"></div><p class="vazio" hidden></p></div></article>
+        <article class="cartao vidro"><header class="duas"><h2 id="tit-p-tab">Dia a dia</h2><p id="sub-p-tab"></p></header>
+          <div class="corpo rolavel" id="t-p-tab"></div></article>
       </div>
     </section>
 
     <!-- ============ TELA 2 — FUTURO -->
     <section id="tela-futuro" class="tela" aria-label="Futuro">
       <div class="kpis" id="kpis-futuro"></div>
-      <div class="grade">
+      <div class="barra vidro" id="barra-futuro">
+        <span id="f-frase" class="barra-nota larga"></span>
+        <button type="button" id="bt-avancado" class="botao fim" aria-pressed="false">Modo avançado</button>
+      </div>
+      <div class="grade" id="fut-simples">
+        <article class="cartao vidro"><header class="duas"><h2>Chuva prevista por dia</h2><p>mm por dia · uma barra por modelo</p>
+          <div id="alt-s-prazo" class="alterna" role="group" aria-label="Prazo"><button data-modo="7" aria-pressed="true">7 dias</button><button data-modo="15" aria-pressed="false">15 dias</button></div></header>
+          <div class="corpo"><div class="grafico" id="g-s-chuva"></div><p class="vazio" hidden></p></div></article>
+        <article class="cartao vidro"><header class="duas"><h2>Temperatura prevista</h2><p>°C · linha cheia: máxima · tracejada: mínima · uma cor por modelo</p></header>
+          <div class="corpo"><div class="grafico" id="g-s-temp"></div><p class="vazio" hidden></p></div></article>
+        <article class="cartao vidro"><header class="duas"><h2>Calor para o gado nos próximos 7 dias</h2><p id="sub-s-conforto">índice de carga de calor (HLI) previsto</p></header>
+          <div class="corpo"><div class="grafico" id="g-s-conforto"></div><p class="vazio" hidden></p></div></article>
+        <article class="cartao vidro"><header class="duas"><h2>Chuva prevista por semana</h2><p>mm por semana · uma barra por modelo · tracejado: normal</p></header>
+          <div class="corpo"><div class="grafico" id="g-s-sem"></div><p class="vazio" hidden></p></div></article>
+        <article class="cartao vidro"><header class="duas"><h2>Chuva prevista por mês</h2><p id="sub-s-mes">mm por mês</p></header>
+          <div class="corpo"><div class="grafico" id="g-s-mes"></div><p class="vazio" hidden></p></div></article>
+        <article class="cartao vidro"><header class="duas"><h2>Em poucas palavras</h2><p>o que os modelos indicam, sem números difíceis</p></header>
+          <div class="corpo rolavel" id="t-s-resumo"></div></article>
+      </div>
+      <div class="grade" id="fut-avancado" hidden>
         <article class="cartao vidro"><header class="duas"><h2>Próximos dias</h2><p id="sub-f-dias">mm por dia</p>
           <div id="alt-f-dias" class="alterna" role="group" aria-label="Medida"><button data-modo="chuva" aria-pressed="true">Chuva</button><button data-modo="temp" aria-pressed="false">Temperatura</button></div>
           <div id="alt-f-prazo" class="alterna" role="group" aria-label="Prazo"><button data-modo="7" aria-pressed="true">7 dias</button><button data-modo="15" aria-pressed="false">15 dias</button></div></header>
@@ -95,10 +124,10 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
-<script src="js/config.js?v=2026-12-17b"></script>
-<script src="js/calc.js?v=2026-12-17b"></script>
-<script src="js/dados.js?v=2026-12-17b"></script>
-<script src="js/telas.js?v=2026-12-17b"></script>
-<script src="js/app.js?v=2026-12-17b"></script>
+<script src="js/config.js?v=2026-12-17c"></script>
+<script src="js/calc.js?v=2026-12-17c"></script>
+<script src="js/dados.js?v=2026-12-17c"></script>
+<script src="js/telas.js?v=2026-12-17c"></script>
+<script src="js/app.js?v=2026-12-17c"></script>
 </body>
 </html>

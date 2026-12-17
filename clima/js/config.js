@@ -1,11 +1,15 @@
 /* Clima do Confinamento — configuração. Nada aqui é segredo: as chaves da estação ficam só nos segredos do GitHub Actions. */
 window.CC_CONFIG = {
-  versao: "2026-12-17b",
+  versao: "2026-12-17c",
   ponto: { lat: -23.32, lon: -56.70, nome: "Confinamento Ypoti", fuso: "America/Asuncion", utc: -3 },
   // Chuva normal de cada mês (jan…dez), mm: GPCC Normals v2022, 1991–2020, grade de 0,25° interpolada para o ponto.
   normalChuva: [157.9, 171.2, 124.6, 147.0, 126.3, 77.9, 46.0, 37.4, 85.1, 153.5, 196.0, 170.5],
   // Estação Ambient Weather: um dia só vale como "medido" com pelo menos 200 das 288 leituras de 5 minutos.
-  estacao: { desde: "2026-12-02", minLeituras: 200, atrasoMaxMin: 45 },
+  // Os arquivos da estação ficam no ramo clima-dados (regravado pelo robô a cada 30 minutos).
+  estacao: { desde: "2026-12-02", minLeituras: 200, minLeiturasHora: 6, atrasoMaxMin: 45, url: "https://raw.githubusercontent.com/lucasmoller9646/mercado-boi/clima-dados/" },
+  // Conforto térmico do gado. HLI (Gaughan et al. 2008) com o limite de cada genótipo, sem sombra: 86 + 7 no híbrido (½ zebu) e 86 + 10 no zebu.
+  // Abaixo de 77 o animal dissipa a carga acumulada. ITU (temperatura × umidade) com as faixas do Livestock Weather Safety Index.
+  conforto: { hliHibrido: 93, hliZebu: 96, hliInferior: 77, ajusteSombra: 0, ituAlerta: 74, ituPerigo: 79, ituEmergencia: 84, vento10mPara2m: 0.75 },
   atualizarMin: 30,          // de quanto em quanto tempo o painel refaz as consultas
   validadePrevisaoMin: 55,   // por quanto tempo uma resposta da Open-Meteo vale antes de consultar de novo
   // Modelos de previsão. "nomes" lista os identificadores aceitos pela Open-Meteo; o painel usa o primeiro que responder.

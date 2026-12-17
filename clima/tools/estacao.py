@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Estação meteorológica do confinamento (Ambient Weather) → data/estacao.json
+"""Estação meteorológica do confinamento (Ambient Weather) → estacao.json e horas-AAAA-MM.json
+
+Os arquivos vão para a pasta da variável CLIMA_SAIDA (no GitHub Actions, o ramo clima-dados, que o painel lê direto;
+o ramo é regravado a cada rodada, sem acumular histórico de versões). Sem a variável, grava em clima/data.
+estacao.json: leitura de agora, resumo de cada dia e as últimas 96 horas. horas-AAAA-MM.json: todas as horas do mês.
 
 As duas chaves NUNCA ficam no repositório: vêm dos segredos do GitHub Actions
 (AMBIENT_API_KEY e AMBIENT_APP_KEY). Sem elas o robô sai sem erro e sem gravar nada.
@@ -13,7 +17,8 @@ import datetime as dt, json, os, sys, time, urllib.parse, urllib.request
 
 BASE = "https://rt.ambientweather.net/v1"
 FUSO = dt.timezone(dt.timedelta(hours=-3))
-SAIDA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "estacao.json")
+PASTA = os.environ.get("CLIMA_SAIDA", "").strip() or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
+SAIDA = os.path.join(PASTA, "estacao.json")
 INICIO = dt.date(2026, 12, 1)        # a estação começou a transmitir em 01/12/2026
 LEITURAS_DIA = 288                   # uma a cada 5 minutos
 MAX_DIAS = 800                       # dias guardados no arquivo
@@ -86,9 +91,9 @@ def resumir(leituras):
     def fecha(k, b, dia):
         o = {"d" if dia else "h": k, "n": b["n"], "chuva": arr(b["chuva"]), "tmed": arr(media(b["temp"])), "ur": arr(media(b["ur"]), 0),
              "vento": arr(media(b["vento"])), "rajada": arr(max([v for v in b["rajada"] if v is not None], default=None)), "rad": arr(media(b["rad"]), 0)}
+        o.update(tmax=arr(b["tmax"][0]) if b["tmax"] else None, tmin=arr(b["tmin"][0]) if b["tmin"] else None)
         if dia:
-            o.update(tmax=arr(b["tmax"][0]) if b["tmax"] else None, tmaxH=b["tmax"][1] if b["tmax"] else None,
-                     tmin=arr(b["tmin"][0]) if b["tmin"] else None, tminH=b["tmin"][1] if b["tmin"] else None, pressao=arr(media(b["pressao"])))
+            o.update(tmaxH=b["tmax"][1] if b["tmax"] else None, tminH=b["tmin"][1] if b["tmin"] else None, pressao=arr(media(b["pressao"])))
         return o
     return [fecha(k, dias[k], True) for k in sorted(dias)], [fecha(k, horas[k], False) for k in sorted(horas)]
 
@@ -138,8 +143,27 @@ def main():
         feitos[x["d"]] = x
     diario = [feitos[k] for k in sorted(feitos)][-MAX_DIAS:]
     hs = {x["h"]: x for x in antigo.get("horas", [])}
-    hs.update({x["h"]: x for x in horas})
+    for x in horas:   # uma hora já gravada só é trocada por outra com pelo menos as mesmas leituras (a 1ª hora da janela vem cortada)
+        if x["h"] not in hs or x["n"] >= hs[x["h"]].get("n", 0):
+            hs[x["h"]] = x
     horas_out = [hs[k] for k in sorted(hs)][-HORAS:]
+    # todas as horas, um arquivo por mês
+    os.makedirs(PASTA, exist_ok=True)
+    por_mes = {}
+    for x in horas:
+        por_mes.setdefault(x["h"][:7], []).append(x)
+    for ym, novas in por_mes.items():
+        arq = os.path.join(PASTA, "horas-%s.json" % ym)
+        mes = {}
+        if os.path.exists(arq):
+            try:
+                mes = {y["h"]: y for y in json.load(open(arq)).get("horas", [])}
+            except Exception:
+                mes = {}
+        for x in novas:
+            if x["h"] not in mes or x["n"] >= mes[x["h"]].get("n", 0):
+                mes[x["h"]] = x
+        json.dump({"mes": ym, "fuso": "-03:00", "horas": [mes[k] for k in sorted(mes)]}, open(arq, "w"), ensure_ascii=False, separators=(",", ":"))
     u = leitura(est["lastData"]) if est.get("lastData", {}).get("dateutc") else leituras[-1]
     loc = u["t"].astimezone(FUSO)
     hoje_res = feitos.get(loc.date().isoformat(), {})
@@ -148,6 +172,7 @@ def main():
              "chuvaHora": arr(u["chuvaHora"]), "chuvaHoje": hoje_res.get("chuva")}
     saida = {"conectada": True, "gerado": agora_utc.strftime("%Y-%m-%dT%H:%MZ"), "fuso": "-03:00", "leiturasPorDia": LEITURAS_DIA,
              "nome": (est.get("info") or {}).get("name"), "agora": agora, "horas": horas_out, "diario": diario}
+    os.makedirs(PASTA, exist_ok=True)
     json.dump(saida, open(SAIDA, "w"), ensure_ascii=False, separators=(",", ":"))
     print("Estação: %d leituras lidas, %d dias no arquivo, última leitura às %s" % (len(leituras), len(diario), agora["t"]))
 

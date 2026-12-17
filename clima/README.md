@@ -4,8 +4,15 @@ Endereço: https://lucasmoller9646.github.io/mercado-boi/clima/ · fica numa pas
 
 Painel de clima do confinamento (23,32°S 56,70°O), no mesmo desenho do Mercado do Boi. Duas telas:
 
-- **Passado** — o que choveu e as temperaturas: estação Ambient Weather do confinamento; nos dias sem a estação, a API pública (Open-Meteo e, de reserva, NASA POWER) para o ponto.
-- **Futuro** — o que cada modelo indica para 7 a 15 dias, 4 a 6 semanas e 6 meses, com ★ no melhor sistema de cada horizonte segundo o estudo de 15/12/2026.
+- **Passado** — em cima, o que a estação publicou por último (temperatura, umidade, vento, chuva, radiação, pressão e o conforto do gado agora). Depois, um período entre duas datas (ou um atalho: 48 h, 7 dias, 30 dias, este mês, mês passado, 90 dias, este ano, 12 meses) com os indicadores do período, os gráficos e o botão **Excel**. Os gráficos saem por hora (até 5 dias), por dia (até 92 dias) ou por mês (acima disso). Nos dias sem a estação entra a API pública (Open-Meteo e, de reserva, NASA POWER) para o ponto.
+- **Futuro** — por padrão o **modo simples**: só as datas à frente e o valor central de cada modelo (chuva por dia, por semana e por mês, temperatura, calor previsto para o gado e um resumo em texto). O botão **Modo avançado** abre as estatísticas completas: conjuntos com mediana e faixa do P10 ao P90, probabilidades, tabela modelo por modelo e tercis, com ★ no melhor sistema de cada horizonte segundo o estudo de 15/12/2026.
+
+## Conforto térmico do gado
+
+- **ITU** (temperatura × umidade) = 0,8·T + UR·(T − 14,4) + 46,4. Faixas: alerta a partir de 74, perigo a partir de 79, emergência a partir de 84.
+- **HLI** (carga de calor, Gaughan et al. 2008): usa temperatura, umidade, vento e radiação solar, com a temperatura de globo negro estimada (MLA B.FLT.0387). Limite sem sombra: **93 para o híbrido ½ zebu** e **96 para o zebu**; abaixo de 77 o animal dissipa calor. A carga acumulada (AHL) soma o que passa do limite e desconta metade do que fica abaixo de 77.
+- As contas são hora a hora. Nos dias da estação usam as leituras dela; nos demais, a Open-Meteo (vento de 10 m reduzido para 2 m pelo fator 0,75).
+- Os limites ficam em `js/config.js` (`conforto`), inclusive o ajuste para baias com sombra (`ajusteSombra`, hoje 0).
 
 Teclas: `1` e `2` trocam de tela, `F` tela cheia, `R` atualiza agora, `T` liga a troca automática de tela (45 s). `?tela=futuro` e `?rot=60` na URL fazem o mesmo.
 
@@ -13,7 +20,7 @@ Teclas: `1` e `2` trocam de tela, `F` tela cheia, `R` atualiza agora, `T` liga a
 
 | O quê | Fonte | Como chega | Frequência |
 |---|---|---|---|
-| Estação do confinamento | Ambient Weather (`rt.ambientweather.net`) | robô `clima/tools/estacao.py` → `clima/data/estacao.json` | a cada 30 min |
+| Estação do confinamento | Ambient Weather (`rt.ambientweather.net`) | robô `clima/tools/estacao.py` → ramo `clima-dados` (`estacao.json` e `horas-AAAA-MM.json`) | a cada 30 min |
 | Observado sem a estação | Open-Meteo (arquivo e análise dos modelos) | direto do navegador | a cada 30 min |
 | Observado, reserva | NASA POWER | robô `clima/tools/historico.py` → `clima/data/historico.json` | 2 vezes por dia |
 | IFS, AIFS, GFS (rodada única) | Open-Meteo, Forecast API | direto do navegador | a cada 30 min |
