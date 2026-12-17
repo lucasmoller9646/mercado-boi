@@ -51,7 +51,7 @@ def leitura(r):
     t = dt.datetime.fromtimestamp(r["dateutc"] / 1000, dt.timezone.utc)
     g = r.get
     return {"t": t, "temp": c_de_f(g("tempf")), "ur": g("humidity"), "orvalho": c_de_f(g("dewPoint")), "sens": c_de_f(g("feelsLike")),
-            "vento": kmh_de_mph(g("windspeedmph")), "rajada": kmh_de_mph(g("windgustmph")), "dir": g("winddir"),
+            "vento": kmh_de_mph(g("windspeedmph")), "vento2": kmh_de_mph(g("windspdmph_avg2m")), "vento10": kmh_de_mph(g("windspdmph_avg10m")), "rajada": kmh_de_mph(g("windgustmph")), "dir": g("winddir"),
             "pressao": hpa_de_inhg(g("baromrelin")), "rad": g("solarradiation"), "uv": g("uv"),
             "chuvaTotal": mm_de_in(g("totalrainin")), "chuvaHora": mm_de_in(g("hourlyrainin")), "chuvaDia": mm_de_in(g("dailyrainin"))}
 
@@ -122,6 +122,55 @@ def diagnostico(leituras):
     for d in sorted(v):
         o = v[d]
         print("DIAG %s %d %.1f %.1f %.1f %s %d" % (d, o["n"], o["a"], o["b"], o["dmax"], "-" if o["dult"] is None else "%.1f" % o["dult"], o["gap"]))
+    # conforto: médias horárias sem arredondar (leituras com 2 casas, como o servidor), três ventos, HLI com troca seca ou suave
+    import math
+    hs = {}
+    for x in leituras:
+        k = x["t"].astimezone(FUSO).strftime("%Y-%m-%dT%H")
+        b = hs.setdefault(k, [])
+        b.append(x)
+    def r2(z):
+        return None if z is None else round(z, 2)
+    def med(b, c):
+        z = [r2(y[c]) for y in b if y.get(c) is not None]
+        return sum(z) / len(z) if z else None
+    def globo(t, r): return 1.33 * t - 2.65 * math.sqrt(max(0, t)) + 3.21 * math.log10((r or 0) + 1) + 3.5
+    def hli(t, ur, ws, r, seco):
+        bg = globo(t, r); ws = max(0, ws)
+        q = 8.62 + 0.38 * ur + 1.55 * bg - 0.5 * ws + math.exp(2.4 - ws); a = 10.66 + 0.28 * ur + 1.3 * bg - ws
+        if seco: return q if bg > 25 else a
+        s = 1 / (1 + math.exp(-(bg - 25) / 2.25)); return a + (q - a) * s
+    def cci(t, ur, ws, r):
+        e = (ur / 100) * 6.105 * math.exp(17.27 * t / (237.7 + t))
+        rh = e * (math.exp(0.00182 * ur + 1.8e-5 * t * ur)) * (0.000054 * t * t + 0.00192 * t - 0.0246) * (ur - 30)
+        wsc = -6.56 / (math.exp(1 / ((2.26 * ws + 0.23) ** 0.45) * (2.9 + 1.14e-6 * ws ** 2.5 - math.log(2.26 * ws + 0.33, 0.3)) ** -2)) - 0.00566 * ws * ws + 3.33
+        rad = 0.0076 * r - 0.00002 * r * t + 0.00005 * t * t * math.sqrt(r) + 0.1 * t - 2
+        return t + rh + wsc + rad
+    for campo in ("vento", "vento2", "vento10"):
+        for seco in (True, False):
+            aH = aZ = 0.0; hh = hz = 0; im = (0, ""); ah = (0, ""); az = (0, ""); cm = (0, "")
+            for k in sorted(hs):
+                b = hs[k]
+                if len(b) < 6: continue
+                t, ur, rad = med(b, "temp"), med(b, "ur"), med(b, "rad")
+                ws = med(b, {"vento": "vento", "vento2": "vento2", "vento10": "vento10"}[campo])
+                if t is None or ur is None: continue
+                ws = (ws or 0) / 3.6
+                h = hli(t, ur, ws, rad, seco)
+                def passo(a, lim): return max(0.0, a + (h - lim) if h > lim else (a + (h - 77) / 2 if h < 77 else a))
+                aH, aZ = passo(aH, 93), passo(aZ, 96)
+                if not ("2026-12-02" <= k[:10] <= "2026-12-15"): continue
+                hh += h > 93; hz += h > 96
+                i = 0.8 * t + ur / 100 * (t - 14.4) + 46.4
+                if i > im[0]: im = (round(i, 2), k)
+                try:
+                    c = cci(t, ur, ws, rad or 0)
+                    if c > cm[0]: cm = (round(c, 2), k)
+                except Exception:
+                    pass
+                if aH > ah[0]: ah = (round(aH, 2), k)
+                if aZ > az[0]: az = (round(aZ, 2), k)
+            print("DIAGC vento=%s seco=%s horas %d/%d ITU %s AHL %s %s CCI %s" % (campo, seco, hh, hz, im, ah, az, cm))
 
 
 def main():
