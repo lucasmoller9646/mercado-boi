@@ -1,0 +1,32 @@
+name: "Clima: NMME e histórico público"
+# Duas vezes por dia: confere se o NOAA/CPC publicou emissão nova do NMME (uma por mês, perto do dia 8)
+# e atualiza o histórico público de reserva (NASA POWER).
+on:
+  schedule:
+    - cron: "40 9,21 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: clima
+  cancel-in-progress: false
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy netCDF4
+      - name: NMME
+        run: python clima/tools/nmme.py || echo "NMME sem atualização nesta rodada"
+      - name: Histórico público
+        run: python clima/tools/historico.py || echo "histórico sem atualização nesta rodada"
+      - name: Gravar
+        run: |
+          git config user.name "robo-clima"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add clima/data/nmme.json clima/data/historico.json
+          git diff --cached --quiet || (git commit -q -m "Clima: NMME e histórico $(date -u +%Y-%m-%d)" && git pull -q --rebase && git push -q)
