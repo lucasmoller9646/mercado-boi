@@ -238,7 +238,7 @@
     const aH = cd && cd.length ? pico(cd, "ahlH") : null, aZ = cd && cd.length ? pico(cd, "ahlZ") : null, aguarde = est.carregando ? "calculando…" : "só nos dias medidos pela estação";
     const ituDia = !diasConf.length ? S.filter((x) => x.fonte !== "estacao" && x.tmax != null && x.ur != null).map((x) => ({ d: x.d, v: C.itu(x.tmax, x.ur) })).reduce((a, x) => (!a || x.v > a.v ? x : a), null) : null;
     kpis("kpis-periodo", [
-      { rotulo: nEstK === 0 ? "Chuva no período · estimativa" : "Chuva no período", valor: tot, dec: 0, un: "mm", delta: tot != null && norm > 0 ? tot / norm - 1 : null, deltaTxt: F.pct(tot / norm - 1, 0, true), nota: "· normal " + F.n(norm) + " mm" },
+      { rotulo: nEstK === 0 ? "Chuva no período · estimativa" : "Chuva no período", valor: tot, dec: 1, un: "mm", delta: tot != null && norm > 0 ? tot / norm - 1 : null, deltaTxt: F.pct(tot / norm - 1, 0, true), nota: "· normal " + F.n(norm) + " mm" },
       { rotulo: "Dias com chuva", valor: chuvosos.length, dec: 0, un: "de " + com.length, nota: maior && maior.chuva > 0 ? "maior: " + F.mm(maior.chuva) + " mm em " + F.dm(maior.d) : "nenhuma chuva" },
       { rotulo: "Maior sequência seca", valor: maxSeq, dec: 0, un: maxSeq === 1 ? "dia" : "dias", nota: fimSeq ? "até " + F.dm(fimSeq) + " · menos de 1 mm por dia" : "choveu todos os dias" },
       { rotulo: "Máxima do período", valor: mx && mx.tmax, dec: 1, un: "°C", nota: (mx ? F.dm(mx.d) + (mx.tmaxH ? " às " + mx.tmaxH : "") + " · " : "") + "média das máx. " + F.n(media(S.map((x) => x.tmax)), 1) + "°" },
