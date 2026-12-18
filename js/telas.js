@@ -1264,8 +1264,8 @@
     const soma = (lado, peso, motivo) => { if (lado > 0) alta += peso; else baixa += peso; porque.push(motivo); };
     const dolar = /(d[o]lar|dollar|greenback|\bdxy\b|usd)/;
     if (dolar.test(t)) {
-      if (tem(/(dolar|dollar|greenback|dxy|usd)[^.]{0,40}\b(sobe|sube|subiu|alta|avanca|avanza|dispara|salta|fortalece|firma|rises|rise|gains|gain|rall|jumps|surges|climbs|strengthen|higher|up)\b|\bstronger dollar|dollar strength|\bon stronger dollar/)) soma(1, 2, "dólar subindo");
-      if (tem(/(dolar|dollar|greenback|dxy|usd)[^.]{0,40}\b(cai|cae|caiu|baja|recua|retrocede|despenca|desaba|cede|perde|pierde|debilita|falls|fall|drops|slides|slips|tumbles|slumps|weakens|weaker|lower|down)\b|\bweaker dollar|dollar weakness/)) soma(-1, 2, "dólar caindo");
+      if (tem(/(dolar|dollar|greenback|dxy|usd)[^.;,]{0,22}\b(sobe|sube|subiu|alta|avanca|avanza|dispara|salta|fortalece|firma|rises|rise|gains|gain|rall|jumps|surges|climbs|strengthen|higher|up)\b|\bstronger dollar|dollar strength|\bon stronger dollar/)) soma(1, 2, "dólar subindo");
+      if (tem(/(dolar|dollar|greenback|dxy|usd)[^.;,]{0,22}\b(cai|cae|caiu|baja|recua|retrocede|despenca|desaba|cede|perde|pierde|debilita|falls|fall|drops|slides|slips|tumbles|slumps|weakens|weaker|lower|down)\b|\bweaker dollar|dollar weakness/)) soma(-1, 2, "dólar caindo");
     }
     if (tem(/hawkish|rate hike|raise rates|hikes? rates|tightening|higher for longer|aperto monetario|endurec|mais duro|more hawkish/)) soma(1, 2, "Fed mais duro");
     if (tem(/dovish|rate cuts?\b|cuts? rates|cut interest|easing|corte de juros|recorte de tasas|afrouxa/) && !tem(/\b(rba|ecb|boe|boj|pboc|china|japan|europe|australia|bcb|copom|selic|bcp)\b/)) soma(-1, 2, "Fed mais brando");
@@ -1279,7 +1279,7 @@
     if (R === "Paraguai") {
       if (tem(/(bcp|tasa)[^.]{0,40}\b(sube|eleva|aumenta|incrementa)/)) soma(-1, 2, "BCP subindo juros");
       if (tem(/(bcp|tasa)[^.]{0,40}\b(baja|reduce|recorta)/)) soma(1, 2, "BCP cortando juros");
-      if (tem(/agujero|deficit de ueno|corrida|quiebra|crisis bancaria|salida de depositos|fuga de|intervenci/)) soma(1, 1, "risco no sistema financeiro");
+      if (tem(/agujero|corrida|quiebra|crisis bancaria|salida de depositos|fuga de|intervenci/) || tem(/deficit|riesgo|perdida/) && tem(/ueno|banco|bancari|financier/)) soma(1, 1, "risco no sistema financeiro");
     }
     if (alta === baixa) return { dir: "neutro", forca: "neutra", porque: porque.length ? "sinais opostos" : "sem direção clara" };
     const pct = (t.match(/(\d+)[.,](\d+)\s?%/) || [])[1], moveDolar = porque.some((m) => /^dólar/.test(m));
