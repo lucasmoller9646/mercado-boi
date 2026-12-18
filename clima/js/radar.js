@@ -20,10 +20,10 @@
   // depois das 2 h observadas, 72 h de chuva prevista (ECMWF IFS pela Open-Meteo, blocos de 3 h), gravada pelo robô clima_mapa.yml
   const MAPA = "https://raw.githubusercontent.com/lucasmoller9646/mercado-boi/clima-mapa/mapa-chuva.json";
   // mesma paleta do radar (RainViewer, esquema 6), em mm acumulados em 3 h
-  const ESCALA = [[0.3, [4, 233, 231]], [1, [1, 159, 244]], [2, [2, 253, 2]], [4, [1, 197, 1]], [7, [253, 248, 2]], [12, [253, 149, 0]], [20, [253, 0, 0]], [35, [188, 0, 0]], [60, [248, 0, 253]]];
+  const ESCALA = [[0.5, [4, 233, 231]], [1, [1, 159, 244]], [2, [2, 253, 2]], [4, [1, 197, 1]], [7, [253, 248, 2]], [12, [253, 149, 0]], [20, [253, 0, 0]], [35, [188, 0, 0]], [60, [248, 0, 253]]];
   const ESC_OBS_IR = 'topo frio<i style="background:linear-gradient(90deg,#38e0ff,#2ad44a,#fff23a,#ff8a00,#ff1d1d,#5a0000)"></i>tempestade forte';
   const ESC_OBS_RV = 'fraca<i style="background:linear-gradient(90deg,#04e9e7,#019ff4,#02fd02,#01c501,#fdf802,#fd9500,#fd0000,#bc0000,#f800fd)"></i>forte';
-  const ESC_PREV = 'previsão · 0,3<i style="background:linear-gradient(90deg,#04e9e7,#019ff4,#02fd02,#01c501,#fdf802,#fd9500,#fd0000,#bc0000,#f800fd)"></i>60 mm em 3 h';
+  const ESC_PREV = 'previsão · 0,5<i style="background:linear-gradient(90deg,#04e9e7,#019ff4,#02fd02,#01c501,#fdf802,#fd9500,#fd0000,#bc0000,#f800fd)"></i>60 mm em 3 h';
 
   let mapas = null, quadros = [], atual = 0, tocando = true, tAnim = null, ultimaBusca = 0, montado = false, tRenova = null, mapa = null, mapaBusca = 0, nObs = 0;
 
@@ -115,7 +115,7 @@
         if (mm < ESCALA[0][0]) continue;
         let c = ESCALA[0][1]; for (const [lim, cor] of ESCALA) if (mm >= lim) c = cor;
         const esm = Math.min(1, Math.min(x, y, W - 1 - x, H - 1 - y) / BORDA);
-        const o = (y * W + x) * 4; px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = (mm < 1 ? 150 : 200) * esm;
+        const o = (y * W + x) * 4; px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = (mm < 1 ? 105 : mm < 4 ? 165 : 210) * esm;   // garoa bem transparente, chuva forte quase opaca
       }
     }
     ctx.putImageData(im, 0, 0);
