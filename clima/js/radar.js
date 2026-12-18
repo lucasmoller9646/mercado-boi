@@ -17,11 +17,20 @@
   const NOMES = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}";
   const RV = "https://api.rainviewer.com/public/weather-maps.json";
   const PASSO = 600, ATRASO_IR = 30 * 60, QUADROS = 13;   // 10 min por quadro; o GOES chega uns 25–30 min depois; 2 h de animação
+  // depois das 2 h observadas, 72 h de chuva prevista (ECMWF IFS pela Open-Meteo, blocos de 3 h), gravada pelo robô clima_mapa.yml
+  const MAPA = "https://raw.githubusercontent.com/lucasmoller9646/mercado-boi/clima-mapa/mapa-chuva.json";
+  // mesma paleta do radar (RainViewer, esquema 6), em mm acumulados em 3 h
+  const ESCALA = [[0.3, [4, 233, 231]], [1, [1, 159, 244]], [2, [2, 253, 2]], [4, [1, 197, 1]], [7, [253, 248, 2]], [12, [253, 149, 0]], [20, [253, 0, 0]], [35, [188, 0, 0]], [60, [248, 0, 253]]];
+  const ESC_OBS_IR = 'topo frio<i style="background:linear-gradient(90deg,#38e0ff,#2ad44a,#fff23a,#ff8a00,#ff1d1d,#5a0000)"></i>tempestade forte';
+  const ESC_OBS_RV = 'fraca<i style="background:linear-gradient(90deg,#04e9e7,#019ff4,#02fd02,#01c501,#fdf802,#fd9500,#fd0000,#bc0000,#f800fd)"></i>forte';
+  const ESC_PREV = 'previsão · 0,3<i style="background:linear-gradient(90deg,#04e9e7,#019ff4,#02fd02,#01c501,#fdf802,#fd9500,#fd0000,#bc0000,#f800fd)"></i>60 mm em 3 h';
 
-  let mapas = null, quadros = [], atual = 0, tocando = true, tAnim = null, ultimaBusca = 0, montado = false, tRenova = null;
+  let mapas = null, quadros = [], atual = 0, tocando = true, tAnim = null, ultimaBusca = 0, montado = false, tRenova = null, mapa = null, mapaBusca = 0, nObs = 0;
 
   const hhmm = (ts) => { const d = new Date((ts + P.utc * 3600) * 1000); return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); };
   const isoUtc = (ts) => new Date(ts * 1000).toISOString().slice(0, 19) + "Z";
+  const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+  const diaHora = (ts) => { const d = new Date((ts + P.utc * 3600) * 1000); return DIAS[d.getUTCDay()] + " " + String(d.getUTCHours()).padStart(2, "0") + ":00"; };
 
   // ------------------------------------------------------------------ mapas
   function anel(mapa, km) {
@@ -54,10 +63,11 @@
     for (const m of [m1, m2]) m.getContainer().querySelectorAll(".fundo-mapa").forEach(() => {});
     m1.attributionControl.addAttribution("GOES-16 · NASA GIBS");
     m2.attributionControl.addAttribution('<a href="https://www.rainviewer.com" target="_blank" rel="noopener">RainViewer</a>');
+    for (const m of [m1, m2]) m.attributionControl.addAttribution('Previsão: ECMWF IFS via <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>');
     [100, 200, 400].forEach((k) => anel(m1, k)); [25, 50, 100].forEach((k) => anel(m2, k));
     // as camadas animadas ficam num painel acima do fundo, sem o filtro do fundo
     for (const m of [m1, m2]) { m.createPane("anim"); m.getPane("anim").style.zIndex = 350; }
-    mapas = { sat: m1, radar: m2, ventoSat: seta(m1), vento: seta(m2), ir: {}, rv: {} };
+    mapas = { sat: m1, radar: m2, ventoSat: seta(m1), vento: seta(m2), ir: {}, rv: {}, prev: {} };
     m1.on("moveend zoomend", () => sincronizarAlvo());
   }
   function sincronizarAlvo() { /* reservado: os dois mapas têm zoom próprio */ }
@@ -73,7 +83,53 @@
     const ultIr = Math.floor((agora - ATRASO_IR) / PASSO) * PASSO;
     const base = passados.length ? passados.map((f) => f.time) : Array.from({ length: QUADROS }, (_, i) => ultIr - (QUADROS - 1 - i) * PASSO);
     quadros = base.map((t, i) => ({ t, rv: passados[i] ? rv.host + passados[i].path : null, ir: Math.min(Math.floor(t / PASSO) * PASSO, ultIr) }));
-    $("radar-fonte").textContent = passados.length ? "últimas 2 h" : "indisponível agora";
+    nObs = quadros.length;
+    await buscarMapa();
+    const ultObs = quadros.length ? quadros[quadros.length - 1].t : agora;
+    if (mapa) mapa.t.forEach((t, k) => { if (t > ultObs && t <= agora + 75 * 3600) quadros.push({ t, prev: k }); });
+    $("radar-fonte").textContent = (passados.length ? "últimas 2 h" : "radar indisponível agora") + (mapa ? " + previsão de 72 h" : "");
+  }
+  async function buscarMapa() {
+    if (mapa && Date.now() - mapaBusca < 30 * 60000) return;
+    try {
+      const r = await fetch(MAPA + "?t=" + Math.floor(Date.now() / 600000), { cache: "no-store" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      if (!j || !Array.isArray(j.t) || !j.grades || !j.grades.perto || !j.grades.longe) throw new Error("formato");
+      if (!mapa || mapa.gerado !== j.gerado) { if (mapas) for (const k in mapas.prev) mapas.prev[k].forEach((o) => o.remove()); if (mapas) mapas.prev = {}; }
+      mapa = j; mapa.img = { perto: {}, longe: {} }; mapaBusca = Date.now();
+    } catch (e) { console.warn("[Clima] mapa da previsão:", e.message); }
+  }
+  // cada grade vira uma imagem suave (interpolação bilinear) colorida pela escala do radar, com a borda esmaecida
+  function imagemPrev(k, nome) {
+    if (mapa.img[nome][k]) return mapa.img[nome][k];
+    const G = mapa.grades[nome], nl = G.nlat, nc = G.nlon, g = G.mm[k], F = 12, W = (nc - 1) * F + 1, H = (nl - 1) * F + 1, BORDA = 1.5 * F;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const ctx = cv.getContext("2d"), im = ctx.createImageData(W, H), px = im.data;
+    const v = (i, j) => { const x = g[i * nc + j]; return x == null ? 0 : x; };
+    for (let y = 0; y < H; y++) {
+      const fi = (H - 1 - y) / F, i0 = Math.min(nl - 2, Math.floor(fi)), di = fi - i0;   // linha 0 da imagem = norte
+      for (let x = 0; x < W; x++) {
+        const fj = x / F, j0 = Math.min(nc - 2, Math.floor(fj)), dj = fj - j0;
+        const mm = v(i0, j0) * (1 - di) * (1 - dj) + v(i0, j0 + 1) * (1 - di) * dj + v(i0 + 1, j0) * di * (1 - dj) + v(i0 + 1, j0 + 1) * di * dj;
+        if (mm < ESCALA[0][0]) continue;
+        let c = ESCALA[0][1]; for (const [lim, cor] of ESCALA) if (mm >= lim) c = cor;
+        const esm = Math.min(1, Math.min(x, y, W - 1 - x, H - 1 - y) / BORDA);
+        const o = (y * W + x) * 4; px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = (mm < 1 ? 150 : 200) * esm;
+      }
+    }
+    ctx.putImageData(im, 0, 0);
+    return (mapa.img[nome][k] = cv.toDataURL("image/png"));
+  }
+  function camadaPrev(k) {
+    if (k == null || !mapa) return null;
+    if (!mapas.prev[k]) {
+      const lim = (G) => [[G.lat0, G.lon0], [G.lat0 + (G.nlat - 1) * G.passo, G.lon0 + (G.nlon - 1) * G.passo]];
+      const op = { pane: "anim", opacity: 0, interactive: false, className: "prev-chuva" };
+      mapas.prev[k] = [L.imageOverlay(imagemPrev(k, "longe"), lim(mapa.grades.longe), op).addTo(mapas.sat),
+        L.imageOverlay(imagemPrev(k, "perto"), lim(mapa.grades.perto), op).addTo(mapas.radar)];
+    }
+    return mapas.prev[k];
   }
   // camada do infravermelho em que só fica o colorido: cada ladrilho passa por um canvas e o que é cinza (pouca saturação) some
   const Tempestades = L.GridLayer.extend({
@@ -102,27 +158,44 @@
   function mostrar(i) {
     if (!quadros.length || !mapas) return;
     atual = (i + quadros.length) % quadros.length;
-    const q = quadros[atual], irVis = camadaIr(q.ir), rvVis = camadaRv(q.rv);
+    const q = quadros[atual], prevista = q.prev != null;
+    const irVis = prevista ? null : camadaIr(q.ir), rvVis = prevista ? null : camadaRv(q.rv), pvVis = prevista ? camadaPrev(q.prev) : null;
     // pré-carrega o próximo para a animação não piscar
-    const prox = quadros[(atual + 1) % quadros.length]; camadaIr(prox.ir); camadaRv(prox.rv);
+    const prox = quadros[(atual + 1) % quadros.length];
+    if (prox.prev != null) camadaPrev(prox.prev); else { camadaIr(prox.ir); camadaRv(prox.rv); }
     for (const k in mapas.ir) mapas.ir[k].setOpacity(mapas.ir[k] === irVis ? 0.92 : 0);
     for (const k in mapas.rv) mapas.rv[k].setOpacity(mapas.rv[k] === rvVis ? 0.9 : 0);
-    $("hora-sat").textContent = hhmm(q.ir); $("hora-radar").textContent = q.rv ? hhmm(q.t) : "–";
+    for (const k in mapas.prev) mapas.prev[k].forEach((o) => o.setOpacity(mapas.prev[k] === pvVis ? 0.85 : 0));
+    const horas = prevista ? Math.round((q.t - quadros[nObs - 1].t) / 3600) : 0;
+    $("hora-sat").textContent = prevista ? "previsão +" + horas + " h" : hhmm(q.ir);
+    $("hora-radar").textContent = prevista ? "previsão +" + horas + " h" : q.rv ? hhmm(q.t) : "–";
+    document.querySelectorAll("#tela-radar .mapa").forEach((c) => c.classList.toggle("prevendo", prevista));
+    const esc = document.querySelectorAll("#tela-radar .mapa .escala");
+    if (esc[0]) esc[0].innerHTML = prevista ? ESC_PREV : ESC_OBS_IR; if (esc[1]) esc[1].innerHTML = prevista ? ESC_PREV : ESC_OBS_RV;
     const fr = quadros.length > 1 ? atual / (quadros.length - 1) : 1;
     $("trilho-feito").style.width = fr * 100 + "%"; $("trilho-cursor").style.left = fr * 100 + "%"; $("trilho").value = atual;
-    $("relogio-anim").innerHTML = hhmm(q.t) + "<small>" + (atual === quadros.length - 1 ? "quadro mais recente" : "quadro " + (atual + 1) + " de " + quadros.length) + "</small>";
+    $("relogio-anim").classList.toggle("prev", prevista);
+    $("relogio-anim").innerHTML = prevista ? diaHora(q.t) + "<small>previsão ECMWF · +" + horas + " h</small>"
+      : hhmm(q.t) + "<small>" + (atual === nObs - 1 ? "agora (último radar)" : "observado · quadro " + (atual + 1) + " de " + nObs) + "</small>";
   }
   function tocar(sim) {
     tocando = sim; clearTimeout(tAnim);
     $("bt-play").innerHTML = sim ? '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>';
-    if (!sim || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const passo = () => { mostrar(atual + 1); tAnim = setTimeout(passo, atual === quadros.length - 1 ? 2200 : 650); };
-    tAnim = setTimeout(passo, 650);
+    if (!sim) return;
+    const espera = () => (atual === quadros.length - 1 ? 2600 : atual === nObs - 1 ? 1500 : quadros[atual].prev != null ? 750 : 600);
+    const passo = () => { mostrar(atual + 1); tAnim = setTimeout(passo, espera()); };
+    tAnim = setTimeout(passo, espera());
   }
   function marcas() {
     if (!quadros.length) return;
     $("trilho").max = quadros.length - 1;
-    $("trilho-marcas").innerHTML = quadros.map((q, i) => (i % 3 === 0 || i === quadros.length - 1 ? '<span style="left:' + (i / (quadros.length - 1)) * 100 + '%">' + hhmm(q.t) + "</span>" : "")).join("");
+    const N = quadros.length - 1, pos = (i) => (N > 0 ? (i / N) * 100 : 100);
+    const ag = quadros[nObs - 1] ? quadros[nObs - 1].t : 0, marca = [];
+    marca.push('<span style="left:' + pos(0) + '%">' + hhmm(quadros[0].t) + "</span>");
+    marca.push('<span class="agora" style="left:' + pos(nObs - 1) + '%">agora</span>');
+    for (const h of [24, 48, 72]) { const i = quadros.findIndex((q) => q.prev != null && q.t - ag >= h * 3600 - 1800); if (i > 0) marca.push('<span style="left:' + pos(i) + '%">+' + h + " h</span>"); }
+    $("trilho-marcas").innerHTML = marca.join("");
+    const fut = $("trilho-futuro"); if (fut) { fut.style.left = pos(nObs - 1) + "%"; fut.hidden = nObs >= quadros.length; }
   }
 
   // ------------------------------------------------------------------ instrumentos
@@ -200,16 +273,17 @@
   }
 
   // ------------------------------------------------------------------ tela
-  async function tela(D) {
+  async function tela(D, renovar) {
     if (!window.L) { $("r-aviso").hidden = false; $("r-aviso").textContent = "O mapa não carregou (Leaflet)."; return; }
     montar(); instrumentos(D); graficos(D);
-    if (!tRenova) tRenova = setInterval(() => { if (document.getElementById("tela-radar").classList.contains("ativa")) tela(window.ClimaConfinamento.dados); }, 10 * 60 * 1000);
+    if (!tRenova) tRenova = setInterval(() => { if (document.getElementById("tela-radar").classList.contains("ativa")) tela(window.ClimaConfinamento.dados, true); }, 10 * 60 * 1000);
     for (const m of [mapas.sat, mapas.radar]) m.invalidateSize();
     for (const id in gr) gr[id].resize();
     const antes = quadros.length ? quadros[quadros.length - 1].t : null;
     await buscarQuadros(); marcas();
-    if (!antes || quadros[quadros.length - 1].t !== antes) mostrar(quadros.length - 1);
-    tocar(tocando);
+    // ao entrar na aba a animação começa sozinha, do primeiro quadro observado até +72 h; na renovação de 10 min segue de onde está
+    if (!renovar) { mostrar(0); tocar(true); }
+    else { if (!antes || quadros[nObs - 1].t !== antes) mostrar(Math.min(atual, quadros.length - 1)); tocar(tocando); }
   }
   function ligar() {
     $("bt-play").addEventListener("click", () => tocar(!tocando));

@@ -14,11 +14,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Clima Ypoti">
-<script src="../js/acesso.js?v=2026-12-18c"></script>
-<link rel="stylesheet" href="../css/app.css?v=2026-12-18c">
-<link rel="stylesheet" href="css/clima.css?v=2026-12-18c">
+<script src="../js/acesso.js?v=2026-12-18d"></script>
+<link rel="stylesheet" href="../css/app.css?v=2026-12-18d">
+<link rel="stylesheet" href="css/clima.css?v=2026-12-18d">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="css/radar.css?v=2026-12-18c">
+<link rel="stylesheet" href="css/radar.css?v=2026-12-18d">
 </head>
 <body>
 <div class="fundo" aria-hidden="true"><i class="foto"></i><i class="veu-foto"></i><i class="bolha b1"></i><i class="bolha b2"></i><i class="bolha b3"></i><i class="grao"></i></div>
@@ -130,7 +130,7 @@
         <article class="cartao vidro mapa" style="grid-area:m1"><header><h2>Tempestades <small>satélite GOES-16, infravermelho</small></h2><span class="hora" id="hora-sat">--:--</span></header>
           <div class="corpo"><div id="mapa-sat"></div>
             <div class="escala">topo frio<i style="background:linear-gradient(90deg,#38e0ff,#2ad44a,#fff23a,#ff8a00,#ff1d1d,#5a0000)"></i>tempestade forte</div></div></article>
-        <article class="cartao vidro mapa" style="grid-area:m2"><header><h2>Radar de chuva <small>RainViewer · <span id="radar-fonte">últimas 2 h</span></small></h2><span class="hora" id="hora-radar">--:--</span></header>
+        <article class="cartao vidro mapa" style="grid-area:m2"><header><h2>Radar de chuva <small>RainViewer e ECMWF · <span id="radar-fonte">últimas 2 h</span></small></h2><span class="hora" id="hora-radar">--:--</span></header>
           <div class="corpo"><div id="mapa-radar"></div>
             <div class="escala">fraca<i style="background:linear-gradient(90deg,#04e9e7,#019ff4,#02fd02,#01c501,#fdf802,#fd9500,#fd0000,#bc0000,#f800fd)"></i>forte</div></div></article>
         <div class="cartao vidro linha" style="grid-area:linha">
@@ -138,7 +138,7 @@
           <button id="bt-play" type="button" aria-label="Tocar ou pausar"></button>
           <button id="bt-prox" type="button" aria-label="Próximo quadro"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
           <button id="bt-ult" type="button" aria-label="Último quadro"><svg viewBox="0 0 24 24"><path d="M6 5l7 7-7 7M17 5v14"/></svg></button>
-          <div class="trilho"><div class="base"></div><div class="feito" id="trilho-feito"></div><div class="cursor" id="trilho-cursor"></div><div class="marcas" id="trilho-marcas"></div>
+          <div class="trilho"><div class="base"></div><div class="futuro" id="trilho-futuro" hidden></div><div class="feito" id="trilho-feito"></div><div class="cursor" id="trilho-cursor"></div><div class="marcas" id="trilho-marcas"></div>
             <input type="range" id="trilho" min="0" max="12" step="1" value="12" aria-label="Quadro da animação"></div>
           <div class="relogio" id="relogio-anim">--:--</div>
         </div>
@@ -157,12 +157,13 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
-<script src="js/config.js?v=2026-12-18c"></script>
-<script src="js/calc.js?v=2026-12-18c"></script>
-<script src="js/dados.js?v=2026-12-18c"></script>
-<script src="js/telas.js?v=2026-12-18c"></script>
+<script src="js/config.js?v=2026-12-18d"></script>
+<script src="js/calc.js?v=2026-12-18d"></script>
+<script src="js/dados.js?v=2026-12-18d"></script>
+<script src="js/telas.js?v=2026-12-18d"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="js/radar.js?v=2026-12-18c"></script>
-<script src="js/app.js?v=2026-12-18c"></script>
+<script src="js/radar.js?v=2026-12-18d"></script>
+<script src="../js/troca.js?v=2026-12-18d"></script>
+<script src="js/app.js?v=2026-12-18d"></script>
 </body>
 </html>

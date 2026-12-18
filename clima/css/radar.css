@@ -51,3 +51,9 @@
   .grade-radar { display: flex; flex-direction: column; }
   #tela-radar .mapa { min-height: 24rem; } #tela-radar .obs, #tela-radar .rosa { min-height: 15rem; }
 }
+/* previsão de 72 h na mesma animação: trecho futuro do trilho em azul e relógio marcado como previsão */
+#tela-radar .trilho .futuro { position: absolute; right: 0; top: .6rem; height: .3rem; border-radius: 999px; background: repeating-linear-gradient(90deg, rgba(108,182,255,.45) 0 6px, rgba(108,182,255,.15) 6px 10px); }
+#tela-radar .trilho .marcas .agora { color: var(--verde-claro); font-weight: 600; }
+#tela-radar .relogio.prev { color: #9fd0ff; }
+#tela-radar .mapa.prevendo .hora { color: #9fd0ff; }
+#tela-radar .relogio { min-width: 9.5rem; }

@@ -21,7 +21,6 @@
 
   const CAMPOS = [
     { grupo: "Exibição", itens: [
-      { k: "rotacao", r: "Trocar de tela a cada (segundos, 0 = parado)", passo: 5, min: 0 },
       { k: "atualizar", r: "Atualizar os dados a cada (minutos)", passo: 1, min: 2 },
       { k: "anos", r: "Anos de histórico nos gráficos", passo: 1, min: 1 },
       { k: "efeitos", r: "Efeitos visuais", op: [["completos", "Completos (vidro e movimento)"], ["leves", "Leves (TV ou computador lento)"]] },
@@ -67,7 +66,7 @@
         ' value="' + String(v == null ? "" : v).replace(/"/g, "&quot;") + '"' + (c.texto ? ' spellcheck="false"' : "") + ">";
       return '<label class="campo' + (c.largo ? " largo" : "") + '" for="' + id + '">' + c.r + ctl + "</label>";
     }).join("") + "</div></fieldset>").join("") +
-      '<p class="atalhos"><kbd>1</kbd> a <kbd>6</kbd> telas · <kbd>←</kbd> <kbd>→</kbd> anterior e próxima · <kbd>R</kbd> liga ou desliga a rotação · <kbd>F</kbd> tela cheia · <kbd>C</kbd> configurações. ' +
+      '<p class="atalhos"><kbd>1</kbd> a <kbd>6</kbd> telas · <kbd>←</kbd> <kbd>→</kbd> anterior e próxima · <kbd>R</kbd> liga ou desliga a troca automática (botão no cabeçalho) · <kbd>F</kbd> tela cheia · <kbd>C</kbd> configurações. ' +
       "Para abrir já girando: acrescente <b>?rotacao=45</b> ao endereço.</p>";
   }
   function lerFormulario() {
@@ -168,7 +167,7 @@
     requestAnimationFrame(() => desenharAtual(true));
     if (manual !== false) agendarRotacao();
   }
-  let tRot = null;
+  let tRot = null, troca = null;
   function pararRotacao() { clearTimeout(tRot); const p = $("progresso"); p.style.transition = "none"; p.style.width = "0"; }
   function agendarRotacao() {
     pararRotacao();
@@ -204,7 +203,7 @@
     else if (k === "arrowright") ativar(atual + 1); else if (k === "arrowleft") ativar(atual - 1);
     else if (k === "c") abrirGaveta(!$("gaveta").classList.contains("aberta"));
     else if (k === "escape") { abrirGaveta(false); fecharInfo(); }
-    else if (k === "r") { S.rotacao = +S.rotacao > 0 ? 0 : 45; guarda.gravar("mb:cfg", S); agendarRotacao(); }
+    else if (k === "r") { if (troca) troca.alternar(); }
     else if (k === "f") telaCheia();
   });
   let tParado = null;
@@ -263,6 +262,15 @@
   const usarAcesso = (a) => { if (a && a.chave && a.chave !== S.chave) { S.chave = a.chave; } if (a && a.usuario) S.usuarioYpoti = a.usuario; guarda.gravar("mb:cfg", S); };
   window.Acesso.garantir({ nome: "Mercado do Boi", modulo: CFG.ypotiCampo.modulo, nomeModulo: "Mercado do Boi",
     aoRenovar: (a) => { const antes = S.chave; usarAcesso(a); if (S.chave !== antes) carregar(); } })
-    .then((a) => { usarAcesso(a); ativar(atual, false); return carregar(); }).then(agendarRotacao);
+    .then((a) => {
+      usarAcesso(a); ativar(atual, false);
+      // troca automática de telas: botão no cabeçalho (padrão 30 s); ?rotacao=N no endereço liga com N segundos
+      const qr = new URLSearchParams(location.search).get("rotacao");
+      let ini = qr != null ? +qr : null;
+      try { if (ini == null && !localStorage.getItem("ypoti:troca:mb") && +S.rotacao > 0) ini = +S.rotacao; } catch (e) { /* idem */ }
+      troca = window.TrocaAuto.montar({ antesDe: $("bt-cheia"), chave: "mb", tecla: "R", inicial: ini,
+        aoMudar: (seg) => { S.rotacao = seg; guarda.gravar("mb:cfg", S); agendarRotacao(); } });
+      return carregar();
+    });
   window.MercadoBoi = { get modelo() { return M; }, get dados() { return D; }, recarregar: carregar, piscar: T.piscar };
 })();

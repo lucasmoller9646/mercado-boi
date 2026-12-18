@@ -7,7 +7,7 @@
   let D = null, atual = Math.max(0, TELAS.indexOf(q.get("tela") || "")), carregando = false, ultimaCarga = 0, tAtualiza = null;
   const ler = (k, p) => { try { const v = localStorage.getItem(k); return v == null ? p : v; } catch (e) { return p; } };
   const gravar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* sem armazenamento */ } };
-  let rotacao = q.has("rot") ? +q.get("rot") || 0 : +ler("cc:rot", 0) || 0;   // segundos entre as telas; 0 = não troca sozinho
+  let rotacao = 0, troca = null;   // segundos entre as telas (0 = não troca sozinho); quem liga é o botão "Troca automática" (js/troca.js)
 
   function cards() {
     const nomes = { estacao: "Estação", publico: "API pública", modelos: "Modelos", nmme: "NMME" };
@@ -63,9 +63,9 @@
   $("bt-atualizar").addEventListener("click", () => { try { Object.keys(localStorage).filter((k) => k.startsWith("cc1:") && !k.startsWith("cc1:nome:")).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* idem */ } carregar(); });
   document.addEventListener("fullscreenchange", () => setTimeout(() => { T.redimensionar(); desenharAtual(false); }, 150));
   document.addEventListener("keydown", (e) => { const k = e.key.toLowerCase();
-    if (k === "1" || k === "2") ativar(+k - 1); else if (k === "arrowright") ativar(atual + 1); else if (k === "arrowleft") ativar(atual - 1);
+    if (k === "1" || k === "2" || k === "3") ativar(+k - 1); else if (k === "arrowright") ativar(atual + 1); else if (k === "arrowleft") ativar(atual - 1);
     else if (k === "f") telaCheia(); else if (k === "r") $("bt-atualizar").click();
-    else if (k === "t") { rotacao = rotacao > 0 ? 0 : 45; gravar("cc:rot", rotacao); agendarRotacao(); } });
+    else if (k === "t") { if (troca) troca.alternar(); } });
   let tParado = null;
   const mexeu = () => { document.body.classList.remove("parado"); clearTimeout(tParado); tParado = setTimeout(() => document.body.classList.add("parado"), 4000); };
   ["mousemove", "touchstart", "keydown"].forEach((ev) => document.addEventListener(ev, mexeu, { passive: true }));
@@ -79,5 +79,13 @@
   $("versao").textContent = "v" + CFG.versao;
   // nada aparece nem carrega antes do login do Ypoti Campo (../js/acesso.js)
   $("bt-sair").addEventListener("click", () => window.Acesso.sair());
-  window.Acesso.garantir({ nome: "Clima do Confinamento", raiz: "../" }).then(() => { $("bt-sair").title = "Sair (" + (window.Acesso.usuario || "Ypoti Campo") + ")"; ativar(atual); carregar(); });
+  window.Acesso.garantir({ nome: "Clima do Confinamento", raiz: "../" }).then(() => {
+    $("bt-sair").title = "Sair (" + (window.Acesso.usuario || "Ypoti Campo") + ")";
+    ativar(atual);
+    // ?rot=N no endereço liga a troca com N segundos; sem ele vale o que ficou guardado (padrão 30 s quando ligada)
+    let ini = q.has("rot") ? +q.get("rot") : null;
+    if (ini == null && +ler("cc:rot", 0) > 0) { try { if (!localStorage.getItem("ypoti:troca:clima")) ini = +ler("cc:rot", 0); } catch (e) { /* idem */ } }
+    troca = window.TrocaAuto.montar({ antesDe: $("bt-atualizar"), chave: "clima", tecla: "T", inicial: ini, aoMudar: (seg) => { rotacao = seg; agendarRotacao(); } });
+    carregar();
+  });
 })();
