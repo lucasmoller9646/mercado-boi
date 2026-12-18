@@ -1252,6 +1252,40 @@
   // ================================================================== notícias (faixa na tela de câmbio)
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   function haQuanto(iso) { const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000)); return m < 60 ? "há " + m + " min" : m < 1440 ? "há " + Math.round(m / 60) + " h" : "há " + Math.round(m / 1440) + " d"; }
+  /** Efeito provável de uma manchete sobre o dólar (e o dólar em guaranis): alta, baixa ou neutro, forte ou moderado.
+   *  Regras por palavras, em português, espanhol e inglês: o próprio dólar subindo ou caindo; Fed duro (alta) ou brando (baixa);
+   *  inflação e emprego dos EUA acima (alta) ou abaixo (baixa); BCP subindo juros (baixa) ou cortando (alta); crise bancária
+   *  no Paraguai (alta). "Forte": movimento grande (dispara, despenca, 1% ou mais, recorde) ou decisão de juros. */
+  function efeitoDolar(n) {
+    const t = " " + String(n.t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") + " ", R = n.regiao || "";
+    const tem = (re) => re.test(t);
+    if (tem(/\bno (detecta|hay|habra|registra)\b|\bnao (ha|vai)\b|\bsin (cambios|presion)\b/)) return { dir: "neutro", forca: "neutra", porque: "sem pressão" };
+    let alta = 0, baixa = 0, porque = [];
+    const soma = (lado, peso, motivo) => { if (lado > 0) alta += peso; else baixa += peso; porque.push(motivo); };
+    const dolar = /(d[o]lar|dollar|greenback|\bdxy\b|usd)/;
+    if (dolar.test(t)) {
+      if (tem(/(dolar|dollar|greenback|dxy|usd)[^.]{0,40}\b(sobe|sube|subiu|alta|avanca|avanza|dispara|salta|fortalece|firma|rises|rise|gains|gain|rall|jumps|surges|climbs|strengthen|higher|up)\b|\bstronger dollar|dollar strength|\bon stronger dollar/)) soma(1, 2, "dólar subindo");
+      if (tem(/(dolar|dollar|greenback|dxy|usd)[^.]{0,40}\b(cai|cae|caiu|baja|recua|retrocede|despenca|desaba|cede|perde|pierde|debilita|falls|fall|drops|slides|slips|tumbles|slumps|weakens|weaker|lower|down)\b|\bweaker dollar|dollar weakness/)) soma(-1, 2, "dólar caindo");
+    }
+    if (tem(/hawkish|rate hike|raise rates|hikes? rates|tightening|higher for longer|aperto monetario|endurec|mais duro|more hawkish/)) soma(1, 2, "Fed mais duro");
+    if (tem(/dovish|rate cuts?\b|cuts? rates|cut interest|easing|corte de juros|recorte de tasas|afrouxa/) && !tem(/\b(rba|ecb|boe|boj|pboc|china|japan|europe|australia|bcb|copom|selic|bcp)\b/)) soma(-1, 2, "Fed mais brando");
+    const outroPais = tem(/japan|china|chinese|macau|hong kong|\buk\b|britain|euro(zone|pe)|germany|canada|australia|india|korea|mexico|turkey|swiss/);
+    if (!outroPais && (tem(/\bu\.?s\.?\b|american|\bfed\b/) || (R === "EUA" && tem(/\b(cpi|pce|payrolls|nonfarm)\b/)))) {
+      if (tem(/(inflation|cpi|pce)[^.]{0,30}\b(climbs|rises|accelerat|hotter|jumps|above|beats|tops)/)) soma(1, 1, "inflação dos EUA acima");
+      if (tem(/(inflation|cpi|pce)[^.]{0,30}\b(cools|eases|slows|below|falls|softer|misses)/)) soma(-1, 1, "inflação dos EUA abaixo");
+      if (tem(/(payrolls|jobs|employment)[^.]{0,30}\b(beat|strong|surge|jump|blowout)/)) soma(1, 1, "emprego forte nos EUA");
+      if (tem(/(payrolls|jobs|employment)[^.]{0,30}\b(miss|weak|slow|cool|fall)/)) soma(-1, 1, "emprego fraco nos EUA");
+    }
+    if (R === "Paraguai") {
+      if (tem(/(bcp|tasa)[^.]{0,40}\b(sube|eleva|aumenta|incrementa)/)) soma(-1, 2, "BCP subindo juros");
+      if (tem(/(bcp|tasa)[^.]{0,40}\b(baja|reduce|recorta)/)) soma(1, 2, "BCP cortando juros");
+      if (tem(/agujero|deficit de ueno|corrida|quiebra|crisis bancaria|salida de depositos|fuga de|intervenci/)) soma(1, 1, "risco no sistema financeiro");
+    }
+    if (alta === baixa) return { dir: "neutro", forca: "neutra", porque: porque.length ? "sinais opostos" : "sem direção clara" };
+    const pct = (t.match(/(\d+)[.,](\d+)\s?%/) || [])[1], moveDolar = porque.some((m) => /^dólar/.test(m));
+    const forte = tem(/dispara|despenca|desaba|plunge|soar|tumble|recorde|\brecord\b|maior (alta|queda)|crisis|corrida|decide|decision|decisao/) || (moveDolar && pct != null && +pct >= 1) || Math.abs(alta - baixa) >= 3;
+    return { dir: alta > baixa ? "alta" : "baixa", forca: forte ? "forte" : "moderada", porque: porque.join(" · ") };
+  }
   function noticias(M) {
     const el = document.getElementById("noticias-cambio"); if (!el) return;
     // um pouco de cada praça (Paraguai, EUA, Brasil), as mais recentes de cada, depois em ordem de hora
@@ -1259,10 +1293,13 @@
     const itens = (M.noticias || []).filter((n) => { const r = n.regiao || ""; usados[r] = (usados[r] || 0) + 1; return usados[r] <= (COTA[r] || 4); })
       .sort((a, b) => (a.quando < b.quando ? 1 : -1)).slice(0, 18);
     if (!itens.length) { el.hidden = true; return; }
-    const html = itens.map((n) => '<a class="nt" href="' + esc(n.url) + '" target="_blank" rel="noopener"><b class="tag t-' + esc((n.temas || [])[0] || "").normalize("NFD").replace(/[^a-z]/gi, "").toLowerCase() + '">' + esc([SIGLA[n.regiao]].concat(n.temas || []).filter(Boolean).join(" · ")) + "</b>" +
-      "<time>" + haQuanto(n.quando) + "</time>" + esc(n.t) + (n.fonte ? '<span class="fonte"> · ' + esc(n.fonte) + "</span>" : "") + "</a>").join("");
+    const SETA = { alta: { forte: "▲▲", moderada: "▲" }, baixa: { forte: "▼▼", moderada: "▼" } }, NOME = { alta: "alta", baixa: "baixa", neutro: "neutra" };
+    const html = itens.map((n) => { const e = efeitoDolar(n);
+      return '<a class="nt ef-' + e.dir + " f-" + e.forca + '" title="Efeito provável no dólar: ' + (e.dir === "neutro" ? "neutro" : NOME[e.dir] + " " + e.forca) + " (" + esc(e.porque) + ')" href="' + esc(n.url) + '" target="_blank" rel="noopener">' +
+        (e.dir === "neutro" ? '<i class="ef">•</i>' : '<i class="ef">' + SETA[e.dir][e.forca] + "</i>") + '<b class="tag t-' + esc((n.temas || [])[0] || "").normalize("NFD").replace(/[^a-z]/gi, "").toLowerCase() + '">' + esc([SIGLA[n.regiao]].concat(n.temas || []).filter(Boolean).join(" · ")) + "</b>" +
+      "<time>" + haQuanto(n.quando) + "</time>" + esc(n.t) + (n.fonte ? '<span class="fonte"> · ' + esc(n.fonte) + "</span>" : "") + "</a>"; }).join("");
     el.hidden = false;
-    el.innerHTML = '<span class="nt-rot">Notícias</span><div class="nt-janela"><div class="nt-trilho" style="--dur:' + Math.max(60, itens.length * 9) + 's">' + html + html + "</div></div>";
+    el.innerHTML = '<span class="nt-rot">Notícias</span><div class="nt-janela"><div class="nt-trilho" style="--dur:' + Math.max(70, itens.length * 11) + 's">' + html + html + "</div></div>";
   }
 
   // ================================================================== cotações do cabeçalho
