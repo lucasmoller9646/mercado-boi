@@ -77,5 +77,7 @@
   window.ClimaConfinamento = { get dados() { return D; }, carregar };
   relogio(); setInterval(relogio, 20000); acesa(); mexeu();
   $("versao").textContent = "v" + CFG.versao;
-  ativar(atual); carregar();
+  // nada aparece nem carrega antes do login do Ypoti Campo (../js/acesso.js)
+  $("bt-sair").addEventListener("click", () => window.Acesso.sair());
+  window.Acesso.garantir({ nome: "Clima do Confinamento", raiz: "../" }).then(() => { $("bt-sair").title = "Sair (" + (window.Acesso.usuario || "Ypoti Campo") + ")"; ativar(atual); carregar(); });
 })();
