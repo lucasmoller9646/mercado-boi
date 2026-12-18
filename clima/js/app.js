@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   const CFG = window.CC_CONFIG, T = window.Telas, F = T.F, $ = (id) => document.getElementById(id);
-  const TELAS = ["passado", "futuro"], DESENHO = { passado: T.passado, futuro: T.futuro };
+  const TELAS = ["passado", "futuro", "radar"], DESENHO = { passado: T.passado, futuro: T.futuro, radar: (D) => window.Radar.tela(D) };
   const q = new URLSearchParams(location.search);
   let D = null, atual = Math.max(0, TELAS.indexOf(q.get("tela") || "")), carregando = false, ultimaCarga = 0, tAtualiza = null;
   const ler = (k, p) => { try { const v = localStorage.getItem(k); return v == null ? p : v; } catch (e) { return p; } };
@@ -43,6 +43,7 @@
   function ativar(i) {
     atual = (i + TELAS.length) % TELAS.length;
     TELAS.forEach((t, j) => $("tela-" + t).classList.toggle("ativa", j === atual));
+    if (TELAS[atual] !== "radar" && window.Radar) window.Radar.parar();
     document.querySelectorAll(".segmentado button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tela === TELAS[atual])));
     requestAnimationFrame(() => desenharAtual(true)); agendarRotacao();
   }

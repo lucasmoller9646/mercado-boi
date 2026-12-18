@@ -19,6 +19,7 @@ Mesmas contas do servidor da Ypoti (fechamento/estacao.py e o "Clima por períod
 - hora válida = pelo menos 6 leituras; "horas" do dia = horas válidas (o painel usa a estação no dia com ≥ 20 horas
   ou ≥ 200 leituras); médias horárias guardadas com 2 casas.
 """
+import math
 import datetime as dt, json, os, sys, time, urllib.parse, urllib.request
 
 BASE = "https://rt.ambientweather.net/v1"
@@ -88,10 +89,12 @@ def resumir(leituras):
                 ganho = x["chuvaTotal"] - ultimo_total
             ultimo_total = x["chuvaTotal"]
         for chave, bolsa in ((d, dias), (h, horas)):
-            b = bolsa.setdefault(chave, {"n": 0, "chuva": 0.0, "temp": [], "ur": [], "vento": [], "rajada": [], "rad": [], "pressao": [], "tmax": None, "tmin": None})
+            b = bolsa.setdefault(chave, {"n": 0, "chuva": 0.0, "temp": [], "ur": [], "vento": [], "rajada": [], "rad": [], "pressao": [], "tmax": None, "tmin": None, "u": 0.0, "v": 0.0, "nd": 0})
             b["n"] += 1; b["chuva"] += ganho
             for k in ("temp", "ur", "vento", "rajada", "rad", "pressao"):
                 b[k].append(x[k])
+            if x.get("dir") is not None and x.get("vento"):      # direção média da hora: soma dos vetores do vento (de onde sopra)
+                b["u"] += x["vento"] * math.sin(math.radians(x["dir"])); b["v"] += x["vento"] * math.cos(math.radians(x["dir"])); b["nd"] += 1
             if x["temp"] is not None:
                 if b["tmax"] is None or x["temp"] > b["tmax"][0]:
                     b["tmax"] = (x["temp"], loc.strftime("%H:%M"))
@@ -102,6 +105,8 @@ def resumir(leituras):
         o = {"d" if dia else "h": k, "n": b["n"], "chuva": arr(b["chuva"]), "tmed": arr(media(b["temp"]), c), "ur": arr(media(b["ur"]), c),
              "vento": arr(media(b["vento"]), c), "rajada": arr(max([v for v in b["rajada"] if v is not None], default=None)), "rad": arr(media(b["rad"]), c)}
         o.update(tmax=arr(b["tmax"][0]) if b["tmax"] else None, tmin=arr(b["tmin"][0]) if b["tmin"] else None)
+        if not dia:
+            o["dir"] = round(math.degrees(math.atan2(b["u"], b["v"])) % 360) if b["nd"] and (b["u"] or b["v"]) else None
         if dia:
             o.update(tmaxH=b["tmax"][1] if b["tmax"] else None, tminH=b["tmin"][1] if b["tmin"] else None, pressao=arr(media(b["pressao"])))
         return o

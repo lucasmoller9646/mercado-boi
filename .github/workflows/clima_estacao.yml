@@ -1,10 +1,12 @@
 name: "Clima: estação (Ambient Weather)"
-# Lê a estação do confinamento a cada 30 minutos e publica estacao.json e horas-AAAA-MM.json no ramo clima-dados,
-# que o painel lê direto. O ramo é regravado a cada rodada (não acumula histórico de versões).
+# Lê a estação do confinamento a cada 10 minutos e publica estacao.json e horas-AAAA-MM.json no ramo clima-dados,
+# que o painel lê direto. O ramo é regravado a cada leitura (não acumula histórico de versões).
+# O agendador do GitHub pula horários (houve buracos de 3 a 6 h): por isso cada rodada fica ligada por até 5 h 40 min,
+# lendo a cada 10 min, e o agendamento de hora em hora só deixa a próxima na fila (repositório público: minutos grátis).
 # As chaves ficam nos segredos do repositório: AMBIENT_API_KEY e AMBIENT_APP_KEY (Settings › Secrets and variables › Actions).
 on:
   schedule:
-    - cron: "7,37 * * * *"
+    - cron: "7 * * * *"
   workflow_dispatch:
     inputs:
       dias:
@@ -12,11 +14,11 @@ on:
         required: false
 permissions:
   contents: write
-concurrency: { group: clima-estacao, cancel-in-progress: false }
+concurrency: { group: "clima-estacao-${{ github.event_name }}", cancel-in-progress: false }
 jobs:
   ler:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -30,22 +32,25 @@ jobs:
             done
           fi
           ls -la "$RUNNER_TEMP/clima"
-      - name: Ler a estação
+      - name: Ler e publicar (a cada 10 min, por até 5 h 40 min)
         env:
           AMBIENT_API_KEY: ${{ secrets.AMBIENT_API_KEY }}
           AMBIENT_APP_KEY: ${{ secrets.AMBIENT_APP_KEY }}
           AMBIENT_MAC: ${{ vars.AMBIENT_MAC }}
           DIAS: ${{ github.event.inputs.dias }}
+          DESTINO: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
         run: |
           export CLIMA_SAIDA="$RUNNER_TEMP/clima"
-          if [ -n "$DIAS" ]; then python clima/tools/estacao.py "--dias=$DIAS"; else python clima/tools/estacao.py; fi
-      - name: Publicar no ramo clima-dados
-        run: |
-          cd "$RUNNER_TEMP/clima"
-          if [ ! -f estacao.json ]; then echo "sem leitura da estação (chaves ainda não cadastradas?)"; exit 0; fi
-          git init -q -b clima-dados
-          git config user.name "robo-clima"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add estacao.json horas-*.json
-          git commit -q -m "Clima: estação, leitura de $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" clima-dados
+          publicar() {
+            cd "$CLIMA_SAIDA" || return
+            if [ ! -f estacao.json ]; then echo "sem leitura da estação (chaves ainda não cadastradas?)"; cd - >/dev/null; return; fi
+            rm -rf .git && git init -q -b clima-dados && git config user.name "robo-clima" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add estacao.json horas-*.json && git commit -q -m "Clima: estação, leitura de $(date -u +%Y-%m-%dT%H:%MZ)" && git push -q -f "$DESTINO" clima-dados || echo "publicação falhou nesta volta"
+            cd - >/dev/null
+          }
+          VOLTAS=34; if [ -n "$DIAS" ]; then VOLTAS=1; fi
+          for i in $(seq 1 $VOLTAS); do
+            if [ -n "$DIAS" ]; then python clima/tools/estacao.py "--dias=$DIAS" || true; else python clima/tools/estacao.py || true; fi
+            publicar
+            if [ "$i" -lt "$VOLTAS" ]; then sleep 600; fi
+          done
