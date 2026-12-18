@@ -159,7 +159,8 @@ body:not(.parado) .discreto, .discreto:focus-visible { opacity: .85; }
 .filtros-conf .nota { margin-left: auto; font-size: .74rem; color: var(--tinta-2); }
 .kpis.kpis-duas { grid-auto-flow: row; grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .kpis-duas .kpi { padding: .4rem .8rem .45rem; } .kpis-duas .kpi .v { font-size: 1.5rem; }
-.grade-conf { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: "per per per per per per per abate abate abate abate abate" "lotes lotes lotes lotes lotes lotes lotes parc parc parc parc parc"; }
+.grade-conf { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: "per per per per per per per abate abate abate abate abate" "per per per per per per per lotes lotes lotes lotes lotes"; }
+#tela-conf [style*="grid-area:per"] .corpo { min-height: 0; }
 .conta.lotes td, .conta.lotes th { white-space: nowrap; font-size: .74rem; padding-top: .26rem; padding-bottom: .26rem; }
 .conta.lotes td small { display: block; font-size: .62rem; color: var(--tinta-3); }
 .conta.lotes .g { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; margin-right: .35rem; vertical-align: middle; }

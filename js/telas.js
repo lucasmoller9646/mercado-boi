@@ -1309,7 +1309,7 @@
   const MET = [ // métrica, rótulo, unidade, casas, melhor quando sobe?
     { k: "gmd", nome: "GMD", un: "kg/dia", dec: 3, eixo: 2, sobe: true }, { k: "gmc", nome: "GMC", un: "kg carcaça/dia", dec: 3, eixo: 2, sobe: true },
     { k: "rc", nome: "Rendimento de carcaça", un: "%", dec: 1, eixo: 0, pct: true, sobe: true }, { k: "conv", nome: "Conversão", un: "kg MS/kg PV", dec: 2, eixo: 1, sobe: false }];
-  let confJan = lembra.ler("mb:confJan", "12m"), confGrupo = lembra.ler("mb:confGrupo", "todos"), confPer = lembra.ler("mb:confPer", "lotes") === "anos" ? "anos" : "lotes", confAbate = lembra.ler("mb:confAbate", "ano"), ultimoConf = null;
+  let confJan = lembra.ler("mb:confJan", "12m"), confGrupo = lembra.ler("mb:confGrupo", "todos"), confPer = lembra.ler("mb:confPer", "lotes") === "anos" ? "anos" : "lotes", confAbate = lembra.ler("mb:confAbate", "ano"), confDet = false, ultimoConf = null;
   const anoMes = (d) => d.slice(0, 7);
   function telaConf(M) {
     ultimoConf = M;
@@ -1324,7 +1324,7 @@
       kpis("kpis-conf", ["Cabeças abatidas", "GMD", "GMC", "Conversão", "Rendimento de carcaça", "CMS % do peso vivo", "CMS", "Peso de entrada", "Peso de saída", "Peso de carcaça", "Carcaça produzida", "Dias de cocho"]
         .map((n) => ({ rotulo: n, valor: null, nota: "só com o login" })));
       const msg = "Sem os resultados do confinamento: a planilha chega pela ponte, só para quem entra com o login.";
-      ["g-conf-per", "g-conf-abate", "g-conf-parc"].forEach((id) => desenhar(id, null, msg));
+      ["g-conf-per", "g-conf-abate"].forEach((id) => desenhar(id, null, msg));
       document.getElementById("t-conf-lotes").innerHTML = '<p class="vazio">' + msg + "</p>";
       return;
     }
@@ -1352,7 +1352,7 @@
     const yDe = (v, m) => { const x = v[{ gmd: "gmd", gmc: "gmc", rc: "rcFin", conv: "convC" }[m.k]]; return x == null || !isFinite(x) ? null : m.pct ? x * 100 : x; };
     const FX = { gmd: [0.3, 3], gmc: [0.2, 2], rc: [45, 65], conv: [3, 15] };
     const series = [], eixosX = [], eixosY = [], tend = {};
-    const grids = MET.map((m, i) => ({ left: (i % 2 ? 52 : 1) + "%", width: "46%", top: i < 2 ? r * 2 : "55.5%", height: "32%", containLabel: true }));
+    const grids = MET.map((m, i) => ({ left: (i % 2 ? 52 : 1) + "%", width: "46%", top: i < 2 ? r * 2.2 : "53.5%", height: "39%", containLabel: true }));
     const tDia = (d) => Date.parse(d + "T12:00:00Z") / 864e5;
     let sub, porAnoT = false;
     if (confPer === "anos") {
@@ -1366,22 +1366,23 @@
       });
       sub = "Média ponderada por cabeças, por ano de abate · " + nomeG + (cats.some((c) => c.endsWith("*")) ? " · * ano em curso" : "");
     } else {
-      porAnoT = !J.desde || J.desde < M.hoje.slice(0, 4) - 1 + M.hoje.slice(4);  // 24 meses ou mais: inclinação por ano
+      const unid = J.k === "30d" ? "dia" : J.k === "24m" || J.k === "total" ? "mês" : "semana";  // a linha: média de cada dia, semana ou mês
+      porAnoT = unid === "mês"; tend.unid = unid;
       const Lw = Lg.filter(naJan(J)), x0 = J.desde || (Lw.length ? Lw[0].d : M.hoje), grupos = Object.keys(GRUPO).filter((g) => Lw.some((v) => v.grupo === g));
-      const tam = (cab) => Math.max(r * 0.28, Math.min(r * 0.72, Math.sqrt(cab) * r * 0.05));
+      const tam = (cab) => Math.max(r * 0.22, Math.min(r * 0.52, Math.sqrt(cab) * r * 0.036));
+      const balde = (d) => { if (unid === "dia") return d; if (porAnoT) return d.slice(0, 7); const t = new Date(d + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7)); return t.toISOString().slice(0, 10); };
       MET.forEach((m, i) => {
         const pts = Lw.map((v) => ({ v, y: yDe(v, m) })).filter((p) => p.y != null && p.y >= FX[m.k][0] && p.y <= FX[m.k][1]);
         for (const g of grupos) series.push({ name: GRUPO[g].nome, type: "scatter", xAxisIndex: i, yAxisIndex: i, z: 2,
           data: pts.filter((p) => p.v.grupo === g).map((p) => ({ value: [p.v.d, +p.y.toFixed(4)], lote: p.v })), symbolSize: (val, p) => tam(p.data.lote.cab),
-          itemStyle: { color: GRUPO[g].cor, opacity: 0.72, borderColor: "rgba(6,19,12,.7)", borderWidth: 0.5 } });
-        // reta de tendência (mínimos quadrados ponderados por cabeças); a inclinação vai no título, por mês
-        let sw = 0, st = 0, sy = 0, stt = 0, sty = 0;
-        for (const p of pts) { const w = p.v.cab, t = tDia(p.v.d); sw += w; st += w * t; sy += w * p.y; stt += w * t * t; sty += w * t * p.y; }
-        const den = sw * stt - st * st, b = pts.length >= 3 && den > 0 ? (sw * sty - st * sy) / den : null, a = b == null ? null : (sy - b * st) / sw;
-        const tA = tDia(pts.length ? pts.reduce((q, p) => (p.v.d < q ? p.v.d : q), pts[0].v.d) : x0), tB = tDia(pts.length ? pts.reduce((q, p) => (p.v.d > q ? p.v.d : q), pts[0].v.d) : M.hoje);
-        tend[m.k] = b == null ? null : b * (porAnoT ? 365.25 : 30.44);
-        if (b != null) series.push({ name: "_tend" + i, type: "line", xAxisIndex: i, yAxisIndex: i, z: 4, symbol: "none", silent: true, tooltip: { show: false },
-          data: [[new Date(tA * 864e5).toISOString().slice(0, 10), a + b * tA], [new Date(tB * 864e5).toISOString().slice(0, 10), a + b * tB]], lineStyle: { color: COR.tinta, width: 2.2 } });
+          itemStyle: { color: GRUPO[g].cor, opacity: 0.45, borderWidth: 0 }, emphasis: { itemStyle: { opacity: 1, borderColor: "#fff", borderWidth: 1 } } });
+        // média de cada semana (ou mês), ponderada por cabeças, no dia médio dos abates daquele período, ligada ponto a ponto
+        const B = new Map();
+        for (const p of pts) { const k = balde(p.v.d), o = B.get(k) || { w: 0, y: 0, t: 0, n: 0 }; o.w += p.v.cab; o.y += p.v.cab * p.y; o.t += p.v.cab * tDia(p.v.d); o.n++; B.set(k, o); }
+        const med = [...B.entries()].sort((u, w) => (u[0] < w[0] ? -1 : 1)).map(([k, o]) => ({ k, y: o.y / o.w, d: new Date(Math.round(o.t / o.w) * 864e5).toISOString().slice(0, 10), n: o.n, w: o.w }));
+        tend[m.k] = med.length ? med[med.length - 1] : null;
+        if (med.length) series.push({ name: "_media" + i, type: "line", xAxisIndex: i, yAxisIndex: i, z: 4, symbol: "circle", symbolSize: r * 0.34, showSymbol: med.length <= 80, connectNulls: true,
+          data: med.map((o) => ({ value: [o.d, +o.y.toFixed(4)], media: o })), lineStyle: { color: COR.tinta, width: 2 }, itemStyle: { color: COR.tinta } });
         // eixo y pelos percentis 2–98 dos lotes, para um lote fora da curva não achatar o resto
         const ys = pts.map((p) => p.y).sort((u, w) => u - w), q = (f) => ys[Math.min(ys.length - 1, Math.max(0, Math.round(f * (ys.length - 1))))];
         const lo = ys.length ? q(0.02) : null, hi = ys.length ? q(0.98) : null, folga = lo != null ? Math.max((hi - lo) * 0.08, m.k === "rc" ? 0.3 : m.k === "conv" ? 0.1 : 0.01) : 0;
@@ -1390,16 +1391,17 @@
         eixosX.push(eixoTempo({ gridIndex: i, min: x0, max: M.hoje, splitNumber: 3, axisLabel: { color: COR.t3, fontSize: r * 0.62, hideOverlap: true } }));
         eixosY.push(eixoY(fmtM(m), { gridIndex: i, min: yMin == null ? null : +yMin.toFixed(4), max: yMax == null ? null : +yMax.toFixed(4), interval: lo == null ? null : passo, axisLabel: { color: COR.t3, fontSize: r * 0.62, formatter: (v) => F.n(v, passo < 0.1 ? m.eixo : passo < 1 ? Math.max(1, m.eixo - 1) : 0) + (m.pct ? "%" : "") } }));
       });
-      sub = F.n(Lw.length, 0) + (Lw.length === 1 ? " lote abatido" : " lotes abatidos") + " · " + J.nome.toLowerCase() + " · " + nomeG + " · cada ponto é um lote (laranja próprio, azul boitel, verde parceria; tamanho = cabeças) · reta = tendência ponderada por cabeças";
+      sub = F.n(Lw.length, 0) + (Lw.length === 1 ? " lote abatido" : " lotes abatidos") + " · " + J.nome.toLowerCase() + " · " + nomeG + " · ponto = lote (laranja próprio, azul boitel, verde parceria; tamanho = cabeças) · linha = média de cada " + unid + ", ponderada por cabeças";
     }
-    const titulos = MET.map((m, i) => { const tb = tend[m.k], bom = tb == null ? null : m.sobe ? tb > 0 : tb < 0;
-      return { text: "{t|" + m.nome + "}  {u|" + m.un + "}" + (tb == null ? "" : "   {" + (bom ? "b" : "m") + "|" + (tb > 0 ? "▲ +" : "▼ ") + F.n(m.pct ? tb : tb, m.k === "conv" || m.pct ? 2 : 3) + (m.pct ? " pp" : "") + (porAnoT ? " por ano}" : " por mês}")),
-        left: (i % 2 ? 52 : 1) + "%", top: i < 2 ? r * 0.2 : "46.5%",
+    const titulos = MET.map((m, i) => { const u = tend[m.k], ref = A[m.k] == null ? null : m.pct ? A[m.k] * 100 : A[m.k], bom = u == null || ref == null ? null : m.sobe ? u.y >= ref : u.y <= ref;
+      return { text: "{t|" + m.nome + "}  {u|" + m.un + "}" + (u == null ? "" : "   {" + (bom ? "b" : "m") + "|" + (porAnoT ? "último mês " : tend.unid === "dia" ? "último dia " : "última semana ") + fmtM(m)(u.y) + "}"),
+        left: (i % 2 ? 52 : 1) + "%", top: i < 2 ? r * 0.2 : "48.5%",
         textStyle: { rich: { t: { color: COR.tinta, fontSize: r * 0.82, fontWeight: 600 }, u: { color: COR.t3, fontSize: r * 0.68 }, b: { color: COR.bom, fontSize: r * 0.7, fontWeight: 600 }, m: { color: "#ff8a8a", fontSize: r * 0.7, fontWeight: 600 } } } }; });
     document.getElementById("sub-conf-per").textContent = sub;
     desenhar("g-conf-per", base({ grid: grids, title: titulos, xAxis: eixosX, yAxis: eixosY, series,
       legend: { show: false },
       tooltip: Object.assign(base().tooltip, { trigger: "item", formatter: (p) => { const m = MET[series[p.seriesIndex].xAxisIndex || 0];
+        if (p.data && p.data.media) { const o = p.data.media; return "<b>" + (o.k.length === 7 ? "Mês de " + F.mesAno(o.k + "-01") : (tend.unid === "dia" ? "Dia " : "Semana de ") + F.dia(o.k)) + "</b><br>" + m.nome + ": <b>" + fmtM(m)(o.y) + "</b> " + (m.pct ? "" : m.un) + "<br>" + o.n + (o.n === 1 ? " lote · " : " lotes · ") + F.n(o.w, 0) + " cab"; }
         if (!p.data || !p.data.lote) return "<b>" + p.name + "</b><br>" + m.nome + ": <b>" + fmtM(m)(p.value) + "</b>";
         const v = p.data.lote; return "<b>" + esc(v.lote) + "</b> · abate " + F.dia(v.d) + "<br>" + (v.grupo === "proprio" ? "Próprio" : v.grupo === "parceria" ? "Parceria · " + esc(v.parceiro) : "Boitel · " + esc(v.dono)) + " · " + (v.zebu ? "Cebu" : "Híbrido") +
           "<br>" + F.n(v.cab, 0) + " cab · " + F.n(v.dias, 0) + " dias · " + F.n(v.pesoIni, 0) + " → " + F.n(v.pesoFim, 0) + " kg<br>" + m.nome + ": <b>" + fmtM(m)(p.value[1]) + "</b> " + (m.pct ? "" : m.un); } }) }));
@@ -1415,21 +1417,28 @@
     const sAb = Object.entries(GRUPO).map(([g, G], i, arr) => ({ name: G.nome, type: "bar", stack: "a", data: soma((v) => v.grupo === g).map((v) => v || null), barMaxWidth: r * 2.6,
       itemStyle: { color: G.cor, opacity: confGrupo === "todos" || confGrupo === g ? 1 : 0.3, borderRadius: i === arr.length - 1 ? [4, 4, 0, 0] : 0, borderColor: "rgba(6,19,12,.9)", borderWidth: 1 },
       label: i === arr.length - 1 ? { show: !porMes, position: "top", color: COR.t2, fontSize: r * 0.66, formatter: (p) => F.n(tot[p.dataIndex], 0) } : undefined }));
+    const det = confDet, btDet = document.getElementById("bt-conf-det");
+    btDet.textContent = det ? "Voltar ao abate" : "Ver detalhamento"; btDet.setAttribute("aria-pressed", String(det));
+    document.getElementById("tit-conf-abate").textContent = det ? "Parceria por parceiro" : "Abate";
+    if (!det) {
     document.getElementById("sub-conf-abate").textContent = (porMes ? "Cabeças abatidas por mês, últimos 24 meses" : "Cabeças abatidas por ano") + " · * até " + F.dia(K.ultimo);
     desenhar("g-conf-abate", base({ grid: Object.assign(base().grid, { right: r * 0.6 }), xAxis: eixoX({ type: "category", data: xs.map(rotX) }), yAxis: eixoY((v) => F.n(v / 1000, 0) + " mil", { scale: false }),
       tooltip: Object.assign(base().tooltip, { axisPointer: { type: "shadow" }, formatter: (ps) => "<b>" + ps[0].name + "</b> · " + F.n(tot[ps[0].dataIndex], 0) + " cab<br>" +
         ps.filter((p) => p.value).map((p) => p.marker + p.seriesName + ": " + F.n(p.value, 0) + " (" + F.pct(p.value / tot[p.dataIndex], 0) + ")").join("<br>") }), series: sAb }));
+    }
 
     // ---- parceria por parceiro
     const Lp = K.L.filter((v) => v.grupo === "parceria"), nomes = K.parceiros.filter((n) => Lp.some((v) => v.parceiro === n));
     const xp = porMes ? xs : [...new Set(Lp.map((v) => v.d.slice(0, 4)))].sort();
     const totP = xp.map((x) => Lp.filter((v) => chave(v.d) === x).reduce((t, v) => t + v.cab, 0));
-    document.getElementById("sub-conf-parc").textContent = (porMes ? "Cabeças por mês, últimos 24 meses" : "Cabeças abatidas por ano") + " · " + F.n(Lp.reduce((t, v) => t + v.cab, 0), 0) + " cabeças desde " + (Lp.length ? Lp[0].d.slice(0, 4) : "–");
-    desenhar("g-conf-parc", Lp.length ? base({ grid: Object.assign(base().grid, { right: r * 0.6 }), xAxis: eixoX({ type: "category", data: xp.map(rotX) }), yAxis: eixoY((v) => F.n(v, 0), { scale: false }),
+    if (det) {
+    document.getElementById("sub-conf-abate").textContent = (porMes ? "Cabeças por mês, últimos 24 meses" : "Cabeças abatidas por ano") + " · " + F.n(Lp.reduce((t, v) => t + v.cab, 0), 0) + " cabeças desde " + (Lp.length ? Lp[0].d.slice(0, 4) : "–");
+    desenhar("g-conf-abate", Lp.length ? base({ grid: Object.assign(base().grid, { right: r * 0.6 }), xAxis: eixoX({ type: "category", data: xp.map(rotX) }), yAxis: eixoY((v) => F.n(v, 0), { scale: false }),
       tooltip: Object.assign(base().tooltip, { axisPointer: { type: "shadow" }, formatter: (ps) => "<b>" + ps[0].name + "</b> · " + F.n(totP[ps[0].dataIndex], 0) + " cab<br>" + ps.filter((p) => p.value).map((p) => p.marker + p.seriesName + ": " + F.n(p.value, 0)).join("<br>") }),
       series: nomes.map((n, i) => ({ name: n, type: "bar", stack: "p", barMaxWidth: r * 2.6, data: xp.map((x) => Lp.filter((v) => v.parceiro === n && chave(v.d) === x).reduce((t, v) => t + v.cab, 0) || null),
         itemStyle: { color: COR_PARC[K.parceiros.indexOf(n) % COR_PARC.length], borderColor: "rgba(6,19,12,.9)", borderWidth: 1, borderRadius: i === nomes.length - 1 ? [4, 4, 0, 0] : 0 },
         label: i === nomes.length - 1 ? { show: !porMes, position: "top", color: COR.t2, fontSize: r * 0.66, formatter: (p) => F.n(totP[p.dataIndex], 0) } : undefined })) }) : null, "Nenhum lote de parceria na planilha.");
+    }
 
     // ---- últimos lotes do período e do gado escolhidos, com a cor contra a média do período
     const lotes = Lg.filter(naJan(J)).slice().sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0)).slice(0, 60);
@@ -1437,15 +1446,16 @@
     const quem = (v) => (v.grupo === "proprio" ? "Próprio" : v.grupo === "parceria" ? v.parceiro : esc((v.dono || "").replace(/\s+(S\.?A\.?|SA)$/i, "")));
     document.getElementById("tit-conf-lotes").textContent = "Últimos lotes abatidos · " + J.nome.toLowerCase();
     document.getElementById("sub-conf-lotes").textContent = lotes.length ? F.n(A.lotes, 0) + (A.lotes === 1 ? " lote no período" : " lotes no período") + (A.lotes > lotes.length ? ", os " + lotes.length + " mais recentes" : "") + " · verde/vermelho: 3% melhor/pior que a média do período" : "";
-    document.getElementById("t-conf-lotes").innerHTML = lotes.length ? '<table class="conta lotes"><thead><tr><th>Abate</th><th>Lote</th><th>Dono</th><th>Raça</th><th>Cab.</th><th>Dias</th><th>Entrada → saída</th><th>GMD</th><th>GMC</th><th>RC</th><th>Conv.</th></tr></thead><tbody>' +
-      lotes.map((v) => "<tr><td>" + F.dia(v.d).slice(0, 5) + "/" + v.d.slice(2, 4) + "</td><td>" + esc(v.lote) + "</td><td><i class=\"g\" style=\"background:" + GRUPO[v.grupo].cor + '"></i>' + quem(v) + "</td><td>" + (v.zebu ? "Cebu" : "Híbrido") +
-        "</td><td>" + F.n(v.cab, 0) + "</td><td>" + F.n(v.dias, 0) + "</td><td>" + F.n(v.pesoIni, 0) + " → " + F.n(v.pesoFim, 0) + '</td><td class="' + cl(v.gmd, A.gmd, true) + '">' + F.n(v.gmd, 3) + '</td><td class="' + cl(v.gmc, A.gmc, true) + '">' + F.n(v.gmc, 3) +
+    document.getElementById("t-conf-lotes").innerHTML = lotes.length ? '<table class="conta lotes"><thead><tr><th>Abate</th><th>Lote</th><th>Dono</th><th>Cab.</th><th>Dias</th><th>GMD</th><th>GMC</th><th>RC</th><th>Conv.</th></tr></thead><tbody>' +
+      lotes.map((v) => '<tr title="' + (v.zebu ? "Cebu" : "Híbrido") + " · " + F.n(v.pesoIni, 0) + " → " + F.n(v.pesoFim, 0) + ' kg"><td>' + F.dia(v.d).slice(0, 5) + "/" + v.d.slice(2, 4) + "</td><td>" + esc(v.lote.replace(/^LOTE\s+/i, "")) + "</td><td><i class=\"g\" style=\"background:" + GRUPO[v.grupo].cor + '"></i>' + quem(v) +
+        "</td><td>" + F.n(v.cab, 0) + "</td><td>" + F.n(v.dias, 0) + '</td><td class="' + cl(v.gmd, A.gmd, true) + '">' + F.n(v.gmd, 3) + '</td><td class="' + cl(v.gmc, A.gmc, true) + '">' + F.n(v.gmc, 3) +
         '</td><td class="' + cl(v.rcFin, A.rc, true) + '">' + F.pct(v.rcFin, 1) + '</td><td class="' + cl(v.convC, A.conv, false) + '">' + F.n(v.convC, 2) + "</td></tr>").join("") + "</tbody></table>"
       : '<p class="vazio">Nenhum lote abatido nesse período para ' + nomeG + ".</p>";
   }
   for (const [id, f] of [["alt-conf-jan", (m) => { confJan = m; lembra.gravar("mb:confJan", m); }], ["alt-conf-grupo", (m) => { confGrupo = m; lembra.gravar("mb:confGrupo", m); }],
     ["alt-conf-per", (m) => { confPer = m; lembra.gravar("mb:confPer", m); }], ["alt-conf-abate", (m) => { confAbate = m; lembra.gravar("mb:confAbate", m); }]])
     document.getElementById(id).addEventListener("click", (e) => { const bt = e.target.closest("button[data-modo]"); if (!bt) return; f(bt.dataset.modo); if (ultimoConf) { telaConf(ultimoConf); contar("conf"); } });
+  document.getElementById("bt-conf-det").addEventListener("click", () => { confDet = !confDet; if (ultimoConf) telaConf(ultimoConf); });
 
   window.Telas = { F, COR, telaGordo, telaAbate, telaTroca, telaReposicao, telaLucro, telaConf, telaCambio, telaIntradia, cotacoes, caberCotacoes, piscar, reanimar, redimensionar, contar, soltarMes };
 })();
