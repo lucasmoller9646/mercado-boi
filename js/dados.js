@@ -268,7 +268,7 @@
     try {
       const j = await pegar(url + (url.indexOf("?") < 0 ? "?" : "&") + "k=" + encodeURIComponent(chave || ""), "json", 90000);
       if (!j.ok) throw new Error(j.erro === "chave" ? "chave de acesso incorreta" : (j.mensagem || "erro na ponte"));
-      const out = { compras: [], vendas: [], milho: [], contratosMilho: [], cambioBcp: [], ndf: [], ligado: true };
+      const out = { compras: [], vendas: [], milho: [], contratosMilho: [], cambioBcp: [], ndf: [], ligado: true, parceiros: Array.isArray(j.parceiros) ? j.parceiros : null };
       const avisos = [];
 
       // ---- compras de reposição (planilha em formato es: 1.234.567,89 quando vier como texto)
@@ -302,7 +302,10 @@
             preco: n(l, "Preço Venda U$/@"), gmd: n(l, "GMD"), dias: n(l, "Dias de cocho"), pesoIni: n(l, "PESO"), pesoFim: n(l, "PESO SAÍDA"), carc: n(l, "PESO CARCAZA"),
             rcIni: rcI, rcFin: rcF, cms, custoNutr: cms > 0 && diaAlim > 0 ? diaAlim / cms : null, gastosOp: diaria > 0 && diaAlim > 0 ? diaria - diaAlim : null,
             custoKg: n(l, "Custo/Kg Prod."), lucro: n(l, "Lucro/cab Conf."), frig: l[t.c("Frigorifico")] || "",
-            diaria: diaria > 0 ? diaria : null, entrada: n(l, "U$/Cab. Entrada"), custoConf: n(l, "Custo Conf."), receita: n(l, "Receita total") });
+            diaria: diaria > 0 ? diaria : null, entrada: n(l, "U$/Cab. Entrada"), custoConf: n(l, "Custo Conf."), receita: n(l, "Receita total"),
+            // desempenho do confinamento (tela Confinamento): ganho de carcaça, consumo em % do peso vivo, carcaça produzida, conversão
+            gmc: n(l, "Ganho em Carcaça"), cmsPv: n(l, "CMS % P.V."), kgCarc: n(l, "Kg de carcaça produzidos"), raca: String(l[t.c("RAZA")] || "").toUpperCase(),
+            boitel: /BOITEL/i.test(String(l[t.c("Boitel")] || "")), conv: t.c("Conversão Kg MS/Kg P.V.") != null ? n(l, "Conversão Kg MS/Kg P.V.") : null });
         }
         out.vendas.sort((a, b) => (a.d < b.d ? -1 : 1));
       } else avisos.push("resultados");

@@ -14,7 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mercado do Boi">
-<link rel="stylesheet" href="css/app.css?v=2026-12-16f">
+<link rel="stylesheet" href="css/app.css?v=2026-12-18a">
 </head>
 <body>
 <div class="fundo" aria-hidden="true"><i class="foto"></i><i class="veu-foto"></i><i class="bolha b1"></i><i class="bolha b2"></i><i class="bolha b3"></i><i class="grao"></i></div>
@@ -30,6 +30,7 @@
       <button role="tab" data-tela="troca" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13l-3-3M20 15H7l3 3"/><circle cx="4" cy="9" r="1"/><circle cx="20" cy="15" r="1"/></svg><span class="longo">Relação de troca</span><span class="curto">Troca</span></button>
       <button role="tab" data-tela="reposicao" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h11l-3-3M20 17H9l3 3"/></svg><span class="longo">Reposição</span><span class="curto">Reposição</span></button>
       <button role="tab" data-tela="lucro" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M14.5 9.2c-.6-.8-1.5-1.2-2.6-1.2-1.4 0-2.4.7-2.4 1.8 0 2.6 5.2 1.5 5.2 4.2 0 1.1-1.1 2-2.7 2-1.2 0-2.2-.5-2.8-1.3M12 6.5v1.5M12 16v1.5"/></svg><span class="longo">Lucratividade</span><span class="curto">Lucro</span></button>
+      <button role="tab" data-tela="conf" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V6M16 20v-8M22 20H2"/></svg><span class="longo">Confinamento</span><span class="curto">Confin.</span></button>
       <button role="tab" data-tela="cambio" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M17 4v16M4 8l3-4 3 4M14 16l3 4 3-4"/></svg><span class="longo">Câmbio</span><span class="curto">Câmbio</span></button>
       <button role="tab" data-tela="intradia" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg><span class="longo">Câmbio intradiário</span><span class="curto">Intradia</span></button>
     </nav>
@@ -145,6 +146,29 @@
       </div>
     </section>
 
+    <!-- ============ TELA — desempenho do confinamento (planilha de resultados, pela ponte; só com o login) -->
+    <section id="tela-conf" class="tela" aria-label="Desempenho do confinamento">
+      <div class="filtros-conf vidro" role="group" aria-label="Filtros do confinamento">
+        <span class="rot">Período</span><div id="alt-conf-jan" class="alterna" role="group" aria-label="Período"></div>
+        <span class="rot">Gado</span><div id="alt-conf-grupo" class="alterna" role="group" aria-label="Grupo">
+          <button data-modo="todos" aria-pressed="true">Todos</button><button data-modo="proprio" aria-pressed="false">Próprio</button><button data-modo="boitel" aria-pressed="false">Boitel</button><button data-modo="parceria" aria-pressed="false">Parceria</button></div>
+        <span class="nota" id="nota-conf"></span>
+      </div>
+      <div class="kpis kpis-duas" id="kpis-conf"></div>
+      <div class="grade grade-conf">
+        <article class="cartao vidro" style="grid-area:per"><header><h2 id="tit-conf-per">Desempenho dos lotes abatidos</h2><p id="sub-conf-per">Média ponderada por cabeças</p>
+          <div id="alt-conf-per" class="alterna" role="group" aria-label="Detalhe"><button data-modo="lotes" aria-pressed="true">cada lote</button><button data-modo="anos" aria-pressed="false">por ano</button></div></header>
+          <div class="corpo"><div class="grafico" id="g-conf-per"></div><p class="vazio" hidden></p></div></article>
+        <article class="cartao vidro" style="grid-area:abate"><header><h2>Abate</h2><p id="sub-conf-abate">Cabeças abatidas por ano</p>
+          <div id="alt-conf-abate" class="alterna" role="group" aria-label="Detalhe"><button data-modo="ano" aria-pressed="true">por ano</button><button data-modo="mes" aria-pressed="false">24 meses</button></div></header>
+          <div class="corpo"><div class="grafico" id="g-conf-abate"></div><p class="vazio" hidden></p></div></article>
+        <article class="cartao vidro" style="grid-area:lotes"><header><h2 id="tit-conf-lotes">Últimos lotes abatidos</h2><p id="sub-conf-lotes">Do mais recente para o mais antigo</p></header>
+          <div class="corpo rolavel" id="t-conf-lotes"></div></article>
+        <article class="cartao vidro" style="grid-area:parc"><header><h2>Parceria por parceiro</h2><p id="sub-conf-parc">Cabeças abatidas por ano</p></header>
+          <div class="corpo"><div class="grafico" id="g-conf-parc"></div><p class="vazio" hidden></p></div></article>
+      </div>
+    </section>
+
     <!-- ============ TELA 4 -->
     <section id="tela-cambio" class="tela" aria-label="Câmbio">
       <div class="kpis" id="kpis-cambio"></div>
@@ -206,12 +230,12 @@
 </aside>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
-<script src="js/config.js?v=2026-12-16f"></script>
-<script src="js/calc.js?v=2026-12-16f"></script>
-<script src="js/info.js?v=2026-12-16f"></script>
-<script src="js/dados.js?v=2026-12-16f"></script>
-<script src="js/modelo.js?v=2026-12-16f"></script>
-<script src="js/telas.js?v=2026-12-16f"></script>
-<script src="js/app.js?v=2026-12-16f"></script>
+<script src="js/config.js?v=2026-12-18a"></script>
+<script src="js/calc.js?v=2026-12-18a"></script>
+<script src="js/info.js?v=2026-12-18a"></script>
+<script src="js/dados.js?v=2026-12-18a"></script>
+<script src="js/modelo.js?v=2026-12-18a"></script>
+<script src="js/telas.js?v=2026-12-18a"></script>
+<script src="js/app.js?v=2026-12-18a"></script>
 </body>
 </html>

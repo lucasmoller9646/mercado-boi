@@ -93,6 +93,7 @@
     M.cambio = cambio(D.yp.cambioBcp, S);
     try { M.ndf = travasNdf(D.yp.ndf, pygBcp, M.cambio, M.hoje); } catch (e) { console.error("[MercadoBoi] NDF:", e); M.ndf = null; }
     M.intra = D.intra || null;   // câmbio intradiário (módulos B e C do modelo v2)
+    try { M.conf = desempenho(D.yp.vendas, M.hoje, D.yp.parceiros || C.listaParceiros(S.parceiros)); } catch (e) { console.error("[MercadoBoi] confinamento:", e); M.conf = null; }
     try { M.sen = senacsa(D.sen); } catch (e) { console.error("[MercadoBoi] SENACSA:", e); M.sen = null; }
     // índice 100: guarani (BCP referencial + o BCP de hoje), real (PTAX + o comercial de agora) e DXY
     {
@@ -570,6 +571,36 @@
       py: (R.exp ? R.exp.meses : []).map((x) => { const q = x.porPais.get(k); return [x.d + "-15", q && q[0] > 0 ? q[1] / q[0] : null]; }).filter((q) => q[1] != null) }));
     R.europa = (S0.apea || []).filter((r) => r[1] > 0).map((r) => [r[0], r[1] / 1000]);
     return R;
+  }
+
+  /** Desempenho do confinamento (planilha de resultados, um registro por lote abatido): grupo de cada lote (próprio, boitel ou
+   *  parceria, pela lista de parceiros da configuração) e médias ponderadas por cabeças, como o painel do Power BI. */
+  function desempenho(vendas, hoje, lista) {
+    if (!vendas || !vendas.length) return null;
+    const parc = (lista || []).map(([nome, txt]) => [nome, new RegExp(String(txt).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*").replace(/[oO]/g, "[oOöÖ]"), "i")]);
+    const L = vendas.filter((v) => v.cab > 0).map((v) => {
+      let grupo = "boitel", parceiro = null;
+      if (v.rural) grupo = "proprio";
+      else for (const [nome, re] of parc) if (re.test(v.dono)) { grupo = "parceria"; parceiro = nome; break; }
+      const conv = v.conv > 0 ? v.conv : v.cms > 0 && v.gmd > 0 ? v.cms / v.gmd : null;   // sem a coluna na ponte: CMS ÷ GMD (difere 0,3% da planilha)
+      return Object.assign({}, v, { grupo, parceiro, convC: conv, zebu: /CEBU|ZEBU|NELOR/.test(v.raca) });
+    });
+    const CAMPOS = { gmd: "gmd", gmc: "gmc", conv: "convC", rc: "rcFin", cmsPv: "cmsPv", cms: "cms", pe: "pesoIni", ps: "pesoFim", pc: "carc", kgc: "kgCarc", dias: "dias" };
+    const faixa = { gmd: [0.3, 3], gmc: [0.2, 2], conv: [3, 15], rc: [0.45, 0.65], cmsPv: [1, 4], cms: [4, 20], pe: [150, 600], ps: [250, 800], pc: [150, 450], kgc: [20, 300], dias: [20, 400] };
+    function agregar(lista) {
+      const o = { cab: 0, lotes: lista.length, ini: null, fim: null };
+      for (const k in CAMPOS) o[k] = { s: 0, w: 0 };
+      for (const v of lista) {
+        o.cab += v.cab; if (!o.ini || v.d < o.ini) o.ini = v.d; if (!o.fim || v.d > o.fim) o.fim = v.d;
+        for (const k in CAMPOS) { const x = v[CAMPOS[k]]; if (x != null && isFinite(x) && x >= faixa[k][0] && x <= faixa[k][1]) { o[k].s += x * v.cab; o[k].w += v.cab; } }
+      }
+      for (const k in CAMPOS) o[k] = o[k].w ? o[k].s / o[k].w : null;
+      return o;
+    }
+    const menos = (n) => { const t = new Date(hoje + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() - n); return t.toISOString().slice(0, 10); };
+    const JANELAS = [["30d", "30 dias", 30], ["3m", "3 meses", 91], ["6m", "6 meses", 182], ["12m", "12 meses", 365], ["24m", "24 meses", 730], ["total", "Desde 2017", null]]
+      .map(([k, nome, n]) => ({ k, nome, desde: n ? menos(n) : null }));
+    return { L, JANELAS, agregar, ultimo: L.reduce((a, v) => (v.d > a ? v.d : a), ""), parceiros: parc.map((p) => p[0]), semLista: !parc.length };
   }
 
   window.Modelo = { montar, mercadoAberto, agoraAssuncao, b3Aberta };

@@ -2,7 +2,7 @@
 // As séries simuladas são SINTÉTICAS (só para conferir layout e contas); os últimos valores copiam os reais lidos em 26/11/2026.
 const { chromium } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path");
-const RAIZ = path.join(__dirname, ".."), SAIDA = path.join(__dirname, "saida");
+const RAIZ = path.join(__dirname, ".."), SAIDA = process.env.SAIDA_DIR || path.join(__dirname, "saida");
 fs.mkdirSync(SAIDA, { recursive: true });
 const semPonte = process.argv.includes("--sem-ponte"), movel = process.argv.includes("--movel");
 
@@ -62,13 +62,16 @@ const result = []; for (let k = 0; k < 700; k++) { const d = new Date(Date.UTC(2
     txt ? cms.toFixed(2) : cms, 2.4, 130, 1100, txt ? "$" + (alim + 0.42).toFixed(2) : alim + 0.42, txt ? "$" + alim.toFixed(2) : alim, 2.3, 300, 1400, txt ? "$" + preco.toFixed(2) : preco, 1900, 480, 480, 1.05, "Minerva", 3.0, rural ? "" : "Boitel", "BOVINO"]); }
 const milho = []; for (let k = 0; k < 900; k++) { const d = new Date(Date.UTC(2026, 10, 25 - Math.floor(rnd() * 1000), 12)), s = iso(d); milho.push([s, s, rnd() < 0.85 ? "MAIZ SECO" : "MAIZ HUMEDO", 150, Math.round(128 + 30 * Math.sin(k / 90) + 20 * rnd()), 6200, null, "USD", 30000 + rnd() * 6000, 0, 150]); }
 const F = (cab, linhas) => ({ cab, linhas, faltando: [] });
+let ponteReal = null;
 const ponte = JSON.stringify({ ok: true, versao: "teste", fontes: {
   compras: F(["FECHA", "PROPRIETARIO", "DEPARTAMENTO", "ESTABLECIMENTO DE DESTINO", "FECHA DE CHEGADA EN LA ESTANCIA", "STATUS", "@antes:CANTIDAD TOTAL", "CANTIDAD TOTAL", "CATEGORIA", "PRECIO LIQUIDADO", "PESO PROMEDIO POR CABEZA SIN DESBASTE", "PESO PROMEDIO POR CABEZA  BASCULA", "DESBASTE", "COSTO POR ANIMAL", "COSTO KG COMPRA", "COSTO KG ESTANCIA", "COSTO FLETE POR ANIMAL", "COSTO COMISIÓN POR ANIMAL", "COSTOS TOTAL POR CABEZA (PYG)", "CAMBIO DEL DIA", "COSTOS TOTAL POR KILO (PYG - con desbaste)", "VALOR AGRO - NOVILLO DEL DIA (US)", "AGIO PRECIO VENTA", "RAZA"], compras),
   resultados: F(["LOTE", "CATEGORIA", "RAZA", "ESTABLECIMENTO", "SAFRA", "DATA INICIAL", "PESO", "DATA FINAL", "PESO SAÍDA", "PESO CARCAZA", "GMD", "Quantidade Abatida", "Dias de cocho", "Rend. Inicial", "Rend. Final", "CMS Médio Kg/cab/dia", "CMS % P.V.", "Kg de carcaça produzidos", "U$/Cab. Entrada", "U$/diaria (dieta +  operacional)", "U$/dia Alimento", "Custo/Kg Prod.", "Custo Conf.", "Custo Total U$/cab.", "Preço Venda U$/@", "Receita total", "Lucro/cab Conf.", "Lucro/cab Total", "Ganho em Carcaça", "Frigorifico", "Valor da diária", "Boitel", "Sistema"], result),
+  // RESULTADOS_JSON: arquivo {cab, linhas} no formato da ponte (dados reais ficam fora do repositório)
   milho_entregas: F(["FECHA RECIBIDA EN YPOTI", "FECHA DE REMISION", "PRODUCTO", "COSTO ACTUAL DE MERCADO USD/TON", "CONTRATO USD/TON", "CAMBIO DEL DIA", "CONTRATO GS/TON", "MONEDA", "CANTIDAD S/ REMISION EN KG", "COSTO DEL FLETE USD", "COSTO TON + FLETE USD + DESCARGA (FEED MANAGER)"], milho),
   cambio_bcp: F(["data", "hora_corte", "compra_corte", "venda_corte", "compra_acumulado", "venda_acumulado", "corte_sem_negocios", "origem", "capturado_em"], require("./cambio_exemplo.json")),
   milho_contratos: F(["ANO", "FECHA", "PRODUCTO", "CANTIDAD", "CAMBIO          Gs/$", "PRECIO USD/TON", "PRECIO Gs/TON", "ESTADO DEL CONTRATO", "FLETE A CARGO DE"], [[2026, "2026-06-10", "MAIZ SECO", 3000, "USD", 140, null, "ABIERTO", "VENDEDOR"]]) } });
 
+if (process.env.RESULTADOS_JSON) { const o = JSON.parse(ponte); o.fontes.resultados = JSON.parse(fs.readFileSync(process.env.RESULTADOS_JSON, "utf8")); ponteReal = JSON.stringify(o); }
 const tipos = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".jpg": "image/jpeg", ".png": "image/png", ".woff2": "font/woff2", ".ico": "image/x-icon" };
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split("?")[0]); if (p === "/") p = "/index.html"; const f = path.join(RAIZ, p);
   if (!f.startsWith(RAIZ) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": tipos[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); });
@@ -80,7 +83,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   const pg = await ctx.newPage(); const erros = [];
   pg.on("console", (m) => { if (m.type() === "error" || /MercadoBoi/.test(m.text())) erros.push(m.type() + ": " + m.text()); });
   pg.on("pageerror", (e) => erros.push("pageerror: " + e.message));
-  await pg.clock.install({ time: new Date("2026-11-26T22:40:00-03:00") }).catch(() => {});
+  await pg.clock.install({ time: new Date(process.env.TESTE_HOJE || "2026-11-26T22:40:00-03:00") }).catch(() => {});
   await pg.route("**/*", (rota) => { const u = rota.request().url();
     if (u.startsWith("http://localhost:8765")) return rota.continue();
     if (u.includes("echarts.min.js")) return rota.fulfill({ path: require.resolve("echarts/dist/echarts.min.js"), contentType: "text/javascript" });
@@ -88,15 +91,20 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
     if (u.includes("cotacao.b3.com.br")) return rota.fulfill({ body: b3json(u.split("/").pop()), contentType: "application/json" });
     if (u.includes("awesomeapi")) { if (u.includes("/last/")) return rota.fulfill({ body: JSON.stringify({ USDBRL: { bid: "5.6513" }, USDPYG: { bid: "6208.9269" } }), contentType: "application/json" });
       return rota.fulfill({ body: u.includes("USD-PYG") ? fxHist(6900, 6209, 2900) : fxHist(5.4, 5.65, 400), contentType: "application/json" }); }
-    if (u.includes("script.google.com")) return rota.fulfill({ body: ponte, contentType: "application/json" });
+    if (u.includes("script.google.com")) return rota.fulfill({ body: ponteReal || ponte, contentType: "application/json" });
     return rota.abort(); });
-  const q = semPonte ? "" : "?ponte=" + encodeURIComponent("https://script.google.com/macros/s/TESTE/exec") + "&k=abc";
+  const q = (semPonte ? "" : "?ponte=" + encodeURIComponent("https://script.google.com/macros/s/TESTE/exec") + "&k=abc") + (process.env.EXTRA_Q || "");
   await pg.goto("http://localhost:8765/" + q, { waitUntil: "load" });
   await pg.clock.runFor(4000).catch(() => {}); await pg.waitForTimeout(2500);
   const suf = (semPonte ? "-semponte" : "") + (movel ? "-movel" : "");
-  for (const [i, t] of ["gordo", "reposicao", "lucro", "cambio"].entries()) {
-    await pg.keyboard.press(String(i + 1)); await pg.clock.runFor(3500).catch(() => {}); await pg.waitForTimeout(2600);
+  const ORDEM = ["gordo", "abate", "troca", "reposicao", "lucro", "conf", "cambio", "intradia"];
+  for (const t of (process.env.TELAS || "gordo,reposicao,lucro,cambio").split(",")) {
+    await pg.keyboard.press(String(ORDEM.indexOf(t) + 1)); await pg.clock.runFor(3500).catch(() => {}); await pg.waitForTimeout(2600);
     await pg.screenshot({ path: SAIDA + "/" + t + suf + ".png", fullPage: movel });
+  }
+  // CLIQUES="seletor;seletor": clica em cada um (na última tela) e tira uma captura depois de cada clique
+  for (const [i, sel] of (process.env.CLIQUES ? process.env.CLIQUES.split(";") : []).entries()) {
+    await pg.click(sel); await pg.clock.runFor(1500).catch(() => {}); await pg.waitForTimeout(1500); await pg.screenshot({ path: SAIDA + "/clique" + (i + 1) + suf + ".png", fullPage: movel });
   }
   if (!movel && !semPonte) { await pg.keyboard.press("c"); await pg.clock.runFor(1500).catch(() => {}); await pg.waitForTimeout(900); await pg.screenshot({ path: SAIDA + "/config.png" }); await pg.keyboard.press("Escape"); }
   const resumo = await pg.evaluate(() => { const M = window.MercadoBoi.modelo; if (!M) return null; const A = M.lucro.atual;

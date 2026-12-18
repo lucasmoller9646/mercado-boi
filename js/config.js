@@ -1,6 +1,6 @@
 /* Mercado do Boi — endereços das fontes e padrões. Nada aqui é segredo (a chave da ponte fica só no navegador). */
 window.MB_CONFIG = {
-  versao: "2026-12-16f",
+  versao: "2026-12-18a",
   planilhas: {
     gordo: { id: "1PSoOOJnJ2IdO6rn8fOx9Q8bTxSao6ioTN1oEbbp_qEs", aba: "Sheet1" },                 // Precios Valor Agro (raspagem diária)
     reposicao: { id: "1_UbGp17HuOGgBG5K1PZ5iEpHH0HApQAf9bCXhYwKB6Y", indicador: "INDICADOR", base: "BASE" }, // Preços de Invernada PY
@@ -16,7 +16,10 @@ window.MB_CONFIG = {
   datagro: "https://precos.api.datagro.com/dados?a=D_PEPR_SP_BR",
   dadosRapidos: "https://raw.githubusercontent.com/lucasmoller9646/mercado-boi/dados/", // cotações dos widgets e notícias (robô a cada 20 min) // Indicador do Boi DATAGRO SP: primitiva pública (último dia)
   dadosIntradia: "https://raw.githubusercontent.com/lucasmoller9646/mercado-boi/intradia/", // câmbio intradiário (robô de hora em hora no pregão)
+  // Tela Confinamento: a lista de parceiros (quem é parceria; o resto que não é da Rural Bioenergia é boitel) NÃO fica neste
+  // repositório público: vem da ponte (propriedade PARCEIROS do Apps Script) ou das configurações deste navegador.
   padroes: {
+    parceiros: "",         // "Nome=texto do ESTABLECIMENTO; Nome=texto…" (só neste navegador; a ponte, quando manda a lista, vale por cima)
     rotacao: 0,            // segundos por tela (0 = parado)
     atualizar: 15,         // minutos entre atualizações
     anos: 3,               // anos de histórico nos gráficos de série

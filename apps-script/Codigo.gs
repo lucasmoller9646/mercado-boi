@@ -17,7 +17,7 @@
  *           <URL do app>?k=<chave>&fresco=1   → ignora o cache
  */
 
-var VERSAO = '2026-12-16a';
+var VERSAO = '2026-12-18a';
 var CACHE_MINUTOS = 15;
 
 var FONTES = {
@@ -36,7 +36,7 @@ var FONTES = {
       'GMD', 'Quantidade Abatida', 'Dias de cocho', 'Rend. Inicial', 'Rend. Final', 'CMS Médio Kg/cab/dia', 'CMS % P.V.',
       'Kg de carcaça produzidos', 'U$/Cab. Entrada', 'U$/diaria (dieta +  operacional)', 'U$/dia Alimento', 'Custo/Kg Prod.',
       'Custo Conf.', 'Custo Total U$/cab.', 'Preço Venda U$/@', 'Receita total', 'Lucro/cab Conf.', 'Lucro/cab Total',
-      'Ganho em Carcaça', 'Frigorifico', 'Valor da diária', 'Boitel', 'Sistema'],
+      'Ganho em Carcaça', 'Frigorifico', 'Valor da diária', 'Boitel', 'Sistema', 'Conversão Kg MS/Kg P.V.'],
     obrigatoria: 'DATA FINAL'
   },
   milho_entregas: {
@@ -85,7 +85,7 @@ function doGet(e) {
       saida = { ok: true, versao: VERSAO, fontes: Object.keys(FONTES) };
     } else {
       var nomes = p.fonte ? String(p.fonte).split(',') : Object.keys(FONTES);
-      saida = { ok: true, versao: VERSAO, gerado: new Date().toISOString(), fontes: {} };
+      saida = { ok: true, versao: VERSAO, gerado: new Date().toISOString(), fontes: {}, parceiros: parceiros_() };
       for (var i = 0; i < nomes.length; i++) {
         var n = nomes[i];
         if (!FONTES[n]) continue;
@@ -107,6 +107,15 @@ function cambioPublico_() {
   var ix = cols.map(function (c) { return cab.indexOf(c); });
   var ult = linhas.slice(-40).map(function (l) { return ix.map(function (i) { return i >= 0 ? l[i] : null; }); });
   return { ok: true, versao: VERSAO, gerado: new Date().toISOString(), cab: cols, linhas: ult };
+}
+
+/** Parceiros da tela Confinamento: propriedade PARCEIROS do script, no formato "Nome=texto do ESTABLECIMENTO; Nome=texto".
+ *  Fica fora do código (que é público) e só sai junto com os dados, para quem tem a chave. */
+function parceiros_() {
+  var txt = PropertiesService.getScriptProperties().getProperty('PARCEIROS') || '';
+  var out = txt.split(/[;\n]/).map(function (p) { return p.split('='); }).filter(function (p) { return p.length === 2 && p[0].trim() && p[1].trim(); })
+    .map(function (p) { return [p[0].trim(), p[1].trim()]; });
+  return out.length ? out : null;
 }
 
 /** Roda uma vez: cria a chave de acesso e confere se as planilhas abrem com esta conta. */

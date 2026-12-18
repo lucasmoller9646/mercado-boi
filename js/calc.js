@@ -234,6 +234,10 @@
     for (let i = 0; i < v.length; i++) { s += v[i]; if (i >= n) s -= v[i - n]; if (i >= n - 1) out[i] = s / n; }
     return out;
   }
+  /** "Lucas=LUCAS MOLLER; Pedro=PEDRO MOLLER" → [["Lucas", "LUCAS MOLLER"], ...] (lista de parceiros das configurações). */
+  function listaParceiros(txt) {
+    return String(txt || "").split(/[;\n]/).map((p) => p.split("=")).filter((p) => p.length === 2 && p[0].trim() && p[1].trim()).map((p) => [p[0].trim(), p[1].trim()]);
+  }
   /** Índice de força relativa de Wilder. */
   function ifr(v, n) {
     const out = new Array(v.length).fill(null); if (v.length <= n) return out;
@@ -473,5 +477,5 @@
   }
 
   return { oitoNumeros, data, num, media, mediaPond, quantil, mesDe, anoDe, somaDias, difDias, segundaDe, mesesEntre, ultimoAte, porMes, preencher,
-    basisSazonal, precoKg, desvio, mqo, PADRAO, xtir, lucratividade, mesclar, mediana, mms, ifr, picosVales, mqoPond, mme, macd, bollinger, projetar, termometro, grausTermo, historicoTermometro, efeitoTermometro, PADRAO_YPOTI, lucroYpoti, mqoMulti, reguaQuad, pontoQuad };
+    basisSazonal, precoKg, desvio, mqo, PADRAO, xtir, lucratividade, mesclar, mediana, mms, ifr, listaParceiros, picosVales, mqoPond, mme, macd, bollinger, projetar, termometro, grausTermo, historicoTermometro, efeitoTermometro, PADRAO_YPOTI, lucroYpoti, mqoMulti, reguaQuad, pontoQuad };
 });

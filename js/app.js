@@ -2,8 +2,8 @@
 (function () {
   "use strict";
   const CFG = window.MB_CONFIG, C = window.Calc, T = window.Telas;
-  const TELAS = ["gordo", "abate", "troca", "reposicao", "lucro", "cambio", "intradia"];
-  const DESENHO = { gordo: T.telaGordo, abate: T.telaAbate, troca: T.telaTroca, reposicao: T.telaReposicao, lucro: T.telaLucro, cambio: T.telaCambio, intradia: T.telaIntradia };
+  const TELAS = ["gordo", "abate", "troca", "reposicao", "lucro", "conf", "cambio", "intradia"];
+  const DESENHO = { gordo: T.telaGordo, abate: T.telaAbate, troca: T.telaTroca, reposicao: T.telaReposicao, lucro: T.telaLucro, conf: T.telaConf, cambio: T.telaCambio, intradia: T.telaIntradia };
   const $ = (id) => document.getElementById(id);
   const guarda = { ler(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, gravar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sem armazenamento: vale só nesta sessão */ } } };
 
@@ -11,11 +11,12 @@
   let S = Object.assign({}, CFG.padroes, { ponte: CFG.ponte, chave: "", efeitos: "completos", params: {} }, guarda.ler("mb:cfg") || {});
   (function daUrl() { // ?rotacao=45&tela=reposicao&ponte=...&k=... (a chave sai da barra de endereço depois de guardada)
     const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.replace(/^#/, "")); let mudou = false;
-    for (const k of ["k", "ponte"]) if (h.has(k)) { q.set(k, h.get(k)); h.delete(k); }
+    for (const k of ["k", "ponte", "parceiros"]) if (h.has(k)) { q.set(k, h.get(k)); h.delete(k); }
+    if (q.has("parceiros")) { S.parceiros = q.get("parceiros"); mudou = true; }
     if (q.has("rotacao")) { S.rotacao = Math.max(0, +q.get("rotacao") || 0); mudou = true; }
     if (q.has("ponte")) { S.ponte = q.get("ponte"); mudou = true; }
     if (q.has("k")) { S.chave = q.get("k"); mudou = true; }
-    if (mudou) { guarda.gravar("mb:cfg", S); if (q.has("k") || q.has("ponte")) { q.delete("k"); q.delete("ponte"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + (h.toString() ? "#" + h : "")); } }
+    if (mudou) { guarda.gravar("mb:cfg", S); if (q.has("k") || q.has("ponte") || q.has("parceiros")) { q.delete("k"); q.delete("ponte"); q.delete("parceiros"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + (h.toString() ? "#" + h : "")); } }
   })();
 
   const CAMPOS = [
@@ -27,6 +28,7 @@
     ] },
     { grupo: "Dados da Ypoti (ponte no Google Apps Script)", dica: "Compras, vendas do confinamento e milho vêm das planilhas internas por um endereço protegido por chave. A chave fica guardada só neste navegador.", itens: [
       { k: "ponte", r: "Endereço do app da Web", texto: true, largo: true }, { k: "chave", r: "Chave de acesso", texto: true, largo: true, segredo: true },
+      { k: "parceiros", r: "Parceiros na tela Confinamento (Nome=texto do estabelecimento; separados por ;)", texto: true, largo: true },
       { k: "lotesPreco", r: "Lotes usados no preço e nos indicadores", op: [["rural", "Só os da Rural Bioenergia"], ["todos", "Todos os lotes"]] },
       { k: "premioSemDados", r: "Prêmio sobre o Valor Agro sem venda nossa (US$/kg)", passo: 0.05 },
       { k: "vendaManual", r: "Nosso preço de venda à mão (US$/kg, 0 = planilha)", passo: 0.05, min: 0 },
