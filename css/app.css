@@ -378,7 +378,7 @@ body:not(.parado) .discreto, .discreto:focus-visible { opacity: .85; }
 .nt .tag.t-juros { background: rgba(210,142,5,.32); } .nt .tag.t-emprego { background: rgba(152,135,239,.3); }
 /* cada notícia num cartão, colorido pelo efeito provável no dólar: verde = alta, vermelho = baixa, cinza = neutra; forte = mais cheio */
 .nt-trilho { gap: .55rem; }
-.nt { align-items: center; padding: .22rem .65rem .22rem .5rem; border-radius: 999px; border: 1px solid rgba(255,255,255,.12); background: rgba(0,0,0,.18); }
+.nt-trilho .nt { align-items: center; padding: .22rem .65rem .22rem .5rem; border-radius: 999px; border: 1px solid rgba(255,255,255,.12); background: rgba(0,0,0,.18); }
 .nt .ef { font-style: normal; font-size: .68rem; font-weight: 700; letter-spacing: -.08em; min-width: 1.1rem; text-align: center; color: var(--tinta-3); }
 .nt.ef-alta.f-moderada { border-color: rgba(63,207,99,.45); background: rgba(63,207,99,.1); } .nt.ef-alta .ef { color: var(--bom); }
 .nt.ef-alta.f-forte { border-color: rgba(63,207,99,.85); background: rgba(63,207,99,.26); color: var(--tinta); }
