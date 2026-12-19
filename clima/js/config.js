@@ -1,6 +1,6 @@
 /* Clima do Confinamento — configuração. Nada aqui é segredo: as chaves da estação ficam só nos segredos do GitHub Actions. */
 window.CC_CONFIG = {
-  versao: "2026-12-18e",
+  versao: "2026-12-19a",
   ponto: { lat: -23.31889, lon: -56.69539, nome: "Confinamento Ypoti", fuso: "America/Asuncion", utc: -3 },
   // Chuva normal de cada mês (jan…dez), mm: GPCC Normals v2022, 1991–2020, grade de 0,25° interpolada para o ponto.
   normalChuva: [157.9, 171.2, 124.6, 147.0, 126.3, 77.9, 46.0, 37.4, 85.1, 153.5, 196.0, 170.5],

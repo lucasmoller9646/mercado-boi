@@ -21,7 +21,7 @@
   const MAPA = "https://raw.githubusercontent.com/lucasmoller9646/mercado-boi/clima-mapa/mapa-chuva.json";
   // mesma paleta do radar (RainViewer, esquema 6), em mm acumulados em 3 h
   const ESCALA = [[0.5, [4, 233, 231]], [1, [1, 159, 244]], [2, [2, 253, 2]], [4, [1, 197, 1]], [7, [253, 248, 2]], [12, [253, 149, 0]], [20, [253, 0, 0]], [35, [188, 0, 0]], [60, [248, 0, 253]]];
-  const ESC_OBS_IR = 'topo frio<i style="background:linear-gradient(90deg,#38e0ff,#2ad44a,#fff23a,#ff8a00,#ff1d1d,#5a0000)"></i>tempestade forte';
+  const ESC_OBS_IR = 'topo frio<i style="background:linear-gradient(90deg,#38e0ff,#2ad44a,#fff23a,#ff8a00,#ff1d1d,#7a0010,#f272c3,#fff4fc)"></i>tempestade forte';
   const ESC_OBS_RV = 'fraca<i style="background:linear-gradient(90deg,#04e9e7,#019ff4,#02fd02,#01c501,#fdf802,#fd9500,#fd0000,#bc0000,#f800fd)"></i>forte';
   const ESC_PREV = 'previsão · 0,5<i style="background:linear-gradient(90deg,#04e9e7,#019ff4,#02fd02,#01c501,#fdf802,#fd9500,#fd0000,#bc0000,#f800fd)"></i>60 mm em 3 h';
 
@@ -132,14 +132,43 @@
     return mapas.prev[k];
   }
   // camada do infravermelho em que só fica o colorido: cada ladrilho passa por um canvas e o que é cinza (pouca saturação) some
+  /* O infravermelho realçado do GOES pinta em cinza tanto o que é quente (chão, nuvem baixa) quanto os topos mais frios
+     de todos, o miolo das tempestades fortes, depois do vermelho e do magenta. Apagar todo cinza abria um "buraco" bem no
+     núcleo da tempestade. Regra: o cinza só fica se, olhando nas 8 direções, o primeiro pixel colorido que se encontra é
+     vermelho ou magenta (o anel frio que cerca o núcleo) em pelo menos 3 direções e em no máximo 1 é uma cor quente
+     (amarelo, verde, ciano, azul). Esse cinza vira branco, a cor do topo mais frio na legenda. */
+  function filtrarIr(p, W, H) {
+    const N = W * H, cls = new Uint8Array(N), L = 120;   // 0 cinza, 1 frio (vermelho/magenta), 2 quente (as outras cores)
+    for (let k = 0, i = 0; k < N; k++, i += 4) {
+      const r = p[i], g = p[i + 1], b = p[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx - mn;
+      if (p[i + 3] === 0 || sat < 45) continue;
+      let h = mx === r ? ((g - b) / sat) % 6 : mx === g ? (b - r) / sat + 2 : (r - g) / sat + 4; h *= 60; if (h < 0) h += 360;
+      cls[k] = h >= 280 || h < 20 ? 1 : 2;
+    }
+    const frio = new Uint8Array(N), quente = new Uint8Array(N), prim = new Uint8Array(N), dist = new Uint8Array(N);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+      // percorre na ordem em que o vizinho (x−dx, y−dy) já foi visto: prim = classe do primeiro colorido naquela direção
+      const ys = dy >= 0 ? [0, H, 1] : [H - 1, -1, -1], xs = dx >= 0 ? [0, W, 1] : [W - 1, -1, -1];
+      for (let y = ys[0]; y !== ys[1]; y += ys[2]) for (let x = xs[0]; x !== xs[1]; x += xs[2]) {
+        const k = y * W + x, px = x - dx, py = y - dy;
+        if (px < 0 || py < 0 || px >= W || py >= H) { prim[k] = 0; dist[k] = 0; continue; }
+        const v = py * W + px;
+        if (cls[v]) { prim[k] = cls[v]; dist[k] = 1; } else if (prim[v] && dist[v] < L) { prim[k] = prim[v]; dist[k] = dist[v] + 1; } else { prim[k] = 0; dist[k] = 0; }
+        if (!cls[k]) { if (prim[k] === 1) frio[k]++; else if (prim[k] === 2) quente[k]++; }
+      }
+    }
+    for (let k = 0, i = 0; k < N; k++, i += 4) {
+      if (cls[k]) { const mx = Math.max(p[i], p[i + 1], p[i + 2]), mn = Math.min(p[i], p[i + 1], p[i + 2]); p[i + 3] = Math.min(255, (mx - mn - 45) * 5); continue; }
+      if (frio[k] >= 3 && quente[k] <= 1) { p[i] = 255; p[i + 1] = 244; p[i + 2] = 252; p[i + 3] = 235; } else p[i + 3] = 0;
+    }
+  }
   const Tempestades = L.GridLayer.extend({
     createTile(c, pronto) {
       const cv = document.createElement("canvas"), img = new Image(); cv.width = cv.height = 256;
       img.crossOrigin = "anonymous";
       img.onload = () => { try {
-        const g = cv.getContext("2d"); g.drawImage(img, 0, 0, 256, 256); const d = g.getImageData(0, 0, 256, 256), p = d.data;
-        for (let i = 0; i < p.length; i += 4) { const mx = Math.max(p[i], p[i + 1], p[i + 2]), mn = Math.min(p[i], p[i + 1], p[i + 2]), sat = mx - mn;
-          p[i + 3] = sat < 45 ? 0 : Math.min(255, (sat - 45) * 5); }
+        const g = cv.getContext("2d"); g.drawImage(img, 0, 0, 256, 256); const d = g.getImageData(0, 0, 256, 256);
+        filtrarIr(d.data, 256, 256);
         g.putImageData(d, 0, 0); } catch (e) { /* sem CORS: fica o ladrilho como veio */ } pronto(null, cv); };
       img.onerror = () => pronto(null, cv);
       img.src = this.options.url.replace("{z}", c.z).replace("{x}", c.x).replace("{y}", c.y);
