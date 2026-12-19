@@ -11,7 +11,7 @@ import json, sys, time, urllib.request, urllib.parse, datetime as dt
 
 LAT0, LON0 = -23.31889, -56.69539      # confinamento Ypoti
 GRADES = {"perto": (2.5, 0.25), "longe": (12.0, 1.0)}   # (meia largura, passo) em graus: 21 × 21 e 25 × 25 pontos
-HORAS, BLOCO = 75, 3                   # 25 blocos de 3 h: o último fica a 72 h ou mais de agora
+HORAS, BLOCO = 87, 3                   # 29 blocos de 3 h: mesmo com o robô rodando de 6 em 6 h (e o atraso do GitHub), a animação chega a +72 h
 MODELO = "ecmwf_ifs025"
 URL = "https://api.open-meteo.com/v1/forecast"
 LOTE = 150                             # pontos por consulta
