@@ -24,10 +24,13 @@
       tk("Chuva hoje", F.n(a.chuvaHoje, 1), "mm") + (a.rad != null ? tk("Radiação", F.n(a.rad), "W/m²") : "") + tk("Leitura", a.t.slice(11), "");
   }
 
+  let inicioCarga = 0;
   async function carregar() {
-    if (carregando) return; carregando = true; cards();
+    // uma carga presa (rede que caiu no meio) não pode travar as próximas: depois de 3 min libera
+    if (carregando && Date.now() - inicioCarga < 180000) return;
+    carregando = true; inicioCarga = Date.now(); cards();
     try {
-      const novo = await window.Dados.tudo();
+      const novo = await Promise.race([window.Dados.tudo(), new Promise((_, n) => setTimeout(() => n(new Error("as fontes demoraram mais de 2,5 min")), 150000))]);
       // se uma fonte falhar numa atualização, fica o que já estava na tela
       if (D) { if (!novo.obs.dias.size) novo.obs = D.obs; if (!novo.nmme) novo.nmme = D.nmme; Object.keys(CFG.modelos).forEach((k) => { if (!novo.prev[k] && D.prev[k]) novo.prev[k] = D.prev[k]; }); if (!novo.est.conectada && D.est.conectada) novo.est = D.est; }
       D = novo; agora(); desenharAtual(false); ultimaCarga = Date.now();
@@ -75,7 +78,9 @@
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { acesa(); if (D && Date.now() - ultimaCarga > 10 * 60000) carregar(); } });
 
   window.ClimaConfinamento = { get dados() { return D; }, carregar };
-  relogio(); setInterval(relogio, 20000); acesa(); mexeu();
+  relogio(); setInterval(() => { relogio(); if (D) agora(); }, 20000); acesa(); mexeu();
+  // computador que dormiu, internet que voltou ou versão nova publicada: atualiza na hora (../js/vigia.js)
+  window.Vigia.iniciar({ versao: CFG.versao, config: "js/config.js", aoAcordar: () => { if (D) carregar(); } });
   $("versao").textContent = "v" + CFG.versao;
   // nada aparece nem carrega antes do login do Ypoti Campo (../js/acesso.js)
   $("bt-sair").addEventListener("click", () => window.Acesso.sair());

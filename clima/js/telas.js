@@ -253,8 +253,9 @@
         : { rotulo: "Carga acumulada máx. · híbrido / zebu", valor: null, nota: aguarde },
     ]);
     const elF = document.getElementById("p-fonte"), semEst = nEst === 0;
-    elF.textContent = semEst ? "⚠ Sem a estação neste período: os números são estimativa de modelo, não medição" : nEst < S.length ? nEst + " de " + S.length + " dias medidos pela estação; os outros são estimativa de modelo" : "todos os " + S.length + " dias medidos pela estação";
-    elF.classList.toggle("alerta", nEst < S.length);
+    const Ea = ctx.D.est, parada = Ea && Ea.conectada && Ea.agora && Ea.atrasoMin > 90 && est.fim >= Ea.agora.t.slice(0, 10);
+    elF.textContent = (parada ? "⚠ A estação não manda leitura nova desde " + F.dm(Ea.agora.t.slice(0, 10)) + " " + Ea.agora.t.slice(11) + " (dias depois disso são estimativa). " : "") + (semEst ? "⚠ Sem a estação neste período: os números são estimativa de modelo, não medição" : nEst < S.length ? nEst + " de " + S.length + " dias medidos pela estação; os outros são estimativa de modelo" : "todos os " + S.length + " dias medidos pela estação");
+    elF.classList.toggle("alerta", nEst < S.length || !!parada);
   }
 
   function desenharTemp() {

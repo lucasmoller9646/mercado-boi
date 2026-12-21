@@ -132,8 +132,10 @@
       try { e = await json(CFG.estacao.url + "estacao.json?h=" + Math.floor(Date.now() / 3e5), 15); } catch (err) { /* ramo ainda não existe: cai no arquivo local */ }
       if (!e) e = await local("estacao");
       if (!e || !e.conectada) { marca("estacao", "desligado", "aguardando as chaves"); return e || { conectada: false, diario: [], horas: [] }; }
-      const min = e.agora && e.agora.t ? (Date.now() + P.utc * 3600e3 - Date.parse(e.agora.t + ":00Z")) / 60e3 : Infinity;
-      e.atrasoMin = min;
+      // atraso calculado na hora de ler (getter): uma tela deixada aberta percebe sozinha que a leitura envelheceu
+      Object.defineProperty(e, "atrasoMin", { configurable: true, enumerable: true,
+        get: () => (e.agora && e.agora.t ? (Date.now() + P.utc * 3600e3 - Date.parse(e.agora.t + ":00Z")) / 60e3 : Infinity) });
+      const min = e.atrasoMin;
       marca("estacao", min <= 90 ? "ok" : "desatualizado", e.agora && e.agora.t ? "leitura das " + e.agora.t.slice(11) + (min > 90 ? " de " + e.agora.t.slice(8, 10) + "/" + e.agora.t.slice(5, 7) : "") : "sem leitura");
       return e;
     } catch (err) { marca("estacao", "erro", "arquivo não lido"); return { conectada: false, diario: [], horas: [] }; }

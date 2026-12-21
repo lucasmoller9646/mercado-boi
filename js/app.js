@@ -119,7 +119,7 @@
   document.addEventListener("click", (e) => { if (infoDe && !e.target.closest(".info")) fecharInfo(); });
 
   // ------------------------------------------------------------------ dados
-  let ultimaCarga = 0;
+  let ultimaCarga = 0, inicioCarga = 0;
   let D = null, M = null, atual = TELAS.indexOf(new URLSearchParams(location.search).get("tela")), carregando = false, tAtualiza = null;
   if (atual < 0) atual = 0;
 
@@ -130,7 +130,8 @@
   }
 
   async function carregar() {
-    if (carregando) return; carregando = true;
+    // uma carga presa (rede que caiu no meio) não pode travar as próximas: depois de 3 min libera
+    if (carregando && Date.now() - inicioCarga < 180000) return; carregando = true; inicioCarga = Date.now();
     try {
       cards();
       const anc = D ? D.anc : await window.Dados.ancoras();
@@ -258,6 +259,8 @@
 
   // ------------------------------------------------------------------ início
   aplicarEfeitos(); relogio(); setInterval(relogio, 20000); mexeu(); acesa();
+  // computador que dormiu, internet que voltou ou versão nova publicada: atualiza na hora (js/vigia.js)
+  window.Vigia.iniciar({ versao: CFG.versao, config: "js/config.js", aoAcordar: () => { if (D) carregar(); } });
   // nada carrega antes do login do Ypoti Campo (js/acesso.js); a chave da ponte vem junto com a verificação do módulo
   const usarAcesso = (a) => { if (a && a.chave && a.chave !== S.chave) { S.chave = a.chave; } if (a && a.usuario) S.usuarioYpoti = a.usuario; guarda.gravar("mb:cfg", S); };
   window.Acesso.garantir({ nome: "Mercado do Boi", modulo: CFG.ypotiCampo.modulo, nomeModulo: "Mercado do Boi",
