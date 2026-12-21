@@ -1,141 +1,141 @@
 {
- "origem": "2026-12-18",
- "grade": "sexta",
- "referencial": 6251.28,
+ "origem": "2026-12-21",
+ "grade": "diaria",
+ "referencial": 6198.9,
  "tendencia": [
   {
    "horizonte": "7 dias",
    "semanas": 1,
    "dias": 7,
-   "alvo": "2026-12-25",
-   "var_pct": -0.093,
-   "centro": 6245,
-   "desvio_pct": 2.17,
+   "alvo": "2026-12-28",
+   "var_pct": 0.017,
+   "centro": 6200,
+   "desvio_pct": 1.48,
    "desvio_normal_pct": 1.15,
    "faixa1": [
-    6111,
-    6383
+    6109,
+    6292
    ],
    "faixa2": [
-    5980,
-    6523
+    6020,
+    6386
    ],
-   "z": 0.043,
+   "z": 0.012,
    "direcao": "neutro",
    "nivel": "neutro",
    "prob_acerto": 0.53,
    "estado": "ligado",
    "selo": "fraca_comprovada",
-   "ridge_pct": 0.006,
-   "rf_pct": -0.193,
-   "media_pct": -0.093,
-   "ganho_260": 0.052,
-   "chave_ligada_pct": 83.6,
+   "ridge_pct": -0.008,
+   "rf_pct": 0.043,
+   "media_pct": 0.017,
+   "ganho_260": 0.055,
+   "chave_ligada_pct": 89.4,
    "parcelas_ridge": {
-    "vix1": -0.029,
+    "brl4": -0.039,
+    "dem13": 0.035,
     "brl13": 0.028,
-    "brl4": -0.025,
-    "brl13p": 0.025,
-    "saz": -0.021,
-    "sp4": -0.016,
-    "infl3": 0.016,
-    "mom4": -0.013
+    "brl13p": 0.028,
+    "vix1": -0.027,
+    "saz": -0.023,
+    "mom4": -0.019,
+    "brl1": -0.017
    }
   },
   {
    "horizonte": "30 dias",
    "semanas": 4,
    "dias": 30,
-   "alvo": "2027-01-15",
-   "var_pct": 0.549,
-   "centro": 6286,
-   "desvio_pct": 4.08,
-   "desvio_normal_pct": 2.47,
+   "alvo": "2027-01-18",
+   "var_pct": 0.537,
+   "centro": 6232,
+   "desvio_pct": 2.9,
+   "desvio_normal_pct": 2.45,
    "faixa1": [
-    6035,
-    6547
+    6054,
+    6416
    ],
    "faixa2": [
-    5794,
-    6820
+    5881,
+    6604
    ],
-   "z": 0.135,
+   "z": 0.185,
    "direcao": "alta",
    "nivel": "moderado",
-   "prob_acerto": 0.62,
+   "prob_acerto": 0.67,
    "estado": "ligado",
    "selo": "moderada_comprovada",
-   "ridge_pct": 0.249,
-   "rf_pct": 0.85,
-   "media_pct": 0.549,
-   "ganho_260": 0.197,
-   "chave_ligada_pct": 76.3,
+   "ridge_pct": 0.192,
+   "rf_pct": 0.883,
+   "media_pct": 0.537,
+   "ganho_260": 0.316,
+   "chave_ligada_pct": 70.2,
    "parcelas_ridge": {
-    "brl13": 0.096,
-    "brl13p": 0.092,
-    "brl4": -0.083,
-    "saz": 0.058,
-    "infl3": 0.05,
-    "vix1": -0.049,
-    "mom4": -0.041,
-    "sp4": -0.037
+    "dem13": 0.119,
+    "brl4": -0.116,
+    "brl13": 0.099,
+    "brl13p": 0.098,
+    "saz": 0.074,
+    "mom4": -0.064,
+    "mom1": -0.061,
+    "vix1": -0.052
    }
   },
   {
    "horizonte": "60 dias",
    "semanas": 9,
    "dias": 60,
-   "alvo": "2027-02-19",
-   "var_pct": 1.061,
-   "centro": 6318,
-   "desvio_pct": 6.41,
+   "alvo": "2027-02-22",
+   "var_pct": 0.962,
+   "centro": 6259,
+   "desvio_pct": 4.76,
    "desvio_normal_pct": 4.18,
    "faixa1": [
-    5926,
-    6736
+    5968,
+    6564
    ],
    "faixa2": [
-    5558,
-    7181
+    5690,
+    6884
    ],
-   "z": 0.166,
+   "z": 0.202,
    "direcao": "alta",
    "nivel": "moderado",
-   "prob_acerto": 0.62,
+   "prob_acerto": 0.67,
    "estado": "ligado",
    "selo": "moderada_comprovada",
-   "ridge_pct": 0.538,
-   "rf_pct": 1.584,
-   "media_pct": 1.061,
-   "ganho_260": 0.12,
-   "chave_ligada_pct": 79.6,
+   "ridge_pct": 0.37,
+   "rf_pct": 1.554,
+   "media_pct": 0.962,
+   "ganho_260": 0.113,
+   "chave_ligada_pct": 79.3,
    "parcelas_ridge": {
-    "brl13": 0.18,
-    "brl13p": 0.179,
-    "brl4": -0.158,
-    "infl3": 0.097,
-    "mom4": -0.071,
-    "mom13": 0.069,
-    "vix1": -0.055,
-    "brl1": -0.054
+    "dem13": 0.261,
+    "brl4": -0.202,
+    "brl13p": 0.184,
+    "brl13": 0.179,
+    "mom4": -0.099,
+    "mom1": -0.099,
+    "difj": -0.088,
+    "brl1": -0.075
    }
   },
   {
    "horizonte": "90 dias",
    "semanas": 13,
    "dias": 90,
-   "alvo": "2027-03-19",
+   "alvo": "2027-03-22",
    "var_pct": 0.0,
-   "centro": 6251,
-   "desvio_pct": 8.13,
-   "desvio_normal_pct": 5.37,
+   "centro": 6199,
+   "desvio_pct": 6.09,
+   "desvio_normal_pct": 5.39,
    "faixa1": [
-    5763,
-    6781
+    5832,
+    6588
    ],
    "faixa2": [
-    5313,
-    7355
+    5488,
+    7002
    ],
    "z": null,
    "direcao": "neutro",
@@ -143,35 +143,35 @@
    "prob_acerto": null,
    "estado": "apagado",
    "selo": "instavel",
-   "ridge_pct": 0.755,
-   "rf_pct": 2.027,
-   "media_pct": 1.391,
-   "ganho_260": -1.229,
-   "chave_ligada_pct": 64.6,
+   "ridge_pct": 0.586,
+   "rf_pct": 2.209,
+   "media_pct": 1.398,
+   "ganho_260": -0.333,
+   "chave_ligada_pct": 64.9,
    "parcelas_ridge": {
-    "brl13p": 0.234,
-    "brl13": 0.225,
-    "brl4": -0.172,
-    "infl3": 0.121,
-    "saz": -0.115,
-    "mom13": 0.105,
-    "mom4": -0.087,
-    "embpy13": 0.078
+    "dem13": 0.345,
+    "brl13p": 0.24,
+    "brl13": 0.224,
+    "brl4": -0.223,
+    "saz": -0.154,
+    "difj": -0.133,
+    "mom4": -0.123,
+    "mom1": -0.105
    }
   }
  ],
  "longo": {
   "horizonte": "6 meses",
-  "alvo": "2027-06-18",
-  "centro": 6251,
-  "desvio_pct": 12.53,
+  "alvo": "2027-06-21",
+  "centro": 6199,
+  "desvio_pct": 9.22,
   "faixa1": [
-   5515,
-   7085
+   5653,
+   6798
   ],
   "faixa2": [
-   4865,
-   8031
+   5155,
+   7454
   ],
   "texto": "sem previsão confiável além de 90 dias"
  },
@@ -179,7 +179,7 @@
   "horizonte": "7 dias",
   "direcao": "neutro",
   "nivel": "neutro",
-  "z": 0.043,
+  "z": 0.012,
   "prob_acerto": 0.53,
   "estado": "ligado"
  },
@@ -198,175 +198,169 @@
  "qualidade": {
   "7 dias": {
    "publicado": {
-    "ganho_pct": 5.3,
-    "acerto_pct": 59.1,
+    "ganho_pct": 6.0,
+    "acerto_pct": 58.0,
     "n": 1198,
-    "dentro_1": 83.3,
-    "dentro_2": 96.1
+    "dentro_1": 83.7,
+    "dentro_2": 95.4
    },
    "ridge": {
-    "ganho_pct": 3.9,
-    "acerto_pct": 59.0,
+    "ganho_pct": 4.8,
+    "acerto_pct": 59.6,
     "n": 1198,
-    "dentro_1": 83.5,
+    "dentro_1": 84.1,
     "dentro_2": 95.7
    },
    "rf": {
-    "ganho_pct": 5.8,
-    "acerto_pct": 59.1,
+    "ganho_pct": 6.1,
+    "acerto_pct": 58.3,
     "n": 1195,
-    "dentro_1": 82.6,
-    "dentro_2": 96.2
+    "dentro_1": 83.9,
+    "dentro_2": 95.8
    },
    "media": {
-    "ganho_pct": 5.6,
-    "acerto_pct": 58.1,
+    "ganho_pct": 6.2,
+    "acerto_pct": 57.9,
     "n": 1195,
-    "dentro_1": 83.1,
-    "dentro_2": 96.1
+    "dentro_1": 83.8,
+    "dentro_2": 95.5
    }
   },
   "30 dias": {
    "publicado": {
-    "ganho_pct": 7.3,
-    "acerto_pct": 64.0,
+    "ganho_pct": 9.0,
+    "acerto_pct": 62.0,
     "n": 1195,
-    "dentro_1": 81.5,
-    "dentro_2": 95.7
+    "dentro_1": 80.2,
+    "dentro_2": 95.6
    },
    "ridge": {
-    "ganho_pct": 7.3,
-    "acerto_pct": 61.0,
+    "ganho_pct": 9.5,
+    "acerto_pct": 61.9,
     "n": 1195,
-    "dentro_1": 81.3,
-    "dentro_2": 96.1
+    "dentro_1": 80.9,
+    "dentro_2": 95.7
    },
    "rf": {
-    "ganho_pct": 6.5,
-    "acerto_pct": 59.5,
+    "ganho_pct": 6.4,
+    "acerto_pct": 60.3,
     "n": 1189,
-    "dentro_1": 81.0,
-    "dentro_2": 96.1
+    "dentro_1": 79.5,
+    "dentro_2": 95.5
    },
    "media": {
-    "ganho_pct": 9.4,
+    "ganho_pct": 10.2,
     "acerto_pct": 61.2,
     "n": 1189,
-    "dentro_1": 81.8,
-    "dentro_2": 96.2
+    "dentro_1": 80.9,
+    "dentro_2": 95.9
    }
   },
   "60 dias": {
    "publicado": {
-    "ganho_pct": 6.6,
-    "acerto_pct": 60.4,
+    "ganho_pct": 5.7,
+    "acerto_pct": 60.7,
     "n": 1190,
-    "dentro_1": 80.7,
-    "dentro_2": 96.9
+    "dentro_1": 80.6,
+    "dentro_2": 96.4
    },
    "ridge": {
-    "ganho_pct": 4.9,
-    "acerto_pct": 61.8,
+    "ganho_pct": 7.6,
+    "acerto_pct": 63.0,
     "n": 1190,
     "dentro_1": 80.8,
-    "dentro_2": 96.9
+    "dentro_2": 96.6
    },
    "rf": {
-    "ganho_pct": 3.9,
-    "acerto_pct": 57.9,
+    "ganho_pct": 1.6,
+    "acerto_pct": 56.2,
     "n": 1179,
-    "dentro_1": 80.2,
-    "dentro_2": 97.0
+    "dentro_1": 80.0,
+    "dentro_2": 96.5
    },
    "media": {
-    "ganho_pct": 7.8,
-    "acerto_pct": 59.0,
+    "ganho_pct": 7.5,
+    "acerto_pct": 60.2,
     "n": 1179,
-    "dentro_1": 80.7,
-    "dentro_2": 96.9
+    "dentro_1": 80.4,
+    "dentro_2": 96.4
    }
   },
   "90 dias": {
    "publicado": {
-    "ganho_pct": 1.7,
-    "acerto_pct": 61.0,
+    "ganho_pct": 0.4,
+    "acerto_pct": 61.1,
     "n": 1186,
-    "dentro_1": 80.6,
-    "dentro_2": 97.3
+    "dentro_1": 81.9,
+    "dentro_2": 96.8
    },
    "ridge": {
-    "ganho_pct": -0.5,
-    "acerto_pct": 61.0,
+    "ganho_pct": 3.6,
+    "acerto_pct": 62.9,
     "n": 1186,
-    "dentro_1": 80.9,
-    "dentro_2": 97.0
+    "dentro_1": 82.0,
+    "dentro_2": 96.8
    },
    "rf": {
-    "ganho_pct": -4.2,
-    "acerto_pct": 55.0,
+    "ganho_pct": -4.3,
+    "acerto_pct": 54.0,
     "n": 1171,
     "dentro_1": 79.1,
-    "dentro_2": 97.4
+    "dentro_2": 97.8
    },
    "media": {
-    "ganho_pct": 1.5,
-    "acerto_pct": 58.8,
+    "ganho_pct": 3.1,
+    "acerto_pct": 59.6,
     "n": 1171,
-    "dentro_1": 80.0,
+    "dentro_1": 81.8,
     "dentro_2": 97.3
    }
   }
  },
  "sinais": {
-  "mom1": -0.773,
-  "mom4": -2.263,
-  "mom13": 4.912,
-  "mom26": 2.514,
-  "mom52": -7.77,
-  "tend": 1.571,
-  "brl1": -1.051,
-  "brl4": -3.599,
-  "brl13": 9.662,
-  "brl13p": 9.662,
-  "dem13": null,
-  "vix1": -29.041,
-  "vixniv": -5.562,
-  "embl4": -14.567,
-  "embpy13": 40.388,
-  "sp4": 5.503,
-  "ust13": null,
-  "infl1": 0.141,
-  "infl3": 0.0,
-  "difj": null,
+  "mom1": -2.478,
+  "mom4": -3.537,
+  "mom13": 4.093,
+  "mom26": 1.673,
+  "mom52": -9.457,
+  "tend": 1.937,
+  "brl1": -1.62,
+  "brl4": -5.065,
+  "brl13": 10.47,
+  "brl13p": 10.47,
+  "dem13": 5.401,
+  "vix1": -34.726,
+  "vixniv": -5.919,
+  "embl4": -7.448,
+  "embpy13": 38.534,
+  "sp4": 0.883,
+  "ust13": 2.0,
+  "infl1": 0.634,
+  "infl3": 0.634,
+  "difj": 1.62,
   "dtpm13": 0.0,
   "dres3": 3.237,
-  "rergap": null,
-  "saz_7d": -0.173,
-  "saz_30d": 0.497,
-  "saz_60d": -0.15,
-  "saz_90d": -0.912
+  "rergap": -3.479,
+  "saz_7d": -0.179,
+  "saz_30d": 0.585,
+  "saz_60d": -0.56,
+  "saz_90d": -1.232
  },
- "gerado": "2026-12-19T02:58:24Z",
- "falhas": {
-  "dem": "HTTP Error 403: Forbidden",
-  "ust10": "HTTP Error 403: Forbidden",
-  "cpi_us": "HTTP Error 403: Forbidden",
-  "fed": "HTTP Error 403: Forbidden",
-  "tpm": "The read operation timed out"
- },
+ "gerado": "2026-12-21T23:48:06Z",
+ "falhas": {},
  "ultimo_dado": {
-  "brl": "2026-12-18",
-  "dem": null,
-  "ust10": null,
+  "brl": "2026-12-21",
+  "dem": "2026-12-18",
+  "ust10": "2026-12-18",
   "vix": "2026-12-18",
   "sp500": "2026-12-18",
-  "embl": "2026-12-17",
-  "embpy": "2026-12-17",
-  "cpi_py": "2026-09-30",
-  "cpi_us": null,
-  "fed": null,
+  "embl": "2026-12-18",
+  "embpy": "2026-12-18",
+  "cpi_py": "2026-11-30",
+  "cpi_us": "2026-11-30",
+  "fed": "2026-11-30",
   "tpm": "2026-11-30",
   "reservas": "2026-07-31"
  },
- "segundos": 1127
+ "segundos": 405
 }
