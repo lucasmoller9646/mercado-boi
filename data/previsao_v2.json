@@ -8,7 +8,7 @@
    "semanas": 1,
    "dias": 7,
    "alvo": "2026-12-28",
-   "var_pct": 0.017,
+   "var_pct": 0.014,
    "centro": 6200,
    "desvio_pct": 1.48,
    "desvio_normal_pct": 1.15,
@@ -17,26 +17,26 @@
     6292
    ],
    "faixa2": [
-    6020,
+    6019,
     6386
    ],
-   "z": 0.012,
+   "z": 0.009,
    "direcao": "neutro",
    "nivel": "neutro",
    "prob_acerto": 0.53,
    "estado": "ligado",
    "selo": "fraca_comprovada",
-   "ridge_pct": -0.008,
-   "rf_pct": 0.043,
-   "media_pct": 0.017,
+   "ridge_pct": -0.013,
+   "rf_pct": 0.04,
+   "media_pct": 0.014,
    "ganho_260": 0.055,
    "chave_ligada_pct": 89.4,
    "parcelas_ridge": {
     "brl4": -0.039,
     "dem13": 0.035,
+    "vix1": -0.029,
     "brl13": 0.028,
     "brl13p": 0.028,
-    "vix1": -0.027,
     "saz": -0.023,
     "mom4": -0.019,
     "brl1": -0.017
@@ -47,27 +47,27 @@
    "semanas": 4,
    "dias": 30,
    "alvo": "2027-01-18",
-   "var_pct": 0.537,
+   "var_pct": 0.53,
    "centro": 6232,
    "desvio_pct": 2.9,
    "desvio_normal_pct": 2.45,
    "faixa1": [
     6054,
-    6416
+    6415
    ],
    "faixa2": [
     5881,
     6604
    ],
-   "z": 0.185,
+   "z": 0.183,
    "direcao": "alta",
    "nivel": "moderado",
    "prob_acerto": 0.67,
    "estado": "ligado",
    "selo": "moderada_comprovada",
-   "ridge_pct": 0.192,
-   "rf_pct": 0.883,
-   "media_pct": 0.537,
+   "ridge_pct": 0.182,
+   "rf_pct": 0.878,
+   "media_pct": 0.53,
    "ganho_260": 0.316,
    "chave_ligada_pct": 70.2,
    "parcelas_ridge": {
@@ -78,7 +78,7 @@
     "saz": 0.074,
     "mom4": -0.064,
     "mom1": -0.061,
-    "vix1": -0.052
+    "vix1": -0.056
    }
   },
   {
@@ -86,7 +86,7 @@
    "semanas": 9,
    "dias": 60,
    "alvo": "2027-02-22",
-   "var_pct": 0.962,
+   "var_pct": 0.96,
    "centro": 6259,
    "desvio_pct": 4.76,
    "desvio_normal_pct": 4.18,
@@ -104,9 +104,9 @@
    "prob_acerto": 0.67,
    "estado": "ligado",
    "selo": "moderada_comprovada",
-   "ridge_pct": 0.37,
-   "rf_pct": 1.554,
-   "media_pct": 0.962,
+   "ridge_pct": 0.359,
+   "rf_pct": 1.561,
+   "media_pct": 0.96,
    "ganho_260": 0.113,
    "chave_ligada_pct": 79.3,
    "parcelas_ridge": {
@@ -143,9 +143,9 @@
    "prob_acerto": null,
    "estado": "apagado",
    "selo": "instavel",
-   "ridge_pct": 0.586,
+   "ridge_pct": 0.576,
    "rf_pct": 2.209,
-   "media_pct": 1.398,
+   "media_pct": 1.393,
    "ganho_260": -0.333,
    "chave_ligada_pct": 64.9,
    "parcelas_ridge": {
@@ -179,7 +179,7 @@
   "horizonte": "7 dias",
   "direcao": "neutro",
   "nivel": "neutro",
-  "z": 0.012,
+  "z": 0.009,
   "prob_acerto": 0.53,
   "estado": "ligado"
  },
@@ -329,11 +329,11 @@
   "brl13": 10.47,
   "brl13p": 10.47,
   "dem13": 5.401,
-  "vix1": -34.726,
-  "vixniv": -5.919,
+  "vix1": -36.994,
+  "vixniv": -8.143,
   "embl4": -7.448,
   "embpy13": 38.534,
-  "sp4": 0.883,
+  "sp4": 1.536,
   "ust13": 2.0,
   "infl1": 0.634,
   "infl3": 0.634,
@@ -346,14 +346,14 @@
   "saz_60d": -0.56,
   "saz_90d": -1.232
  },
- "gerado": "2026-12-21T23:48:06Z",
+ "gerado": "2026-12-22T04:23:10Z",
  "falhas": {},
  "ultimo_dado": {
   "brl": "2026-12-21",
   "dem": "2026-12-18",
   "ust10": "2026-12-18",
-  "vix": "2026-12-18",
-  "sp500": "2026-12-18",
+  "vix": "2026-12-21",
+  "sp500": "2026-12-21",
   "embl": "2026-12-18",
   "embpy": "2026-12-18",
   "cpi_py": "2026-11-30",
@@ -362,5 +362,5 @@
   "tpm": "2026-11-30",
   "reservas": "2026-07-31"
  },
- "segundos": 405
+ "segundos": 598
 }
