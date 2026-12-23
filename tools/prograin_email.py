@@ -4,7 +4,8 @@
 Roda no GitHub Actions (.github/workflows/prograin_email.yml), sem o Claude: não gasta tokens, exceto a revisão opcional.
 
 1. Entra por IMAP na caixa do Gmail (GMAIL_USER e GMAIL_APP_PASSWORD, uma senha de app do Google guardada nos
-   segredos do repositório) e procura, com a busca do próprio Gmail,  filename:PROGRAIN_CIERRE_DIARIO newer_than:12d .
+   segredos do repositório) e procura, com a busca do próprio Gmail, e-mails com anexo dos últimos 12 dias com
+   "cierre diario" no assunto ou vindos de report@prograin.com.
 2. Aceita só anexos PROGRAIN_CIERRE_DIARIO_dd-mm-aaaa.pdf vindos de report@prograin.com ou encaminhados por alguém
    @ypoti.com, mais novos que o último dia gravado.
 3. Lê cada PDF com tools/prograin_pdf.py (as mesmas contas da planilha PROGRAIN.xlsx).
@@ -62,13 +63,22 @@ def do_imap():
     im = imaplib.IMAP4_SSL("imap.gmail.com", 993)
     im.login(user, senha)
     try:
-        # "Todos os e-mails" pega também o que foi arquivado; em contas em espanhol/português o nome muda, então cai na caixa de entrada
-        if im.select('"[Gmail]/All Mail"', readonly=True)[0] != "OK" and im.select('"[Gmail]/Todos os e-mails"', readonly=True)[0] != "OK" \
-                and im.select('"[Gmail]/Todos"', readonly=True)[0] != "OK":
-            im.select("INBOX", readonly=True)
-        typ, dados = im.uid("SEARCH", "X-GM-RAW", '"filename:PROGRAIN_CIERRE_DIARIO newer_than:12d"')
+        # a pasta com todos os e-mails tem o atributo \\All (o nome muda com o idioma da conta: All Mail, Todos os e-mails, Todos)
+        pasta = "INBOX"
+        typ, lista = im.list()
+        for linha in lista or []:
+            l = linha.decode(errors="replace")
+            if "\\All" in l:
+                pasta = l.rsplit(' "/" ', 1)[-1].strip(); break
+        print("pasta:", pasta)
+        im.select(pasta, readonly=True)
+        # o filename: do Gmail não casa um pedaço do nome do anexo (PROGRAIN_CIERRE_DIARIO_15-12-2026.pdf é um token só);
+        # busca pelo assunto ou pelo remetente e o nome do anexo é conferido depois, em anexos()
+        consulta = os.environ.get("PROGRAIN_BUSCA") or "(subject:(cierre diario) OR from:report@prograin.com) has:attachment newer_than:12d"
+        typ, dados = im.uid("SEARCH", "CHARSET", "UTF-8", "X-GM-RAW", '"%s"' % consulta)
         if typ != "OK":
-            raise SystemExit("A busca no Gmail falhou: %s" % typ)
+            raise SystemExit("A busca no Gmail falhou: %s %s" % (typ, dados))
+        print("busca:", consulta, "→", len((dados[0] or b"").split()), "e-mail(s)")
         msgs = []
         for uid in (dados[0] or b"").split():
             typ, corpo = im.uid("FETCH", uid, "(BODY.PEEK[])")   # PEEK: não marca como lido
@@ -144,6 +154,7 @@ def main():
     pasta = tempfile.mkdtemp(prefix="prograin-")
     novos = {}
     for msg in msgs:
+        print("e-mail:", parseaddr(msg.get("From", ""))[1], "|", (msg.get("Subject") or "")[:70], "| anexos:", [p.get_filename() for p in msg.walk() if p.get_filename()])
         if not remetente_ok(msg):
             print("ignorado: remetente", parseaddr(msg.get("From", ""))[1]); continue
         for d, nome, dados in anexos(msg):
