@@ -55,7 +55,8 @@ def remetente_ok(msg):
 
 
 def do_imap():
-    user, senha = os.environ.get("GMAIL_USER", ""), os.environ.get("GMAIL_APP_PASSWORD", "")
+    # a senha de app aparece no Google em quatro blocos ("abcd efgh ijkl mnop"); os espaços não fazem parte dela
+    user, senha = os.environ.get("GMAIL_USER", "").strip(), re.sub(r"\s+", "", os.environ.get("GMAIL_APP_PASSWORD", ""))
     if not user or not senha:
         raise SystemExit("Faltam GMAIL_USER e GMAIL_APP_PASSWORD nos segredos do repositório.")
     im = imaplib.IMAP4_SSL("imap.gmail.com", 993)
