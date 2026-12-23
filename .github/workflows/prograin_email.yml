@@ -7,6 +7,11 @@ on:
     - cron: "13 10 * * 2-6"    # 07:13 de Assunção, de terça a sábado (o boletim da véspera chega por volta das 06:30)
     - cron: "13 14 * * 2-6"    # 11:13, de novo, caso o e-mail atrase
   workflow_dispatch:
+    inputs:
+      conferir:
+        description: "Teste: reler o último boletim do e-mail e passar pela revisão, sem gravar"
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -27,6 +32,7 @@ jobs:
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           PROGRAIN_MODELO: ${{ vars.PROGRAIN_MODELO }}
+          PROGRAIN_CONFERIR: ${{ inputs.conferir && '1' || '' }}
         run: python3 tools/prograin_email.py
       - name: Gravar no repositório
         if: always() && steps.ler.outputs.dias != ''

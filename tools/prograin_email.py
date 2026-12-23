@@ -137,6 +137,10 @@ def main():
     else:
         msgs = do_imap()
     obj = json.load(open(P.ARQ, encoding="utf-8")); ate = obj["ate"]
+    # modo de teste (PROGRAIN_CONFERIR=1, botão do workflow): relê o boletim mais recente do e-mail, mesmo já gravado,
+    # passa pelas conferências e pela revisão por IA e não grava nada
+    teste = os.environ.get("PROGRAIN_CONFERIR") == "1"
+    if teste: ate = "0000-00-00"
     pasta = tempfile.mkdtemp(prefix="prograin-")
     novos = {}
     for msg in msgs:
@@ -147,6 +151,8 @@ def main():
             caminho = os.path.join(pasta, nome); open(caminho, "wb").write(dados); novos[d] = caminho
     if not novos:
         print("Nenhum boletim novo depois de", ate); return
+    if teste:
+        novos = {max(novos): novos[max(novos)]}; print("MODO DE TESTE: conferindo o boletim de", max(novos).strftime("%d/%m/%Y"), "sem gravar")
     gravar, problemas = [], []
     for d in sorted(novos):
         lido = P.ler(novos[d]); P.mostrar(lido)
@@ -159,6 +165,8 @@ def main():
         if not ok:
             problemas.append("%s: %s" % (d.strftime("%d/%m"), motivo)); continue
         gravar.append(lido)
+    if teste:
+        print("MODO DE TESTE: passou nas conferências" if gravar else "MODO DE TESTE: não passou"); gravar = []
     if gravar:
         P.gravar(gravar)
         dias = " ".join(x["data"].strftime("%d/%m/%Y") for x in gravar)
