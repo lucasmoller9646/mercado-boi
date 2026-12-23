@@ -1,0 +1,40 @@
+name: "PROGRAIN: boletim do e-mail"
+# Busca no Gmail o PDF CIERRE DIARIO da ProGrain, extrai os preços e grava em data/prograin.json (tools/prograin_email.py).
+# Sem o Claude: só a revisão opcional por IA (segredo ANTHROPIC_API_KEY) gasta tokens, uns 3 mil por boletim.
+# Segredos: GMAIL_USER (o endereço) e GMAIL_APP_PASSWORD (senha de app do Google, 16 letras).
+on:
+  schedule:
+    - cron: "13 10 * * 2-6"    # 07:13 de Assunção, de terça a sábado (o boletim da véspera chega por volta das 06:30)
+    - cron: "13 14 * * 2-6"    # 11:13, de novo, caso o e-mail atrase
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: prograin-email
+  cancel-in-progress: false
+jobs:
+  boletim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Leitor de PDF
+        run: sudo apt-get install -y -qq poppler-utils >/dev/null
+      - name: Buscar o e-mail e ler o boletim
+        id: ler
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          PROGRAIN_MODELO: ${{ vars.PROGRAIN_MODELO }}
+        run: python3 tools/prograin_email.py
+      - name: Gravar no repositório
+        if: always() && steps.ler.outputs.dias != ''
+        run: |
+          git config user.name "robo-prograin"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/prograin.json
+          git diff --cached --quiet && exit 0
+          git commit -q -m "PROGRAIN: boletim de ${{ steps.ler.outputs.dias }} (e-mail)"
+          for i in 1 2 3; do git pull -q --rebase && git push -q && exit 0; sleep 5; done
+          exit 1
