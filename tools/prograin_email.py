@@ -108,7 +108,7 @@ def revisar_ia(pdf, lido):
     ) % (lido["data"].isoformat(), json.dumps(valores, ensure_ascii=False), texto[:12000])
     req = urllib.request.Request("https://api.anthropic.com/v1/messages", method="POST",
         headers={"x-api-key": chave, "anthropic-version": "2023-06-01", "content-type": "application/json"},
-        data=json.dumps({"model": os.environ.get("PROGRAIN_MODELO") or "claude-haiku-5-5", "max_tokens": 400,
+        data=json.dumps({"model": os.environ.get("PROGRAIN_MODELO") or "claude-haiku-5-5", "max_tokens": 2000,
                          "messages": [{"role": "user", "content": pergunta}]}).encode())
     try:
         with urllib.request.urlopen(req, timeout=90) as r:
@@ -116,6 +116,8 @@ def revisar_ia(pdf, lido):
     except Exception as e:
         return True, "revisão por IA indisponível (%s); gravado só com as conferências automáticas" % e
     txt = "".join(b.get("text", "") for b in resp.get("content", []) if b.get("type") == "text")
+    print("  revisão: modelo %s, parada %s, blocos %s, tokens %s" % (resp.get("model"), resp.get("stop_reason"),
+          [b.get("type") for b in resp.get("content", [])], resp.get("usage")))
     m = re.search(r"\{.*\}", txt, re.S)
     try:
         j = json.loads(m.group(0)) if m else {}
@@ -123,7 +125,7 @@ def revisar_ia(pdf, lido):
         j = {}
     if j.get("ok") is True:
         return True, "revisado por IA: ok"
-    return False, "a revisão por IA apontou: " + ("; ".join(j.get("problemas") or []) or txt[:300])
+    return False, "a revisão por IA apontou: " + ("; ".join(j.get("problemas") or []) or txt[:300] or "resposta sem texto")
 
 
 def saltos(lido, obj):
