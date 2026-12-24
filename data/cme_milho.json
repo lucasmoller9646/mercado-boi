@@ -1,41 +1,41 @@
 {
- "atualizado": "2026-12-23T19:36:33Z",
+ "atualizado": "2026-12-24T02:39:53Z",
  "fonte": "CME via Yahoo Finance (centavos de dólar por bushel)",
  "contratos": [
   {
    "cod": "ZCH27",
    "venc": "2027-03-14",
-   "preco": 447.25,
+   "preco": 448.0,
    "anterior": 441.25
   },
   {
    "cod": "ZCK27",
    "venc": "2027-05-14",
-   "preco": 458.25,
+   "preco": 459.5,
    "anterior": 451.25
   },
   {
    "cod": "ZCN27",
    "venc": "2027-07-14",
-   "preco": 467.5,
+   "preco": 469.0,
    "anterior": 459.75
   },
   {
    "cod": "ZCU27",
    "venc": "2027-09-14",
-   "preco": 469.5,
+   "preco": 470.75,
    "anterior": 461.5
   },
   {
    "cod": "ZCZ27",
    "venc": "2027-12-14",
-   "preco": 485.0,
+   "preco": 486.5,
    "anterior": 476.25
   },
   {
    "cod": "ZCH28",
    "venc": "2028-03-14",
-   "preco": 498.25,
+   "preco": 500.0,
    "anterior": 489.5
   },
   {
