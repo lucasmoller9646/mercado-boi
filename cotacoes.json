@@ -1,0 +1,86 @@
+{
+ "atualizado": "2026-12-26T18:55:45Z",
+ "itens": [
+  {
+   "id": "boi",
+   "rot": "Boi PY",
+   "val": 5.05,
+   "dec": 2,
+   "un": "US$/kg carcaça",
+   "var": 0.010000000000000009,
+   "quando": "2026-12-23",
+   "fonte": "Valor Agro, novillo"
+  },
+  {
+   "id": "boisp",
+   "rot": "Boi SP",
+   "val": 395.77,
+   "dec": 2,
+   "un": "R$/@",
+   "var": 0.0055000000000000005,
+   "quando": "2026-12-23",
+   "fonte": "Indicador do Boi DATAGRO"
+  },
+  {
+   "id": "bezerro",
+   "rot": "Bezerro 180 kg",
+   "val": 23357.0,
+   "dec": 0,
+   "un": "Gs/kg vivo",
+   "var": 0.0,
+   "quando": "2026-12-21",
+   "fonte": "Indicador dos leilões, semana"
+  },
+  {
+   "id": "bgi",
+   "rot": "BGIF27",
+   "val": 404.25,
+   "dec": 2,
+   "un": "R$/@",
+   "var": null,
+   "quando": "2026-12-26 15:55:48",
+   "fonte": "B3, vencimento mais líquido"
+  },
+  {
+   "id": "ccm",
+   "rot": "CCMH27",
+   "val": 72.62,
+   "dec": 2,
+   "un": "R$/saca",
+   "var": -0.002883427159137586,
+   "quando": "2026-12-26 15:55:48",
+   "fonte": "B3, vencimento mais líquido"
+  },
+  {
+   "id": "cme",
+   "rot": "CME H27",
+   "val": 445.75,
+   "dec": 0,
+   "un": "¢/bushel",
+   "var": -0.006685236768802283,
+   "quando": "2026-12-24 15:04",
+   "fonte": "Milho em Chicago"
+  },
+  {
+   "id": "pyg",
+   "rot": "Gs/US$",
+   "val": 6173.6,
+   "val2": 6185.85,
+   "dec": 0,
+   "un": "compra · venda",
+   "var": -0.0024042923761575796,
+   "quando": "2026-12-24 13:00",
+   "fonte": "BCP, corte de 30 minutos"
+  },
+  {
+   "id": "brl",
+   "rot": "R$/US$",
+   "val": 5.6436,
+   "dec": 3,
+   "un": "R$ por dólar",
+   "var": -0.0057257624072866165,
+   "quando": "2026-12-26 07:58",
+   "fonte": "Dólar comercial"
+  }
+ ]
+}
