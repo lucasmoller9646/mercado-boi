@@ -120,8 +120,8 @@
 
   // ================================================================== TELA — PASSADO
   const NOME_FONTE = { estacao: "estação", om: "Open-Meteo", power: "NASA POWER" };
-  const K = CFG.conforto, LIM_H = K.hliHibrido + K.ajusteSombra, LIM_Z = K.hliZebu + K.ajusteSombra;
-  const CORC = { hibrido: "#e76624", zebu: "#00a888", alerta: "#d28e05", perigo: "#e76624", emerg: "#dc3c3d", calmo: "#9dc8f7", ur: "#00a888", vento: "#9887ef" };
+  const K = CFG.conforto, FX = K.faixas;
+  const CORC = { calmo: "#7fd4c3", frio: "#9dc8f7", ur: "#00a888", vento: "#9887ef" };
   const ATALHOS = [["48h", "48 h"], ["7d", "7 dias"], ["30d", "30 dias"], ["mes", "Este mês"], ["mesant", "Mês passado"], ["90d", "90 dias"], ["ano", "Este ano"], ["12m", "12 meses"]];
   let escolha = null, pedido = 0, ctx = null, est = null;   // escolha do período; contexto dos dados; estado do período desenhado
   const rosa = (g) => ["N", "NE", "L", "SE", "S", "SO", "O", "NO"][Math.round(((g || 0) % 360) / 45) % 8];
@@ -141,9 +141,8 @@
   /** Os números grandes: o que a estação publicou por último (ou, sem a estação, a hora corrente do modelo). */
   function kpisAgora(D) {
     const E = D.est || {}, a = E.conectada && E.agora ? E.agora : null, H = D.obs.horas, i = H ? H.h.indexOf(window.Dados.horaAgora()) : -1;
-    const conf = (t, ur, vMs, rad) => { const h = C.hli(t, ur, vMs, rad), it = C.itu(t, ur); if (h == null) return { rotulo: "Conforto do gado agora", valor: null, nota: "sem dado" };
-      const acima = h > LIM_Z ? "acima do limite do zebu" : h > LIM_H ? "acima do limite do híbrido" : "dentro dos limites";
-      return { rotulo: "Conforto do gado agora · HLI", valor: h, dec: 0, destaque: h > LIM_H, nota: acima + " · ITU " + F.n(it) + (C.faixaItu(it) !== "normal" ? " (" + C.faixaItu(it) + ")" : "") }; };
+    const conf = (t, ur, vMs, rad) => { const v = C.cci(t, ur, vMs, rad); if (v == null) return { rotulo: "Conforto do gado agora", valor: null, nota: "sem dado" };
+      return { rotulo: "Conforto do gado · CCI", valor: v, dec: 1, un: "°C", destaque: v > K.severo, nota: (C.nivelCci(v) >= 0 ? "estresse por calor " : "") + "<b>" + C.faixaCci(v) + "</b>" }; };
     if (a) { const velho = E.atrasoMin > CFG.estacao.atrasoMaxMin * 4;
       kpis("kpis-agora", [
         { rotulo: "Estação agora · " + (velho ? F.dm(a.t.slice(0, 10)) + " " : "") + a.t.slice(11), valor: a.temp, dec: 1, un: "°C", destaque: !velho, nota: (velho ? "sem leitura nova · " : "") + "sensação " + F.n(a.sens, 1) + "° · orvalho " + F.n(a.orvalho, 1) + "°" },
@@ -167,7 +166,7 @@
   function telaPassado(D) {
     kpisAgora(D);
     const O = C.observado(D); ctx = { D, O };
-    const ids = ["g-p-temp", "g-p-chuva", "g-p-urv", "g-p-itu", "g-p-hli"];
+    const ids = ["g-p-temp", "g-p-chuva", "g-p-urv", "g-p-cci"];
     if (!O.serie.length) { kpis("kpis-periodo", [{ rotulo: "Período", valor: null, nota: "sem resposta da estação nem da API pública" }]); ids.forEach((g) => desenhar(g, null, "Sem dados agora.")); html("t-p-tab", ""); return; }
     if (!escolha) { try { escolha = JSON.parse(localStorage.getItem("cc:periodo")); } catch (e) { escolha = null; } if (!escolha || (!escolha.atalho && !(escolha.ini && escolha.fim))) escolha = { atalho: "30d" }; }
     montarBarra();
@@ -194,25 +193,25 @@
     est = { ini: p.ini, fim: p.fim, n, g, dias, horas: null, cdias: null, corte48: escolha.atalho === "48h", carregando: true };
     desenharTudo();
     const meu = ++pedido;
-    window.Dados.horas(C.soma(p.ini, -3), p.fim, D).then((hs) => { if (meu !== pedido) return;
+    window.Dados.horas(p.ini, p.fim, D).then((hs) => { if (meu !== pedido) return;
       let c = C.conforto(hs).filter((x) => x.h >= p.ini + "T00:00");
       if (est.corte48 && c.length > 48) c = c.slice(-48);
-      // como o servidor: conforto e carga acumulada só com as horas da estação (3 dias antes para a carga), nos dias com 20 horas medidas
-      const ce = C.conforto(hs.filter((x) => x.fonte === "estacao")).filter((x) => x.h >= p.ini + "T00:00"), cde = C.confortoDias(ce), cd = C.confortoDias(c);
+      // como o servidor: nos dias da estação com 20 horas medidas, o conforto sai só das horas da estação
+      const ce = C.conforto(hs.filter((x) => x.fonte === "estacao")).filter((x) => x.h >= (est.corte48 && c.length ? c[0].h : p.ini + "T00:00")), cde = C.confortoDias(ce), cd = C.confortoDias(c);
       est.dias.forEach((x) => { if (x.fonte === "estacao" && x.conforto && cde.has(x.d)) cd.set(x.d, cde.get(x.d)); });
       est.horas = c; est.cdias = cd; est.cdiasEst = cde; est.carregando = false; desenharTudo();
     }).catch((e) => { if (meu !== pedido) return; console.warn("[Clima] horas do período: " + e.message); est.horas = []; est.cdias = new Map(); est.carregando = false; desenharTudo(); });
   }
-  function desenharTudo() { kpisPeriodo(); desenharTemp(); desenharChuva(); desenharUrVento(); desenharItu(); desenharHli(); tabelaPeriodo(); }
+  function desenharTudo() { kpisPeriodo(); desenharTemp(); desenharChuva(); desenharUrVento(); desenharCci(); tabelaPeriodo(); }
 
   /** Linhas por mês do período (a partir dos dias e, se já chegaram, das horas). */
   function meses() {
     const m = new Map();
-    est.dias.forEach((x) => { const k = x.d.slice(0, 7); let o = m.get(k); if (!o) m.set(k, (o = { ym: k, chuva: 0, n: 0, est: 0, tx: [], tn: [], ur: [], ve: [], raj: null, hH: 0, hZ: 0, hAlerta: 0, hPerigo: 0, hEmerg: 0, ituMax: null, hliMax: null, comConforto: 0 }));
+    est.dias.forEach((x) => { const k = x.d.slice(0, 7); let o = m.get(k); if (!o) m.set(k, (o = { ym: k, chuva: 0, n: 0, est: 0, tx: [], tn: [], ur: [], ve: [], raj: null, hf: FX.map(() => 0), hSev: 0, hFrio: 0, cciMax: null, comConforto: 0 }));
       if (x.chuva != null) { o.chuva += x.chuva; o.n++; } if (x.fonte === "estacao") o.est++; if (x.tmax != null) o.tx.push(x.tmax); if (x.tmin != null) o.tn.push(x.tmin);
       const c = est.cdias && est.cdias.get(x.d); const ur = c && c.ur != null ? c.ur : x.ur, ve = c && c.vento != null ? c.vento : x.vento; if (ur != null) o.ur.push(ur); if (ve != null) o.ve.push(ve);
       const rj = c && c.rajada != null ? c.rajada : x.rajada; if (rj != null && (o.raj == null || rj > o.raj)) o.raj = rj;
-      if (c) { o.comConforto++; o.hH += c.hH; o.hZ += c.hZ; o.hAlerta += c.hAlerta; o.hPerigo += c.hPerigo; o.hEmerg += c.hEmerg; if (c.ituMax != null && (o.ituMax == null || c.ituMax > o.ituMax)) o.ituMax = c.ituMax; if (c.hliMax != null && (o.hliMax == null || c.hliMax > o.hliMax)) o.hliMax = c.hliMax; } });
+      if (c && c.nCci) { o.comConforto++; c.hf.forEach((h, i) => { o.hf[i] += h; }); o.hSev += c.hSev; o.hFrio += c.hFrio; if (o.cciMax == null || c.cciMax > o.cciMax) o.cciMax = c.cciMax; } });
     return [...m.values()].map((o) => Object.assign(o, { normal: C.normalChuva(est.dias.filter((x) => x.d.slice(0, 7) === o.ym).map((x) => x.d)), txMed: media(o.tx), tnMed: media(o.tn), txAbs: o.tx.length ? Math.max(...o.tx) : null, tnAbs: o.tn.length ? Math.min(...o.tn) : null, urMed: media(o.ur), veMed: media(o.ve) }));
   }
   const diaUr = (x) => { const c = est.cdias && est.cdias.get(x.d); return c && c.ur != null ? c.ur : x.ur; };
@@ -230,27 +229,18 @@
     let seq = 0, maxSeq = 0, fimSeq = null; com.forEach((x) => { if (x.chuva < 1) { seq++; if (seq > maxSeq) { maxSeq = seq; fimSeq = x.d; } } else seq = 0; });
     const mx = S.filter((x) => x.tmax != null).reduce((a, x) => (!a || x.tmax > a.tmax ? x : a), null), mn = S.filter((x) => x.tmin != null).reduce((a, x) => (!a || x.tmin < a.tmin ? x : a), null);
     const nEst = S.filter((x) => x.fonte === "estacao").length, nEstK = nEst;
-    // conforto como no "Clima por período" do servidor: só os dias da estação com 20 horas medidas, hora a hora;
-    // sem nenhum deles, o ITU do dia da Open-Meteo (máxima × umidade média) e sem HLI.
-    const diasConf = S.filter((x) => x.fonte === "estacao" && x.conforto), cd = est.cdiasEst ? diasConf.map((x) => est.cdiasEst.get(x.d)).filter(Boolean) : null;
-    const pico = (lista, k) => lista.reduce((a, c) => (c[k] != null && (!a || c[k] > a[k]) ? c : a), null);
-    const ituMx = cd && cd.length ? pico(cd, "ituMax") : null, hH = cd && cd.length ? cd.reduce((t, c) => t + c.hH, 0) : null, hZ = cd && cd.length ? cd.reduce((t, c) => t + c.hZ, 0) : null;
-    const aH = cd && cd.length ? pico(cd, "ahlH") : null, aZ = cd && cd.length ? pico(cd, "ahlZ") : null, aguarde = est.carregando ? "calculando…" : "só nos dias medidos pela estação";
-    const ituDia = !diasConf.length ? S.filter((x) => x.fonte !== "estacao" && x.tmax != null && x.ur != null).map((x) => ({ d: x.d, v: C.itu(x.tmax, x.ur) })).reduce((a, x) => (!a || x.v > a.v ? x : a), null) : null;
+    // conforto: só os dias medidos pela estação (20 horas ou mais) e as horas já medidas de hoje; num período sem nenhum deles, a estimativa da API pública.
+    const hj = ctx.D.hoje, diasConf = S.filter((x) => (x.fonte === "estacao" && x.conforto) || (x.d === hj && est.cdiasEst && est.cdiasEst.has(hj))), estima = !diasConf.length;
+    const cd = est.cdias && !est.carregando ? (estima ? S : diasConf).map((x) => (estima ? est.cdias : est.cdiasEst).get(x.d)).filter((c) => c && c.nCci) : [];
+    const cMx = cd.reduce((a, c) => (!a || c.cciMax > a.cciMax ? c : a), null), hSev = cd.reduce((t, c) => t + c.hSev, 0), dSev = cd.filter((c) => c.hSev > 0).length, selo = estima ? " · estimativa" : "", aguarde = est.carregando ? "calculando…" : "sem dados hora a hora";
     kpis("kpis-periodo", [
       { rotulo: nEstK === 0 ? "Chuva no período · estimativa" : "Chuva no período", valor: tot, dec: 1, un: "mm", delta: tot != null && norm > 0 ? tot / norm - 1 : null, deltaTxt: F.pct(tot / norm - 1, 0, true), nota: "· normal " + F.n(norm) + " mm" },
       { rotulo: "Dias com chuva", valor: chuvosos.length, dec: 0, un: "de " + com.length, nota: maior && maior.chuva > 0 ? "maior: " + F.mm(maior.chuva) + " mm em " + F.dm(maior.d) : "nenhuma chuva" },
       { rotulo: "Maior sequência seca", valor: maxSeq, dec: 0, un: maxSeq === 1 ? "dia" : "dias", nota: fimSeq ? "até " + F.dm(fimSeq) + " · menos de 1 mm por dia" : "choveu todos os dias" },
       { rotulo: "Máxima do período", valor: mx && mx.tmax, dec: 1, un: "°C", nota: (mx ? F.dm(mx.d) + (mx.tmaxH ? " às " + mx.tmaxH : "") + " · " : "") + "média das máx. " + F.n(media(S.map((x) => x.tmax)), 1) + "°" },
       { rotulo: "Mínima do período", valor: mn && mn.tmin, dec: 1, un: "°C", nota: (mn ? F.dm(mn.d) + (mn.tminH ? " às " + mn.tminH : "") + " · " : "") + "média das mín. " + F.n(media(S.map((x) => x.tmin)), 1) + "°" },
-      ituMx ? { rotulo: "ITU máximo", valor: ituMx.ituMax, dec: 1, nota: F.dm(ituMx.d) + " às " + ituMx.ituH + " · estação, hora a hora · " + C.faixaItu(ituMx.ituMax) }
-        : ituDia ? { rotulo: "ITU máximo · estimativa", valor: ituDia.v, dec: 1, nota: F.dm(ituDia.d) + " · do dia (máxima × umidade média) · " + C.faixaItu(ituDia.v) }
-        : { rotulo: "ITU máximo", valor: null, nota: aguarde },
-      cd && cd.length ? { rotulo: "Horas de calor · híbrido / zebu", texto: F.n(hH) + " h / " + F.n(hZ) + " h", destaque: hH > 0, nota: "HLI > " + LIM_H + " / > " + LIM_Z + " · em " + cd.filter((c) => c.hH > 0).length + " dia(s)" }
-        : { rotulo: "Horas de calor · híbrido / zebu", valor: null, nota: aguarde },
-      cd && cd.length ? { rotulo: "Carga acumulada máx. · híbrido / zebu", texto: F.n(aH ? aH.ahlH : 0, 1) + " / " + F.n(aZ ? aZ.ahlZ : 0, 1), destaque: (aH ? aH.ahlH : 0) >= 20,
-          nota: "AHL · " + (aH && aH.ahlH > 0 ? F.dm(aH.d) : "–") + " / " + (aZ && aZ.ahlZ > 0 ? F.dm(aZ.d) : "–") }
-        : { rotulo: "Carga acumulada máx. · híbrido / zebu", valor: null, nota: aguarde },
+      cMx ? { rotulo: "CCI máximo do gado" + selo, valor: cMx.cciMax, dec: 1, un: "°C", destaque: cMx.cciMax > K.severo, nota: F.dm(cMx.d) + " às " + cMx.cciH + " · " + C.faixaCci(cMx.cciMax) } : { rotulo: "CCI máximo do gado", valor: null, nota: aguarde },
+      cMx ? { rotulo: "Horas de calor severo+" + selo, valor: hSev, dec: 0, un: "h", destaque: hSev > 0, nota: "CCI > " + K.severo + " °C · em " + dSev + " de " + cd.length + (cd.length === 1 ? " dia" : " dias") } : { rotulo: "Horas de calor severo+", valor: null, nota: aguarde },
     ]);
     const elF = document.getElementById("p-fonte"), semEst = nEst === 0;
     const Ea = ctx.D.est, parada = Ea && Ea.conectada && Ea.agora && Ea.atrasoMin > 90 && est.fim >= Ea.agora.t.slice(0, 10);
@@ -334,71 +324,50 @@
     desenhar("g-p-urv", o);
   }
 
-  const areaItu = () => ({ silent: true, data: [[{ yAxis: K.ituAlerta, itemStyle: { color: CORC.alerta, opacity: 0.14 } }, { yAxis: K.ituPerigo }], [{ yAxis: K.ituPerigo, itemStyle: { color: CORC.perigo, opacity: 0.16 } }, { yAxis: K.ituEmergencia }], [{ yAxis: K.ituEmergencia, itemStyle: { color: CORC.emerg, opacity: 0.2 } }, { yAxis: 120 }]] });
-  const riscoY = (v, nome, cor) => ({ yAxis: v, name: nome, lineStyle: { color: cor, type: "dashed", width: 1.4 }, label: { formatter: nome, color: COR.tinta, fontSize: rem() * 0.72, position: "insideEndTop", backgroundColor: "rgba(6,19,12,.6)", padding: [1, 4], borderRadius: 4 } });
-  /** ITU hora a hora, com as três faixas de risco ao fundo. */
-  function opcaoItuHoras(H) {
-    const r = rem(), v = H.map((x) => (x.itu == null ? null : Math.round(x.itu * 10) / 10)), mx = Math.max(K.ituEmergencia + 2, ...v.filter((x) => x != null)) + 1;
-    const o = base({ legend: { show: false }, grid: { left: r * 0.4, right: r * 1.2, top: r * 0.9, bottom: r * 0.3, containLabel: true }, xAxis: eixoX(Object.assign(rotHoras(H), { boundaryGap: false })), yAxis: eixoY((x) => F.n(x), { scale: true, max: Math.ceil(mx) }),
-      series: [linha("ITU", v, COR.tinta, { lineStyle: { width: 2.2, color: COR.tinta }, itemStyle: { color: COR.tinta }, smooth: 0.2, markArea: areaItu(),
-        markLine: { silent: true, symbol: "none", data: [riscoY(K.ituAlerta, "alerta " + K.ituAlerta, CORC.alerta), riscoY(K.ituPerigo, "perigo " + K.ituPerigo, CORC.perigo), riscoY(K.ituEmergencia, "emergência " + K.ituEmergencia, CORC.emerg)] } })] });
+  /** CCI hora a hora: a linha e o fundo mudam de cor com a categoria. */
+  function opcaoCciHoras(H) {
+    const r = rem(), v = H.map((x) => (x.cci == null ? null : Math.round(x.cci * 10) / 10)), ok = v.filter((x) => x != null);
+    const mn = Math.floor((Math.min(FX[0].de, ...ok) - 1) / 5) * 5, mx = Math.max(FX[2].de, Math.ceil((Math.max(...ok) + 0.5) / 5) * 5);
+    const areas = FX.map((f, i) => ({ f, ate: i + 1 < FX.length ? FX[i + 1].de : mx })).filter((a) => a.f.de < mx).map((a) => [{ yAxis: a.f.de, name: a.f.nome, itemStyle: { color: a.f.cor, opacity: 0.13 }, label: { show: true, position: "right", color: COR.t2, fontSize: r * 0.72 } }, { yAxis: Math.min(a.ate, mx) }]);
+    if (mn < K.frio) areas.push([{ yAxis: mn, name: "frio", itemStyle: { color: CORC.frio, opacity: 0.13 }, label: { show: true, position: "right", color: COR.t2, fontSize: r * 0.72 } }, { yAxis: K.frio }]);
+    const pecas = [{ lt: K.frio, color: CORC.frio }, { gte: K.frio, lt: FX[0].de, color: CORC.calmo }].concat(FX.map((f, i) => Object.assign(i ? { gt: f.de } : { gte: f.de }, i + 1 < FX.length ? { lte: FX[i + 1].de } : {}, { color: f.cor })));
+    const o = base({ legend: { show: false }, grid: { left: r * 0.4, right: r * 6.4, top: r * 0.9, bottom: r * 0.3, containLabel: true }, xAxis: eixoX(Object.assign(rotHoras(H), { boundaryGap: false })), yAxis: eixoY((x) => F.n(x) + "°", { min: mn, max: mx, interval: 5 }),
+      visualMap: { show: false, type: "piecewise", dimension: 1, seriesIndex: 0, pieces: pecas },
+      series: [linha("CCI", v, CORC.calmo, { lineStyle: { width: 2.6 }, smooth: 0.2, markArea: { silent: true, data: areas } })] });
     o.tooltip.axisPointer = linhaTempo;
-    o.tooltip.formatter = (ps) => { const x = H[ps[0].dataIndex]; return dica(["<b>" + F.ds(x.h.slice(0, 10)) + " " + dataHora(x.h) + "</b>", "ITU: <b>" + F.n(x.itu, 1) + "</b> · " + (C.faixaItu(x.itu) || "–"), "Temperatura " + F.n(x.temp, 1) + " °C · umidade " + F.n(x.ur) + "%"]); };
+    o.tooltip.formatter = (ps) => { const x = H[ps[0].dataIndex], p = C.cciPartes(x.temp, x.ur, x.ventoMs, x.rad), sn = (k) => (k > 0 ? "+" : k < 0 ? "−" : "") + F.n(Math.abs(k), 1);
+      return dica(["<b>" + F.ds(x.h.slice(0, 10)) + " " + dataHora(x.h) + "</b>", x.cci == null ? "sem dado" : "CCI: <b>" + F.n(x.cci, 1) + " °C</b> · " + C.faixaCci(x.cci),
+        p ? "Ar " + F.n(x.temp, 1) + "° · umidade " + sn(p.umidade) + "° · vento " + sn(p.vento) + "° · sol " + sn(p.radiacao) + "°" : "", "Medido: " + F.n(x.ur) + "% · " + F.n(x.vento, 1) + " km/h · " + F.n(x.rad) + " W/m²", x.fonte ? "Fonte: " + NOME_FONTE[x.fonte] : ""]); };
     return o;
   }
-  /** HLI hora a hora: a linha muda de cor ao passar do limite do híbrido e do zebu. */
-  function opcaoHliHoras(H) {
-    const r = rem(), v = H.map((x) => (x.hli == null ? null : Math.round(x.hli * 10) / 10)), mx = Math.max(LIM_Z + 3, ...v.filter((x) => x != null)) + 1;
-    const o = base({ legend: { show: false }, grid: { left: r * 0.4, right: r * 1.2, top: r * 0.9, bottom: r * 0.3, containLabel: true }, xAxis: eixoX(Object.assign(rotHoras(H), { boundaryGap: false })), yAxis: eixoY((x) => F.n(x), { scale: true, max: Math.ceil(mx) }),
-      visualMap: { show: false, type: "piecewise", dimension: 1, seriesIndex: 0, pieces: [{ lt: LIM_H, color: CORC.calmo }, { gte: LIM_H, lt: LIM_Z, color: CORC.hibrido }, { gte: LIM_Z, color: CORC.emerg }] },
-      series: [linha("HLI", v, CORC.calmo, { lineStyle: { width: 2.4 }, smooth: 0.2,
-        markArea: { silent: true, data: [[{ yAxis: LIM_H, itemStyle: { color: CORC.hibrido, opacity: 0.12 } }, { yAxis: LIM_Z }], [{ yAxis: LIM_Z, itemStyle: { color: CORC.emerg, opacity: 0.16 } }, { yAxis: 200 }]] },
-        markLine: { silent: true, symbol: "none", data: [riscoY(K.hliInferior, "alívio abaixo de " + K.hliInferior, COR.t3), riscoY(LIM_H, "limite do híbrido " + LIM_H, CORC.hibrido), riscoY(LIM_Z, "limite do zebu " + LIM_Z, CORC.emerg)] } })] });
-    o.tooltip.axisPointer = linhaTempo;
-    o.tooltip.formatter = (ps) => { const x = H[ps[0].dataIndex]; return dica(["<b>" + F.ds(x.h.slice(0, 10)) + " " + dataHora(x.h) + "</b>", "HLI: <b>" + F.n(x.hli, 1) + "</b>" + (x.hli > LIM_Z ? " · acima do limite do zebu" : x.hli > LIM_H ? " · acima do limite do híbrido" : x.hli < K.hliInferior ? " · o gado dissipa calor" : ""),
-      "Carga acumulada: híbrido " + F.n(x.ahlH, 1) + " (" + C.faixaAhl(x.ahlH) + ") · zebu " + F.n(x.ahlZ, 1) + " (" + C.faixaAhl(x.ahlZ) + ")", "Temperatura " + F.n(x.temp, 1) + " °C · umidade " + F.n(x.ur) + "% · vento " + F.n(x.ventoMs == null ? null : x.ventoMs * 3.6, 1) + " km/h · sol " + F.n(x.rad) + " W/m²"]); };
-    return o;
-  }
-  function desenharItu() {
-    const g = est.g, r = rem(); if (!est.cdias || !est.cdias.size) { esperando("g-p-itu"); return; }
-    if (g === "hora") { txt("sub-p-itu", "ITU hora a hora · faixas: alerta (" + K.ituAlerta + "), perigo (" + K.ituPerigo + ") e emergência (" + K.ituEmergencia + ")"); desenhar("g-p-itu", opcaoItuHoras(est.horas)); return; }
+  function desenharCci() {
+    const g = est.g, r = rem(), cd = est.cdias ? [...est.cdias.values()].filter((c) => c.nCci) : []; if (!cd.length) { esperando("g-p-cci"); return; }
+    const oque = "temperatura que o animal sente: ar, umidade, vento e sol";
+    if (g === "hora") { txt("sub-p-cci", "°C, hora a hora · " + oque); desenhar("g-p-cci", opcaoCciHoras(est.horas)); return; }
     let it, cats, rot;
     if (g === "dia") { it = est.dias.map((x) => est.cdias.get(x.d) || { d: x.d }); cats = rotDias(est.dias); rot = (x) => F.ds(x.d) + " " + F.dm(x.d); }
-    else { it = meses().map((m) => ({ d: m.ym, hAlerta: m.comConforto ? m.hAlerta : null, hPerigo: m.comConforto ? m.hPerigo : null, hEmerg: m.comConforto ? m.hEmerg : null, ituMax: m.ituMax })); cats = rotMeses(it.map((x) => ({ ym: x.d }))); rot = (x) => F.mesAno(x.d); }
-    txt("sub-p-itu", "horas " + (g === "dia" ? "por dia" : "por mês") + " em cada faixa do ITU: alerta (" + K.ituAlerta + "–" + (K.ituPerigo - 1) + "), perigo (" + K.ituPerigo + "–" + (K.ituEmergencia - 1) + ") e emergência (" + K.ituEmergencia + " ou mais)");
-    const s = (nome, campo, cor, raio) => ({ name: nome, type: "bar", stack: "i", data: it.map((x) => (x[campo] == null ? null : x[campo])), itemStyle: { color: cor, borderRadius: raio }, barMaxWidth: r * (g === "mes" ? 2 : 1.3) });
-    const o = base({ xAxis: eixoX(cats), yAxis: eixoY((v) => v + " h", g === "dia" ? { min: 0, max: 24, interval: 6 } : { min: 0 }), series: [s("Alerta", "hAlerta", CORC.alerta, 0), s("Perigo", "hPerigo", CORC.perigo, 0), s("Emergência", "hEmerg", CORC.emerg, [3, 3, 0, 0])] });
-    o.tooltip.formatter = (ps) => { const x = it[ps[0].dataIndex]; return x.hAlerta == null ? "<b>" + rot(x) + "</b><br>sem dados hora a hora" : dica(["<b>" + rot(x) + "</b>", "ITU máximo: <b>" + F.n(x.ituMax, 1) + "</b>" + (x.ituH ? " às " + x.ituH : "") + " · " + C.faixaItu(x.ituMax),
-      bolinha(CORC.alerta) + "Alerta: " + x.hAlerta + " h", bolinha(CORC.perigo) + "Perigo: " + x.hPerigo + " h", bolinha(CORC.emerg) + "Emergência: " + x.hEmerg + " h"]); };
-    desenhar("g-p-itu", o);
-  }
-  function desenharHli() {
-    const g = est.g, r = rem(); if (!est.cdias || !est.cdias.size) { esperando("g-p-hli"); return; }
-    const cd = [...est.cdias.values()], hH = cd.reduce((t, c) => t + c.hH, 0), hZ = cd.reduce((t, c) => t + c.hZ, 0);
-    if (g === "hora") { txt("sub-p-hli", "HLI hora a hora · acima do limite: híbrido " + hH + " h, zebu " + hZ + " h"); desenhar("g-p-hli", opcaoHliHoras(est.horas)); return; }
-    let it, cats, rot;
-    if (g === "dia") { it = est.dias.map((x) => est.cdias.get(x.d) || { d: x.d }); cats = rotDias(est.dias); rot = (x) => F.ds(x.d) + " " + F.dm(x.d); }
-    else { it = meses().map((m) => ({ d: m.ym, hH: m.comConforto ? m.hH : null, hZ: m.comConforto ? m.hZ : null, hliMax: m.hliMax })); cats = rotMeses(it.map((x) => ({ ym: x.d }))); rot = (x) => F.mesAno(x.d); }
-    txt("sub-p-hli", "horas " + (g === "dia" ? "por dia" : "por mês") + " com o HLI acima do limite · no período: híbrido " + hH + " h, zebu " + hZ + " h");
-    const s = (nome, campo, cor) => ({ name: nome, type: "bar", data: it.map((x) => (x[campo] == null ? null : x[campo])), itemStyle: { color: cor, borderRadius: [3, 3, 0, 0] }, barMaxWidth: r * (g === "mes" ? 1.6 : 0.9), barGap: "10%" });
-    const o = base({ xAxis: eixoX(cats), yAxis: eixoY((v) => v + " h", g === "dia" ? { min: 0, max: (v) => Math.max(6, Math.ceil(v.max / 6) * 6), interval: 6 } : { min: 0 }),
-      series: [s("Híbrido ½ zebu (HLI > " + LIM_H + ")", "hH", CORC.hibrido), s("Zebu (HLI > " + LIM_Z + ")", "hZ", CORC.zebu)] });
-    o.tooltip.formatter = (ps) => { const x = it[ps[0].dataIndex]; return x.hH == null ? "<b>" + rot(x) + "</b><br>sem dados hora a hora" : dica(["<b>" + rot(x) + "</b>", "HLI máximo: <b>" + F.n(x.hliMax, 1) + "</b>" + (x.hliH ? " às " + x.hliH : ""),
-      bolinha(CORC.hibrido) + "Híbrido: <b>" + x.hH + " h</b> acima de " + LIM_H + (x.ahlH != null ? " · carga máx. " + F.n(x.ahlH, 1) + " (" + C.faixaAhl(x.ahlH) + ")" : ""), bolinha(CORC.zebu) + "Zebu: <b>" + x.hZ + " h</b> acima de " + LIM_Z + (x.ahlZ != null ? " · carga máx. " + F.n(x.ahlZ, 1) + " (" + C.faixaAhl(x.ahlZ) + ")" : "")]); };
-    desenhar("g-p-hli", o);
+    else { it = meses().map((m) => (m.comConforto ? { d: m.ym, hf: m.hf, hFrio: m.hFrio, cciMax: m.cciMax, nCci: 1 } : { d: m.ym })); cats = rotMeses(it.map((x) => ({ ym: x.d }))); rot = (x) => F.mesAno(x.d); }
+    txt("sub-p-cci", "horas " + (g === "dia" ? "por dia" : "por mês") + " em cada categoria de calor · o que falta até " + (g === "dia" ? "24 h" : "o total") + " é sem estresse");
+    const s = (nome, pega, cor) => ({ name: nome, type: "bar", stack: "c", data: it.map((x) => (x.nCci ? pega(x) : null)), itemStyle: { color: cor, borderColor: "#0A2216", borderWidth: 1 }, barMaxWidth: r * (g === "mes" ? 3 : 1.9) });
+    const rotF = (f, i) => f.nome[0].toUpperCase() + f.nome.slice(1) + (i + 1 < FX.length ? " (" + f.de + "–" + FX[i + 1].de + "°)" : " (> " + f.de + "°)");
+    const series = FX.map((f, i) => s(rotF(f, i), (x) => x.hf[i], f.cor)); if (it.some((x) => x.hFrio > 0)) series.push(s("Frio (< " + K.frio + "°)", (x) => x.hFrio, CORC.frio));
+    const o = base({ xAxis: eixoX(cats), yAxis: eixoY((v) => v + " h", g === "dia" ? { min: 0, max: 24, interval: 6 } : { min: 0 }), series });
+    o.tooltip.formatter = (ps) => { const x = it[ps[0].dataIndex]; return !x.nCci ? "<b>" + rot(x) + "</b><br>sem dados hora a hora" : dica(["<b>" + rot(x) + "</b>", "CCI máximo: <b>" + F.n(x.cciMax, 1) + " °C</b>" + (x.cciH ? " às " + x.cciH : "") + " · " + C.faixaCci(x.cciMax), x.cciMin != null ? "Mínimo: " + F.n(x.cciMin, 1) + " °C" : ""]
+      .concat(FX.map((f, i) => bolinha(f.cor) + rotF(f, i) + ": " + x.hf[i] + " h").reverse()).concat([x.hFrio ? bolinha(CORC.frio) + "Frio: " + x.hFrio + " h" : ""])); };
+    desenhar("g-p-cci", o);
   }
 
   /** Linhas da tabela (e do Excel) na medida do período: hora, dia ou mês. */
   function linhasTabela(g) {
-    if (g === "hora") return { cab: ["Hora", "Temp. °C", "UR %", "Chuva mm", "Vento km/h", "Rajada km/h", "Sol W/m²", "ITU", "HLI", "Fonte"],
-      linhas: (est.horas || []).map((x) => [F.dm(x.h.slice(0, 10)) + " " + x.h.slice(11, 16), x.temp, x.ur, x.chuva, x.vento, x.rajada == null ? null : x.rajada, x.rad, x.itu, x.hli, NOME_FONTE[x.fonte]]), dec: [0, 1, 0, 1, 1, 1, 0, 0, 0, 0] };
-    if (g === "dia") return { cab: ["Dia", "Chuva mm", "Máx. °C", "Mín. °C", "UR %", "Vento km/h", "ITU máx.", "HLI máx.", "h > " + LIM_H, "h > " + LIM_Z, "Fonte"],
-      linhas: est.dias.map((x) => { const c = (est.cdias && est.cdias.get(x.d)) || {}; return [F.ds(x.d) + " " + F.dm(x.d) + "/" + x.d.slice(2, 4), x.chuva, x.tmax, x.tmin, diaUr(x), diaVento(x), c.ituMax, c.hliMax, c.hH, c.hZ, x.fonte ? NOME_FONTE[x.fonte] + (x.parcial ? " (em curso)" : "") : "–"]; }), dec: [0, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0] };
-    return { cab: ["Mês", "Chuva mm", "Normal mm", "Méd. máx. °C", "Méd. mín. °C", "Máx. °C", "Mín. °C", "UR %", "h > " + LIM_H, "h > " + LIM_Z, "Dias estação"],
-      linhas: meses().map((m) => [F.mesAno(m.ym), m.n ? m.chuva : null, m.normal, m.txMed, m.tnMed, m.txAbs, m.tnAbs, m.urMed, m.comConforto ? m.hH : null, m.comConforto ? m.hZ : null, m.est]), dec: [0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0] };
+    if (g === "hora") return { cab: ["Hora", "Temp. °C", "UR %", "Chuva mm", "Vento km/h", "Rajada km/h", "Sol W/m²", "CCI °C", "Conforto", "Fonte"],
+      linhas: (est.horas || []).map((x) => [F.dm(x.h.slice(0, 10)) + " " + x.h.slice(11, 16), x.temp, x.ur, x.chuva, x.vento, x.rajada == null ? null : x.rajada, x.rad, x.cci, C.faixaCci(x.cci), NOME_FONTE[x.fonte]]), dec: [0, 1, 0, 1, 1, 1, 0, 1, 0, 0] };
+    if (g === "dia") return { cab: ["Dia", "Chuva mm", "Máx. °C", "Mín. °C", "UR %", "Vento km/h", "CCI máx. °C", "h severo+", "Fonte"],
+      linhas: est.dias.map((x) => { const c = (est.cdias && est.cdias.get(x.d)) || {}; return [F.ds(x.d) + " " + F.dm(x.d) + "/" + x.d.slice(2, 4), x.chuva, x.tmax, x.tmin, diaUr(x), diaVento(x), c.cciMax, c.nCci ? c.hSev : null, x.fonte ? NOME_FONTE[x.fonte] + (x.parcial ? " (em curso)" : "") : "–"]; }), dec: [0, 1, 1, 1, 0, 1, 1, 0, 0] };
+    return { cab: ["Mês", "Chuva mm", "Normal mm", "Méd. máx. °C", "Méd. mín. °C", "Máx. °C", "Mín. °C", "UR %", "CCI máx. °C", "h severo+", "Dias estação"],
+      linhas: meses().map((m) => [F.mesAno(m.ym), m.n ? m.chuva : null, m.normal, m.txMed, m.tnMed, m.txAbs, m.tnAbs, m.urMed, m.cciMax, m.comConforto ? m.hSev : null, m.est]), dec: [0, 0, 0, 1, 1, 1, 1, 0, 1, 0, 0] };
   }
   /** Na tela a tabela mostra só as colunas principais; a fonte vira um sinal (● estação, ○ API pública). */
-  const COLS_TELA = { hora: [0, 1, 2, 3, 4, 7, 8, 9], dia: [0, 1, 2, 3, 4, 6, 7, 8, 9, 10], mes: [0, 1, 2, 3, 4, 8, 9, 10] };
+  const COLS_TELA = { hora: [0, 1, 2, 3, 4, 7, 8, 9], dia: [0, 1, 2, 3, 4, 6, 7, 8], mes: [0, 1, 2, 3, 4, 8, 9, 10] };
   function tabelaPeriodo() {
     const g = est.g, T0 = linhasTabela(g), cols = COLS_TELA[g], T = { cab: cols.map((j) => T0.cab[j]), dec: cols.map((j) => T0.dec[j]), linhas: T0.linhas.map((l) => cols.map((j) => l[j])) };
     if (g !== "mes") { T.cab[T.cab.length - 1] = ""; T.linhas.forEach((l) => { const f = l[l.length - 1] || ""; l[l.length - 1] = f.indexOf("estação") === 0 ? "●" : f === "–" ? "" : "○"; if (g === "dia") l[0] = l[0].slice(0, -3); }); }
@@ -409,7 +378,7 @@
     html("t-p-tab", '<table class="conta clima"><thead><tr>' + T.cab.map((c) => "<th>" + c + "</th>").join("") + "</tr></thead><tbody>" +
       linhas.slice(0, max).map((l) => "<tr>" + l.map((v, j) => (j === 0 ? "<th>" + v + "</th>" : '<td class="' + (j === l.length - 1 && typeof v === "string" ? "fonte " + (v === "●" ? "estacao" : "") : "") + '">' + cel(v, j) + "</td>")).join("") + "</tr>").join("") + "</tbody></table>" +
       (linhas.length > max ? '<p class="nota-quadro">Mostrando ' + max + " de " + linhas.length + " linhas; o Excel traz todas.</p>" : "") +
-      '<p class="nota-quadro">' + (g === "mes" ? "" : "● medido pela estação · ○ estimado por modelo para o ponto (a chuva local pode ser bem diferente). ") + "ITU = temperatura × umidade. HLI = carga de calor (temperatura, umidade, vento e sol); limite de " + LIM_H + " para o híbrido ½ zebu e de " + LIM_Z + " para o zebu, sem sombra." + (est.carregando ? " Os índices aparecem quando os dados hora a hora chegarem." : "") + "</p>");
+      '<p class="nota-quadro">' + (g === "mes" ? "" : "● medido pela estação · ○ estimado por modelo para o ponto (a chuva local pode ser bem diferente). ") + "CCI = temperatura que o animal sente (ar, umidade, vento e sol). h severo+ = horas com CCI acima de " + K.severo + " °C." + (est.carregando ? " O índice aparece quando os dados hora a hora chegarem." : "") + "</p>");
   }
   function carregarXlsx() { return new Promise((ok, erro) => { if (window.XLSX) return ok(); const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; s.onload = () => ok(); s.onerror = () => erro(new Error("biblioteca do Excel não carregou")); document.head.appendChild(s); }); }
   async function exportarExcel() {
@@ -419,8 +388,9 @@
     const resumo = [["Clima do Confinamento Ypoti"], ["Período", est.ini, "a", est.fim], ["Gerado em", new Date().toLocaleString("pt-BR")], []]
       .concat([...document.querySelectorAll("#kpis-periodo .kpi")].map((k) => { const v = k.querySelector(".v"), n = v.querySelector(".num"), u = v.querySelector("small"); return [k.querySelector(".r").textContent, n ? n.textContent.trim() + (u ? " " + u.textContent.trim() : "") : v.textContent.trim(), k.querySelector(".nt").textContent.trim()]; }))
       .concat([[], ["Como ler"], ["Fonte de cada dia: estação Ambient Weather do confinamento quando o dia tem pelo menos " + CFG.estacao.minLeituras + " das 288 leituras; senão, estimativa da API pública (Open-Meteo ou NASA POWER) para o ponto."],
-        ["ITU = 0,8·T + UR·(T − 14,4) + 46,4. Faixas: alerta a partir de " + K.ituAlerta + ", perigo a partir de " + K.ituPerigo + ", emergência a partir de " + K.ituEmergencia + "."],
-        ["HLI (Gaughan et al. 2008), com globo negro estimado pela temperatura e a radiação solar. Limite sem sombra: " + LIM_H + " para o híbrido ½ zebu e " + LIM_Z + " para o zebu; abaixo de " + K.hliInferior + " o animal dissipa a carga."],
+        ["CCI (Mader et al. 2010, o Cattle Comfort Index dos mapas do NACP, Austrália): temperatura do ar mais os ajustes de umidade, vento e radiação solar, em °C, hora a hora."],
+        ["Categorias de calor: " + FX.map((f, i) => f.nome + (i + 1 < FX.length ? " de " + f.de + " a " + FX[i + 1].de : " acima de " + f.de)).join("; ") + " °C. Abaixo de " + FX[0].de + " não há estresse por calor; abaixo de " + K.frio + " começa o estresse por frio. h severo+ = horas acima de " + K.severo + " °C."],
+        ["Os limites foram feitos para animais suscetíveis ou não aclimatados; zebuínos e cruzados aclimatados toleram mais."],
         ["Normal de chuva: GPCC 1991–2020 para o ponto."]]);
     try {
       await carregarXlsx(); const X = window.XLSX, wb = X.utils.book_new(), poe = (nome, dados) => X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(dados), nome);
@@ -590,7 +560,7 @@
   }
   function futuroSimples(D) {
     const Pv = D.prev || {}, hoje = D.hoje, N = D.nmme, melhor = ENS.map((k) => Pv[k]).find(Boolean) || DET.map((k) => Pv[k]).find(Boolean) || null;
-    const d7 = Array.from({ length: 7 }, (_, i) => C.soma(hoje, i)), ks = [], HF = C.conforto(window.Dados.horasFuturas(D, 7)), cd = [...C.confortoDias(HF).values()];
+    const d7 = Array.from({ length: 7 }, (_, i) => C.soma(hoje, i)), ks = [], HF = C.conforto(window.Dados.horasFuturas(D, 7)), cd = [...C.confortoDias(HF).values()].filter((c) => c.nCci);
     if (melhor) {
       const s7 = C.resumo(C.somaMembros(melhor, "chuva", d7) || []), somas = ORDEM_S.filter((k) => Pv[k]).map((k) => { const s = C.resumo(C.somaMembros(Pv[k], "chuva", d7) || []); return s ? s.med : null; }).filter((x) => x != null);
       const porDia = d7.map((d) => ({ d, v: central(melhor, "chuva", d) })).filter((x) => x.v != null), pico = porDia.reduce((a, x) => (!a || x.v > a.v ? x : a), null), am = C.noDia(melhor, "chuva", d7[1]);
@@ -599,7 +569,7 @@
       if (am && am.length > 1) ks.push({ rotulo: "Chance de chuva amanhã", valor: C.fracao(am, (x) => x >= 1), pct: true, dec: 0, nota: "de chover 1 mm ou mais" });
       const tx = central(melhor, "tmax", d7[1]), tn = central(melhor, "tmin", d7[1]); if (tx != null) ks.push({ rotulo: "Temperatura amanhã", texto: F.n(tx) + "° / " + F.n(tn) + "°", nota: "máxima / mínima" });
     }
-    if (cd.length) { const hH = cd.reduce((t, c) => t + c.hH, 0), hZ = cd.reduce((t, c) => t + c.hZ, 0); ks.push({ rotulo: "Calor para o gado em 7 dias", valor: hH, dec: 0, un: "h", destaque: hH > 0, nota: "acima do limite do híbrido · zebu: " + hZ + " h" }); }
+    if (cd.length) { const h = cd.reduce((t, c) => t + c.hSev, 0), p = cd.reduce((a, c) => (!a || c.cciMax > a.cciMax ? c : a), null); ks.push({ rotulo: "Calor severo+ em 7 dias", valor: h, dec: 0, un: "h", destaque: h > 0, nota: "CCI > " + K.severo + " °C · pico de " + F.n(p.cciMax) + " °C " + F.ds(p.d) + " " + F.dm(p.d) }); }
     if (melhor) { const d8 = Array.from({ length: 7 }, (_, i) => C.soma(hoje, 7 + i)), s2 = C.resumo(C.somaMembros(melhor, "chuva", d8) || []); if (s2) ks.push({ rotulo: "Semana seguinte · " + F.dm(d8[0]) + " a " + F.dm(d8[6]), valor: s2.med, dec: 0, un: "mm", nota: "normal " + F.n(C.normalChuva(d8)) + " mm" }); }
     if (N) { const mm = N.chuva.multimodelo, i1 = mm.meses.findIndex((m) => m > hoje.slice(0, 7)); if (i1 >= 0 && mm.desvioPct[i1] != null) { const nm = CFG.normalChuva[+mm.meses[i1].slice(5) - 1];
       ks.push({ rotulo: "Chuva em " + F.mesAno(mm.meses[i1]), valor: mm.desvioPct[i1] / 100, pct: true, dec: 0, sinal: true, nota: "sobre o normal · cerca de " + F.n(nm * (1 + mm.desvioPct[i1] / 100)) + " mm" }); } }
@@ -631,9 +601,10 @@
   }
   function simplesConforto(D, HF, cd) {
     if (!HF.length) { desenhar("g-s-conforto", null, "Sem a previsão hora a hora agora."); return; }
-    const hH = cd.reduce((t, c) => t + c.hH, 0), hZ = cd.reduce((t, c) => t + c.hZ, 0), piores = cd.filter((c) => c.hH > 0).sort((a, b) => b.hH - a.hH).slice(0, 3).map((c) => F.ds(c.d) + " " + F.dm(c.d));
-    txt("sub-s-conforto", "índice de carga de calor (HLI) previsto, hora a hora · acima do limite: híbrido " + hH + " h" + (piores.length ? " (" + piores.join(", ") + ")" : "") + ", zebu " + hZ + " h");
-    desenhar("g-s-conforto", opcaoHliHoras(HF));
+    if (!cd.length) { desenhar("g-s-conforto", null, "Sem vento ou radiação na previsão hora a hora agora."); return; }
+    const h = cd.reduce((t, c) => t + c.hSev, 0), piores = cd.filter((c) => c.hSev > 0).sort((a, b) => b.hSev - a.hSev).slice(0, 3).map((c) => F.ds(c.d) + " " + F.dm(c.d));
+    txt("sub-s-conforto", "CCI previsto, °C hora a hora · calor severo ou pior: " + h + " h" + (piores.length ? " (mais em " + piores.join(", ") + ")" : ""));
+    desenhar("g-s-conforto", opcaoCciHoras(HF));
   }
   function simplesSemanas(D) {
     const Pv = D.prev || {}, hoje = D.hoje, r = rem(), ks = ["ifsEns", "aifsEns", "gefs", "ec46"].filter((k) => Pv[k]);
@@ -672,8 +643,8 @@
       if (tx.length) it.push(["Temperatura", "máximas entre <b>" + F.n(Math.min(...tx)) + " e " + F.n(Math.max(...tx)) + " °C</b>, mínimas entre " + F.n(Math.min(...tn)) + " e " + F.n(Math.max(...tn)) + " °C."]);
       const s2 = C.resumo(C.somaMembros(M, "chuva", d8) || []); if (s2) it.push(["Semana seguinte", "cerca de <b>" + F.n(s2.med) + " mm</b> de " + F.dm(d8[0]) + " a " + F.dm(d8[6]) + " (normal " + F.n(C.normalChuva(d8)) + " mm). Confiança menor."]);
     }
-    if (cd && cd.length) { const hH = cd.reduce((t, c) => t + c.hH, 0), hZ = cd.reduce((t, c) => t + c.hZ, 0), dias = cd.filter((c) => c.hH > 0).map((c) => F.ds(c.d) + " " + F.dm(c.d));
-      it.splice(Math.min(3, it.length), 0, ["Bem-estar do gado", hH ? "o limite do híbrido deve ser ultrapassado em <b>" + hH + " h</b> nos próximos 7 dias (" + dias.slice(0, 4).join(", ") + (dias.length > 4 ? "…" : "") + "); o do zebu, em " + hZ + " h." : "o calor previsto fica <b>dentro dos limites</b> do híbrido e do zebu nos próximos 7 dias."]); }
+    if (cd && cd.length) { const h = cd.reduce((t, c) => t + c.hSev, 0), dias = cd.filter((c) => c.hSev > 0).map((c) => F.ds(c.d) + " " + F.dm(c.d)), p = cd.reduce((a, c) => (!a || c.cciMax > a.cciMax ? c : a), null);
+      it.splice(Math.min(3, it.length), 0, ["Bem-estar do gado", h ? "calor severo ou pior em <b>" + h + " h</b> nos próximos 7 dias (" + dias.slice(0, 4).join(", ") + (dias.length > 4 ? "…" : "") + "), com pico de " + F.n(p.cciMax) + " °C de sensação para o animal em " + F.ds(p.d) + " " + F.dm(p.d) + "." : "nenhuma hora de calor severo prevista nos próximos 7 dias."]); }
     if (N) { const mm = N.chuva.multimodelo, mt = N.temp.multimodelo, i1 = mm.meses.findIndex((m) => m > hoje.slice(0, 7)), tri = (N.tercis.chuva.tri || []).find((t) => t.alvo > hoje.slice(0, 7));
       if (i1 >= 0 && mm.desvioPct[i1] != null) it.push(["Mês que vem", "<b>" + F.mesAno(mm.meses[i1]) + "</b> com chuva " + (mm.desvioPct[i1] > 0 ? "+" : "") + F.n(mm.desvioPct[i1]) + "% sobre o normal" + (mt && mt.anomC[i1] != null ? " e temperatura " + (mt.anomC[i1] > 0 ? "+" : "") + F.n(mt.anomC[i1], 1) + " °C" : "") + "."]);
       if (tri) it.push(["Trimestre " + tri.rotulo, tri.acima + "% de chance de chover acima do normal, " + tri.abaixo + "% de chover abaixo. Sem informação, seria 33% para cada lado."]); }

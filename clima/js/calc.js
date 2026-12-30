@@ -46,40 +46,36 @@
 
   // ------------------------------------------------------------------ conforto térmico do gado
   const K = CFG.conforto;
-  /** ITU clássico (temperatura × umidade): 0,8·T + UR·(T − 14,4) + 46,4, com T em °C e UR em fração. */
-  /** ITU (NRC 1971), a mesma conta do servidor: (1,8·T + 32) − (0,55 − 0,0055·UR)·(1,8·T − 26). */
-  const itu = (t, ur) => (t == null || ur == null ? null : 1.8 * t + 32 - (0.55 - 0.0055 * ur) * (1.8 * t - 26));
-  /** Temperatura de globo negro estimada pela temperatura do ar e a radiação solar (MLA B.FLT.0387). */
-  const globo = (t, rad) => 1.33 * t - 2.65 * Math.sqrt(Math.max(0, t)) + 3.21 * Math.log10((rad || 0) + 1) + 3.5;
-  /** HLI (Gaughan et al. 2008): equação "quente" acima de 25 °C de globo negro e "amena" abaixo (troca seca, como o servidor). Vento em m/s, UR em %. */
-  function hli(t, ur, ventoMs, rad) {
-    if (t == null || ur == null) return null;
-    const bg = globo(t, rad), ws = Math.max(0, ventoMs == null ? 2 : ventoMs);
-    return bg > 25 ? 8.62 + 0.38 * ur + 1.55 * bg - 0.5 * ws + Math.exp(2.4 - ws) : 10.66 + 0.28 * ur + 1.3 * bg - ws;
+  const log03 = (x) => Math.log(x) / Math.log(0.3);
+  /** CCI (Mader, Johnson e Gaughan 2010, eqs. 1 a 3): temperatura aparente do gado em °C = ar + ajustes de umidade, vento e sol.
+      T em °C, UR em %, vento em m/s, radiação em W/m². Conferência do artigo: 30 °C, 50%, 1 m/s e 500 W/m² dão +1,8, +0,6, +5,5 = 37,9. */
+  function cciPartes(t, ur, ventoMs, rad) {
+    if ([t, ur, ventoMs, rad].some((x) => x == null || !isFinite(x))) return null;
+    const ws = Math.max(0, ventoMs), sol = Math.max(0, rad);
+    const umidade = Math.exp(0.00182 * ur + 1.8e-5 * t * ur) * (0.000054 * t * t + 0.00192 * t - 0.0246) * (ur - 30);
+    const e = Math.pow(1 / (2.26 * ws + 0.23), 0.45) * (2.9 + 1.14e-6 * Math.pow(ws, 2.5) - log03(Math.pow(2.26 * ws + 0.33, -2)));
+    const vento = -6.56 / Math.exp(e) - 0.00566 * ws * ws + 3.33;
+    const radiacao = 0.0076 * sol - 0.00002 * sol * t + 0.00005 * t * t * Math.sqrt(sol) + 0.1 * t - 2;
+    return { umidade, vento, radiacao, cci: t + umidade + vento + radiacao };
   }
-  /** Acrescenta ITU, HLI e a carga acumulada (AHL) de cada genótipo às horas, em ordem de tempo. */
-  function conforto(horas) {
-    const limH = K.hliHibrido + K.ajusteSombra, limZ = K.hliZebu + K.ajusteSombra; let aH = 0, aZ = 0, ant = null;
-    return horas.map((x) => {
-      const i = itu(x.temp, x.ur), h = hli(x.temp, x.ur, x.ventoMs, x.rad);
-      if (ant && Date.parse(x.h + ":00Z") - Date.parse(ant + ":00Z") > 6 * 3600e3) { aH = 0; aZ = 0; }   // buraco longo nos dados: a carga recomeça
-      if (h != null) { const passo = (a, lim) => Math.max(0, h > lim ? a + (h - lim) : h < K.hliInferior ? a + (h - K.hliInferior) / 2 : a); aH = passo(aH, limH); aZ = passo(aZ, limZ); ant = x.h; }
-      return Object.assign({}, x, { itu: i, hli: h, ahlH: h == null ? null : aH, ahlZ: h == null ? null : aZ });
-    });
-  }
-  /** Resumo por dia das horas já com os índices. */
+  const cci = (t, ur, ventoMs, rad) => { const p = cciPartes(t, ur, ventoMs, rad); return p && p.cci; };
+  /** Posição da categoria de calor (0 = leve … 4 = perigo extremo), −1 sem estresse, −2 frio. Como na tabela: 25 a 30 é leve, acima de 30 é moderado. */
+  function nivelCci(v) { if (v == null) return null; if (v < K.frio) return -2; if (v < K.faixas[0].de) return -1; let n = 0; K.faixas.forEach((f, i) => { if (i && v > f.de) n = i; }); return n; }
+  const faixaCci = (v) => { const n = nivelCci(v); return n == null ? null : n === -2 ? "estresse por frio" : n === -1 ? "sem estresse" : K.faixas[n].nome; };
+  /** Acrescenta o CCI às horas. */
+  const conforto = (horas) => horas.map((x) => Object.assign({}, x, { cci: cci(x.temp, x.ur, x.ventoMs, x.rad) }));
+  /** Resumo por dia das horas já com o índice: máximo, mínimo e horas em cada categoria. */
   function confortoDias(horas) {
-    const m = new Map(), limH = K.hliHibrido + K.ajusteSombra, limZ = K.hliZebu + K.ajusteSombra;
-    horas.forEach((x) => { const d = x.h.slice(0, 10); let o = m.get(d); if (!o) m.set(d, (o = { d, n: 0, ituMax: null, hliMax: null, hH: 0, hZ: 0, hAlerta: 0, hPerigo: 0, hEmerg: 0, ahlH: 0, ahlZ: 0, sUr: 0, nUr: 0, sVe: 0, nVe: 0, rajada: null, est: 0 }));
+    const m = new Map();
+    horas.forEach((x) => { const d = x.h.slice(0, 10); let o = m.get(d); if (!o) m.set(d, (o = { d, n: 0, nCci: 0, cciMax: null, cciMin: null, hf: K.faixas.map(() => 0), hSev: 0, hFrio: 0, sUr: 0, nUr: 0, sVe: 0, nVe: 0, rajada: null, est: 0 }));
       o.n++; if (x.fonte === "estacao") o.est++;
-      if (x.itu != null) { if (o.ituMax == null || x.itu > o.ituMax) { o.ituMax = x.itu; o.ituH = x.h.slice(11, 16); } if (x.itu >= K.ituEmergencia) o.hEmerg++; else if (x.itu >= K.ituPerigo) o.hPerigo++; else if (x.itu >= K.ituAlerta) o.hAlerta++; }
-      if (x.hli != null) { if (o.hliMax == null || x.hli > o.hliMax) { o.hliMax = x.hli; o.hliH = x.h.slice(11, 16); } if (x.hli > limH) o.hH++; if (x.hli > limZ) o.hZ++; o.ahlH = Math.max(o.ahlH, x.ahlH || 0); o.ahlZ = Math.max(o.ahlZ, x.ahlZ || 0); }
+      if (x.cci != null) { const k = nivelCci(x.cci); o.nCci++;
+        if (o.cciMax == null || x.cci > o.cciMax) { o.cciMax = x.cci; o.cciH = x.h.slice(11, 16); } if (o.cciMin == null || x.cci < o.cciMin) o.cciMin = x.cci;
+        if (k >= 0) o.hf[k]++; else if (k === -2) o.hFrio++; if (x.cci > K.severo) o.hSev++; }
       if (x.ur != null) { o.sUr += x.ur; o.nUr++; } if (x.vento != null) { o.sVe += x.vento; o.nVe++; } if (x.rajada != null && (o.rajada == null || x.rajada > o.rajada)) o.rajada = x.rajada; });
     m.forEach((o) => { o.ur = o.nUr ? o.sUr / o.nUr : null; o.vento = o.nVe ? o.sVe / o.nVe : null; });
     return m;
   }
-  const faixaItu = (v) => (v == null ? null : v >= K.ituEmergencia ? "emergência" : v >= K.ituPerigo ? "perigo" : v >= K.ituAlerta ? "alerta" : "normal");
-  const faixaAhl = (v) => (v == null ? "–" : v < 1 ? "equilíbrio" : v < 10 ? "leve" : v < 20 ? "moderada" : v < 50 ? "alta" : "muito alta");
 
-  window.Calc = { soma, diasNoMes, quantil, fracao, resumo, noDia, somaMembros, mediaMembros, normalChuva, observado, somaChuva, itu, globo, hli, conforto, confortoDias, faixaItu, faixaAhl };
+  window.Calc = { soma, diasNoMes, quantil, fracao, resumo, noDia, somaMembros, mediaMembros, normalChuva, observado, somaChuva, cci, cciPartes, nivelCci, faixaCci, conforto, confortoDias };
 })();

@@ -9,10 +9,11 @@ Painel de clima do confinamento (23,32°S 56,70°O), no mesmo desenho do Mercado
 
 ## Conforto térmico do gado
 
-- **ITU** (temperatura × umidade) = 0,8·T + UR·(T − 14,4) + 46,4. Faixas: alerta a partir de 74, perigo a partir de 79, emergência a partir de 84.
-- **HLI** (carga de calor, Gaughan et al. 2008): usa temperatura, umidade, vento e radiação solar, com a temperatura de globo negro estimada (MLA B.FLT.0387). Limite sem sombra: **93 para o híbrido ½ zebu** e **96 para o zebu**; abaixo de 77 o animal dissipa calor. A carga acumulada (AHL) soma o que passa do limite e desconta metade do que fica abaixo de 77.
-- As contas são hora a hora. Nos dias da estação usam as leituras dela; nos demais, a Open-Meteo (vento de 10 m reduzido para 2 m pelo fator 0,75).
-- Os limites ficam em `js/config.js` (`conforto`), inclusive o ajuste para baias com sombra (`ajusteSombra`, hoje 0).
+- Um índice só: o **CCI** (Cattle Comfort Index, também chamado Comprehensive Climate Index; Mader, Johnson e Gaughan 2010, doi 10.2527/jas.2009-2586), o mesmo dos [mapas do NACP](https://nacp.org.au/cattle_thermal_stress_forecasts). É a temperatura do ar mais os ajustes de umidade, vento e radiação solar, em °C. Substituiu o ITU e o HLI em 30/12/2026.
+- Categorias de calor: leve de 25 a 30, moderado de 30 a 35, severo de 35 a 40, extremo de 40 a 45, perigo extremo acima de 45. Abaixo de 5 começa o estresse por frio. Os limites são para animais suscetíveis ou não aclimatados; não há limite publicado por genótipo.
+- A conta é hora a hora. Nos dias da estação usa as leituras dela, com o vento como a estação mede; nos demais e na previsão, a Open-Meteo (vento de 10 m vezes 0,75).
+- Conferência: o exemplo do artigo (30 °C, 50%, 1 m/s, 500 W/m²) dá 37,9; o máximo de 01 a 16/12/2026 dá 44,5 °C, igual ao "Aparente máximo" do servidor.
+- As categorias ficam em `js/config.js` (`conforto`).
 
 Teclas: `1` e `2` trocam de tela, `F` tela cheia, `R` atualiza agora, `T` liga a troca automática de tela (45 s). `?tela=futuro` e `?rot=60` na URL fazem o mesmo.
 

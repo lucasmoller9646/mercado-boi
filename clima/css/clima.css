@@ -47,3 +47,5 @@
 .resumo dd b { color: var(--tinta); font-weight: 600; }
 @media (max-width: 700px) { .barra .alterna { overflow-x: auto; max-width: 100%; } .barra .fim { margin-left: 0; } .conta.clima { min-width: 30rem; } }
 .barra-nota.alerta { color: #f7c873; font-weight: 600; }
+/* cartão que ocupa duas colunas (conforto do gado) */
+.cartao.largo { grid-column: span 2; }

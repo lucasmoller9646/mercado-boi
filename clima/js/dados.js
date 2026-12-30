@@ -105,7 +105,7 @@
     let hist = null;
     try { hist = await local("historico"); (hist.diario || []).forEach((x) => dias.set(x[0], { d: x[0], chuva: x[1], tmax: x[2], tmin: x[3], ur: x[4], vento: x[5], fonte: "power" })); fonte.push("NASA POWER"); } catch (e) { /* segue */ }
     // 2) Open-Meteo exatamente como o servidor (fechamento/clima.py): mesmo ponto e variáveis; arquivo histórico até hoje − 6
-    //    e, depois disso, a previsão com past_days. A umidade média e o vento máximo do dia dão o ITU dos dias sem a estação.
+    //    e, depois disso, a previsão com past_days. Umidade média e vento máximo do dia completam a tabela dos dias sem a estação.
     const VD = "temperature_2m_max,temperature_2m_min,precipitation_sum,relative_humidity_2m_mean,wind_speed_10m_max";
     const lista = (j) => { const d = j && j.daily; if (!d || !d.time) throw new Error("resposta sem dias");
       const v = (k, i) => (d[k] && d[k][i] != null && isFinite(d[k][i]) ? +d[k][i] : null);
@@ -150,7 +150,7 @@
   const memo = new Map();
   async function horasEstacaoMes(ym) { try { return (await json(CFG.estacao.url + "horas-" + ym + ".json?h=" + Math.floor(Date.now() / 6e5), 20)).horas || []; } catch (e) { return []; } }
   const horaAgora = () => new Date(Date.now() + P.utc * 3600e3).toISOString().slice(0, 13) + ":00";
-  /** Uma hora da API pública no formato do painel. O vento da API é a 10 m; o HLI usa o vento na altura do animal. */
+  /** Uma hora da API pública no formato do painel. O vento da API é a 10 m; o índice de conforto usa o vento na altura da estação e do animal. */
   function horaPublica(h, temp, chuva, ur, vento, rad) { const f = CFG.conforto.vento10mPara2m; return { h, temp, chuva, ur, vento, ventoMs: vento == null ? null : vento * f / 3.6, rad, fonte: "om" }; }
   async function horas(ini, fim, D) {
     const hoje = hojeIso(), agora = horaAgora(), E = D.est || {}, chave = ini + "|" + fim + "|" + agora + "|" + (E.gerado || "");

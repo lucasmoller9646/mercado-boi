@@ -5,7 +5,7 @@
    Do infravermelho fica só o que é colorido (topos frios das tempestades): o cinza das nuvens baixas e do chão é apagado no navegador. */
 (function () {
   "use strict";
-  const CFG = window.CC_CONFIG, C = window.Calc, P = CFG.ponto, K = CFG.conforto;
+  const CFG = window.CC_CONFIG, C = window.Calc, P = CFG.ponto;
   const $ = (id) => document.getElementById(id);
   const nf = (d) => new Intl.NumberFormat("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
   const n = (v, d) => (v == null || !isFinite(v) ? "–" : nf(d || 0).format(v));
@@ -248,11 +248,10 @@
     else luz = chovendo ? '<div class="luz chuva">' + icone.chuva + "Chovendo agora</div>" : '<div class="luz seco">' + icone.sol + "Sem chuva</div>";
     $("r-hora-est").textContent = a ? a.t.slice(11) : "--:--";
     $("r-anun").innerHTML = luz + '<div class="linhas"><span>Chuva na última hora</span><b>' + n(a && a.chuvaHora, 1) + " mm</b><span>Chuva hoje</span><b>" + n(a && a.chuvaHoje, 1) + " mm</b></div>";
-    const it = a ? C.itu(a.temp, a.ur) : null, hl = a ? C.hli(a.temp, a.ur, (a.vento || 0) / 3.6, a.rad) : null, lim = K.hliHibrido + (K.ajusteSombra || 0), limZ = K.hliZebu + (K.ajusteSombra || 0);
-    const cHli = hl == null ? "" : hl > limZ ? "v" : hl > lim ? "a" : "g", cItu = it == null ? "" : it >= K.ituPerigo ? "v" : it >= K.ituAlerta ? "a" : "g";
+    const ci = a ? C.cci(a.temp, a.ur, a.vento == null ? null : a.vento / 3.6, a.rad) : null, nv = C.nivelCci(ci), cCci = nv == null ? "" : nv >= 2 ? "v" : nv >= 0 || nv === -2 ? "a" : "g";
     $("r-temp").innerHTML = '<div class="grande">' + n(a && a.temp, 1) + "<small>°C</small></div>" +
       '<div class="linhas"><span>Sensação</span><b>' + n(a && a.sens, 1) + " °C</b><span>Ponto de orvalho</span><b>" + n(a && a.orvalho, 1) + " °C</b><span>Umidade</span><b>" + n(a && a.ur) + " %</b>" +
-      '<span>ITU</span><b class="' + cItu + '">' + n(it, 1) + '</b><span>HLI · limites ' + lim + " e " + limZ + '</span><b class="' + cHli + '">' + n(hl, 1) + "</b></div>";
+      '<span>Conforto do gado (CCI)</span><b class="' + cCci + '">' + n(ci, 1) + " °C</b><span>Categoria</span><b class=\"" + cCci + '">' + (C.faixaCci(ci) || "–") + "</b></div>";
     $("r-rumo").textContent = a && a.dir != null ? String(Math.round(a.dir)).padStart(3, "0") + "° · " + rumo(a.dir) : "---°";
     $("r-vento").innerHTML = '<div class="vento-corpo">' + dial(a && a.dir, a && a.vento) + '<div><div class="grande" style="font-size:2rem">' + n(a && a.vento) + "<small>km/h</small></div>" +
       '<div class="linhas" style="grid-template-columns:auto auto"><span>Rajada</span><b>' + n(a && a.rajada) + " km/h</b><span>Pressão</span><b>" + n(a && a.pressao, 0) + " hPa</b></div></div></div>";

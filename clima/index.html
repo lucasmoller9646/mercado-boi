@@ -14,11 +14,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Clima Ypoti">
-<script src="../js/acesso.js?v=2026-12-21a"></script>
-<link rel="stylesheet" href="../css/app.css?v=2026-12-21a">
-<link rel="stylesheet" href="css/clima.css?v=2026-12-21a">
+<script src="../js/acesso.js?v=2026-12-30a"></script>
+<link rel="stylesheet" href="../css/app.css?v=2026-12-30a">
+<link rel="stylesheet" href="css/clima.css?v=2026-12-30a">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="css/radar.css?v=2026-12-21a">
+<link rel="stylesheet" href="css/radar.css?v=2026-12-30a">
 </head>
 <body>
 <div class="fundo" aria-hidden="true"><i class="foto"></i><i class="veu-foto"></i><i class="bolha b1"></i><i class="bolha b2"></i><i class="bolha b3"></i><i class="grao"></i></div>
@@ -70,10 +70,8 @@
           <div class="corpo"><div class="grafico" id="g-p-chuva"></div><p class="vazio" hidden></p></div></article>
         <article class="cartao vidro"><header class="duas"><h2>Umidade e vento</h2><p id="sub-p-urv">% e km/h</p></header>
           <div class="corpo"><div class="grafico" id="g-p-urv"></div><p class="vazio" hidden></p></div></article>
-        <article class="cartao vidro"><header class="duas"><h2>Conforto do gado · temperatura × umidade (ITU)</h2><p id="sub-p-itu">faixas de alerta, perigo e emergência</p></header>
-          <div class="corpo"><div class="grafico" id="g-p-itu"></div><p class="vazio" hidden></p></div></article>
-        <article class="cartao vidro"><header class="duas"><h2>Conforto do gado · carga de calor (HLI) por genótipo</h2><p id="sub-p-hli">limite do híbrido e do zebu</p></header>
-          <div class="corpo"><div class="grafico" id="g-p-hli"></div><p class="vazio" hidden></p></div></article>
+        <article class="cartao vidro largo"><header class="duas"><h2>Conforto térmico do gado (CCI)</h2><p id="sub-p-cci">temperatura que o animal sente, em °C</p></header>
+          <div class="corpo"><div class="grafico" id="g-p-cci"></div><p class="vazio" hidden></p></div></article>
         <article class="cartao vidro"><header class="duas"><h2 id="tit-p-tab">Dia a dia</h2><p id="sub-p-tab"></p></header>
           <div class="corpo rolavel" id="t-p-tab"></div></article>
       </div>
@@ -92,7 +90,7 @@
           <div class="corpo"><div class="grafico" id="g-s-chuva"></div><p class="vazio" hidden></p></div></article>
         <article class="cartao vidro"><header class="duas"><h2>Temperatura prevista</h2><p>°C · linha cheia: máxima · tracejada: mínima · uma cor por modelo</p></header>
           <div class="corpo"><div class="grafico" id="g-s-temp"></div><p class="vazio" hidden></p></div></article>
-        <article class="cartao vidro"><header class="duas"><h2>Calor para o gado nos próximos 7 dias</h2><p id="sub-s-conforto">índice de carga de calor (HLI) previsto</p></header>
+        <article class="cartao vidro"><header class="duas"><h2>Conforto do gado nos próximos 7 dias</h2><p id="sub-s-conforto">CCI previsto, em °C</p></header>
           <div class="corpo"><div class="grafico" id="g-s-conforto"></div><p class="vazio" hidden></p></div></article>
         <article class="cartao vidro"><header class="duas"><h2>Chuva prevista por semana</h2><p>mm por semana · uma barra por modelo · tracejado: normal</p></header>
           <div class="corpo"><div class="grafico" id="g-s-sem"></div><p class="vazio" hidden></p></div></article>
@@ -157,14 +155,14 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
-<script src="js/config.js?v=2026-12-21a"></script>
-<script src="js/calc.js?v=2026-12-21a"></script>
-<script src="js/dados.js?v=2026-12-21a"></script>
-<script src="js/telas.js?v=2026-12-21a"></script>
+<script src="js/config.js?v=2026-12-30a"></script>
+<script src="js/calc.js?v=2026-12-30a"></script>
+<script src="js/dados.js?v=2026-12-30a"></script>
+<script src="js/telas.js?v=2026-12-30a"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="js/radar.js?v=2026-12-21a"></script>
-<script src="../js/vigia.js?v=2026-12-21a"></script>
-<script src="../js/troca.js?v=2026-12-21a"></script>
-<script src="js/app.js?v=2026-12-21a"></script>
+<script src="js/radar.js?v=2026-12-30a"></script>
+<script src="../js/vigia.js?v=2026-12-30a"></script>
+<script src="../js/troca.js?v=2026-12-30a"></script>
+<script src="js/app.js?v=2026-12-30a"></script>
 </body>
 </html>
