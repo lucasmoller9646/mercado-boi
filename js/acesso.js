@@ -1,4 +1,4 @@
-/* Porta de entrada dos painéis da Ypoti (Mercado do Boi e Clima do Confinamento).
+/* Porta de entrada dos painéis da Ypoti (Mercado do Boi, Clima do Confinamento e Gestão do Gado).
    Nada do painel aparece nem carrega antes do login com o usuário do Ypoti Campo (Supabase Auth).
    Depois do primeiro login, a sessão (refresh token do Supabase, nunca a senha) fica neste navegador
    se a pessoa marcar "Lembrar"; a cada abertura e a cada 6 horas o painel renova a sessão no servidor,
@@ -50,7 +50,7 @@
   async function verificar(sessao) {
     const t = await token("refresh_token", { refresh_token: sessao.refresh });
     const chave = opcoes.modulo ? await modulo(t.access_token, opcoes.modulo) : null;
-    atual = { usuario: sessao.usuario, refresh: t.refresh_token, verificado: Date.now(), chave };
+    atual = { usuario: sessao.usuario, refresh: t.refresh_token, verificado: Date.now(), chave, acesso: t.access_token, vence: Date.now() + (t.expires_in || 3600) * 1000 };
     gravar(atual, sessao.lembrar !== false);
     return atual;
   }
@@ -85,7 +85,7 @@
         let chave = null;
         try { if (opcoes.modulo) chave = await modulo(t.access_token, opcoes.modulo); }
         catch (err) { fetch(SB.url + "/auth/v1/logout?scope=local", { method: "POST", headers: cab(t.access_token) }).catch(() => {}); throw err; }
-        atual = { usuario: f.usuario.value.trim(), refresh: t.refresh_token, verificado: Date.now(), chave };
+        atual = { usuario: f.usuario.value.trim(), refresh: t.refresh_token, verificado: Date.now(), chave, acesso: t.access_token, vence: Date.now() + (t.expires_in || 3600) * 1000 };
         gravar(atual, f.lembrar.checked);
         abrir();
       } catch (err) { porta(err.message, true); }
@@ -119,6 +119,16 @@
       return pronto;
     },
     get usuario() { return atual && atual.usuario; },
+    /* Chama uma função do banco (rpc) com a sessão da pessoa; renova o token quando falta menos de 1 minuto. */
+    async rpc(nome, corpo) {
+      const novo = async () => { const s = ler(); if (!s) throw new Error("A sessão terminou. Entre de novo."); return verificar(s); };
+      if (!atual || !atual.acesso || atual.vence - Date.now() < 60e3) await novo();
+      const pede = () => fetch(SB.url + "/rest/v1/rpc/" + nome, { method: "POST", headers: cab(atual.acesso), body: JSON.stringify(corpo || {}) }).catch(() => { throw new SemRede("Sem conexão com o servidor do Ypoti Campo."); });
+      let r = await pede(); if (r.status === 401) { await novo(); r = await pede(); }
+      const j = await r.json().catch(() => null);
+      if (!r.ok) throw Object.assign(new Error((j && j.message) || "O servidor respondeu com erro " + r.status + "."), { status: r.status, codigo: j && j.code });
+      return j;
+    },
     sair() {
       const s = ler(); apagar(); atual = null;
       if (s) token("refresh_token", { refresh_token: s.refresh }).then((t) => fetch(SB.url + "/auth/v1/logout?scope=local", { method: "POST", headers: cab(t.access_token) })).catch(() => {});

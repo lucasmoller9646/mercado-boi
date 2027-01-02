@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#06130C">
+<title>Gestão do Gado · Ypoti</title>
+<link rel="icon" href="../assets/favicon.ico">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../assets/icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gado Ypoti">
+<script src="../js/acesso.js?v=2027-01-02a"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="../css/app.css?v=2027-01-02a">
+<link rel="stylesheet" href="css/gestao.css?v=2027-01-02a">
+</head>
+<body>
+<div class="fundo" aria-hidden="true"><i class="foto"></i><i class="veu-foto"></i><i class="bolha b1"></i><i class="bolha b2"></i><i class="bolha b3"></i><i class="grao"></i></div>
+<div class="app">
+  <header class="topo">
+    <a class="marca" href="./" aria-label="Gestão do Gado — Ypoti"><img src="../assets/logo-branco.png" alt="Ypoti"><span class="marca-sep"></span><span class="marca-nome">Gestão do Gado</span></a>
+    <nav class="segmentado" role="tablist" aria-label="Telas"><button role="tab" data-tela="resumo" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z"/></svg><span class="longo">Resumo</span><span class="curto">Resumo</span></button><button role="tab" data-tela="mort" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.1-7-11.2A7 7 0 0 1 19 9.800c0 5.1-7 11.2-7 11.200z"/><circle cx="12" cy="10" r="2.5"/></svg><span class="longo">Mortandade</span><span class="curto">Mortes</span></button><button role="tab" data-tela="estoque" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l8-4 8 4-8 4z"/><path d="M4 12l8 4 8-4M4 17l8 4 8-4"/></svg><span class="longo">Estoque</span><span class="curto">Estoque</span></button><button role="tab" data-tela="pastos" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V10M12 14c-4 0-6-2-6-6 4 0 6 2 6 6zM12 11c0-4 2-6 6-6 0 4-2 6-6 6z"/></svg><span class="longo">Pastos</span><span class="curto">Pastos</span></button><button role="tab" data-tela="mov" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V5M3.5 8.500L7 5l3.5 3.500M17 4v15M13.5 15.500L17 19l3.5-3.5"/></svg><span class="longo">Entradas e saídas</span><span class="curto">Movim.</span></button><button role="tab" data-tela="san" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="9"/></svg><span class="longo">Sanidade e suplemento</span><span class="curto">Sanid.</span></button><button role="tab" data-tela="log" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16V7h11v9M14 10h4l3 3v3h-7"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg><span class="longo">Logística</span><span class="curto">Logíst.</span></button><button role="tab" data-tela="uso" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4L19 6"/><path d="M4 20h16"/></svg><span class="longo">Uso do app</span><span class="curto">Uso</span></button></nav>
+    <div id="cotacoes" class="cotacoes" aria-label="Agora"></div>
+    <div class="topo-dir">
+      <label id="bt-pacote" class="icone vidro discreto" title="Carregar o pacote de dados (administrador)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7.5 8.5L12 4l4.5 4.5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><input type="file" id="arq-pacote" accept=".json,application/json" aria-label="Carregar o pacote de dados" hidden></label>
+      <button id="bt-atualizar" class="icone vidro discreto" aria-label="Atualizar agora (tecla R)" title="Atualizar agora (tecla R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 5v6h-6"/></svg></button>
+      <button id="bt-sair" class="icone vidro discreto" aria-label="Sair do Ypoti Campo" title="Sair"><svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg></button>
+      <button id="bt-cheia" class="icone vidro discreto" aria-label="Tela cheia (tecla F)" title="Tela cheia (tecla F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg></button>
+    </div>
+  </header>
+  <div class="barra vidro filtros" role="group" aria-label="Filtros">
+    <b class="barra-rot">Período</b><div id="f-dias" class="alterna" role="group" aria-label="Período"></div>
+    <b class="barra-rot">Fazenda</b><div id="f-faz" class="alterna" role="group" aria-label="Fazenda"></div>
+    <span id="f-nota" class="barra-nota fim"></span>
+    <button type="button" id="bt-excel" class="botao">Excel</button>
+  </div>
+  <main class="palco">
+    <section id="tela-resumo" class="tela ativa" aria-label="Resumo">
+      <div class="kpis" id="k-resumo"></div>
+      <div class="grade grade-resumo"><article class="cartao vidro" style="grid-area:sem"><header class="duas"><h2 id="t-sem">Fazendas num olhar</h2><p id="s-sem">verde = dentro do esperado · amarelo = olhar · vermelho = agir</p></header><div class="corpo rolavel"><div id="tb-sem" data-rol></div></div></article><article class="cartao vidro" style="grid-area:olha"><header class="duas"><h2 id="t-olha">O que olhar primeiro</h2><p id="s-olha"></p></header><div class="corpo rolavel"><div id="tb-olha" data-rol></div></div></article><article class="cartao vidro" style="grid-area:rest"><header class="duas"><h2 id="t-rest">Rebanho: controle interno × SIGOR</h2><p id="s-rest">cabeças no fechamento de cada mês</p></header><div class="corpo"><div class="grafico" id="g-rest"></div><p class="vazio" hidden></p></div></article><article class="cartao vidro" style="grid-area:rmort"><header class="duas"><h2 id="t-rmort">Mortes por semana</h2><p id="s-rmort">pela causa informada no app</p></header><div class="corpo"><div class="grafico" id="g-rmort"></div><p class="vazio" hidden></p></div></article><article class="cartao vidro" style="grid-area:rmov"><header class="duas"><h2 id="t-rmov">Entradas e saídas por semana</h2><p id="s-rmov">cabeças lançadas no app de manejo</p></header><div class="corpo"><div class="grafico" id="g-rmov"></div><p class="vazio" hidden></p></div></article></div>
+    </section>
+    <section id="tela-mort" class="tela" aria-label="Mortandade">
+      <div class="kpis" id="k-mort"></div>
+      <div class="grade grade-mort"><article class="cartao vidro" style="grid-area:taxa"><header class="duas"><h2 id="t-taxa">Taxa de mortandade por fazenda</h2><p id="s-taxa"></p></header><div class="corpo"><div class="grafico" id="g-taxa"></div><p class="vazio" hidden></p></div></article><article class="cartao vidro" style="grid-area:mapam"><header class="duas"><h2 id="t-mapam">Onde morreram</h2><p id="s-mapam"></p><span class="legmapa" id="lg-mort"></span></header><div class="corpo"><div class="mapa" id="mp-mort"></div></div></article><article class="cartao vidro" style="grid-area:causas"><header class="duas"><h2 id="t-causas">Principais causas</h2><p id="s-causas"></p></header><div class="corpo"><div class="grafico" id="g-causas"></div><p class="vazio" hidden></p></div></article><article class="cartao vidro" style="grid-area:mserie"><header class="duas"><h2 id="t-mserie">Mortes por semana</h2><p id="s-mserie"></p></header><div class="corpo"><div class="grafico" id="g-mserie"></div><p class="vazio" hidden></p></div></article><article class="cartao vidro" style="grid-area:mtab"><header class="duas"><h2 id="t-mtab">Meta × realizado</h2><p id="s-mtab"></p></header><div class="corpo rolavel"><div id="tb-mort" data-rol></div></div></article></div>
+    </section>
+    <section id="tela-estoque" class="tela" aria-label="Estoque">
+      <div class="kpis" id="k-estoque"></div>
+      <div class="grade grade-estoque"><article class="cartao vidro" style="grid-area:fontes"><header class="duas"><h2 id="t-fontes">Estoque em cada sistema, por fazenda</h2><p id="s-fontes"></p></header><div class="corpo rolavel"><div id="tb-est" data-rol></div></div></article><article class="cartao vidro" style="grid-area:eserie"><header class="duas"><h2 id="t-eserie">Evolução</h2><p id="s-eserie"></p></header><div class="corpo"><div class="grafico" id="g-eserie"></div><p class="vazio" hidden></p></div></article><article class="cartao vidro" style="grid-area:edesv"><header class="duas"><h2 id="t-edesv">Diferença: controle interno − SIGOR</h2><p id="s-edesv"></p></header><div class="corpo"><div class="grafico" id="g-edesv"></div><p class="vazio" hidden></p></div></article><article class="cartao vidro" style="grid-area:econf"><header class="duas"><h2 id="t-econf">Confinamento da Ypoti hoje</h2><p id="s-econf">Bovino.OS</p></header><div class="corpo"><div class="grafico" id="g-econf"></div><p class="vazio" hidden></p></div></article></div>
+    </section>
+    <section id="tela-pastos" class="tela" aria-label="Pastos">
+      <div class="kpis" id="k-pastos"></div>
+      <div class="grade grade-pastos"><article class="cartao vidro" style="grid-area:mapap"><header class="duas"><h2 id="t-mapap">Lotação por pasto</h2><p id="s-mapap"></p><span class="legmapa" id="lg-pasto"></span></header><div class="corpo"><div class="mapa" id="mp-pasto"></div></div></article><article class="cartao vidro" style="grid-area:plot"><header class="duas"><h2 id="t-plot">Lotação média por fazenda</h2><p id="s-plot">UA por hectare de pasto · 1 UA = 450 kg</p></header><div class="corpo"><div class="grafico" id="g-plot"></div><p class="vazio" hidden></p></div></article><article class="cartao vidro" style="grid-area:phist"><header class="duas"><h2 id="t-phist">Lotação histórica</h2><p id="s-phist">UA por hectare no fechamento de cada mês</p></header><div class="corpo"><div class="grafico" id="g-phist"></div><p class="vazio" hidden></p></div></article><article class="cartao vidro" style="grid-area:ptab"><header class="duas"><h2 id="t-ptab">Pastos ocupados</h2><p id="s-ptab"></p></header><div class="corpo rolavel"><div id="tb-pasto" data-rol></div></div></article></div>
+    </section>
+    <section id="tela-mov" class="tela" aria-label="Entradas e saídas">
+      <div class="kpis" id="k-mov"></div>
+      <div class="grade grade-mov"><article class="cartao vidro" style="grid-area:vserie"><header class="duas"><h2 id="t-vserie">Entradas e saídas</h2><p id="s-vserie"></p><div id="alt-mov" class="alterna" role="group"><button data-modo="sem" aria-pressed="true">Semana</button><button data-modo="dia" aria-pressed="false">Dia</button></div></header><div class="corpo"><div class="grafico" id="g-vserie"></div><p class="vazio" hidden></p></div></article><article class="cartao vidro" style="grid-area:vfaz"><header class="duas"><h2 id="t-vfaz">Por fazenda</h2><p id="s-vfaz">entradas para a direita, saídas para a esquerda</p></header><div class="corpo"><div class="grafico" id="g-vfaz"></div><p class="vazio" hidden></p></div></article><article class="cartao vidro" style="grid-area:vcomp"><header class="duas"><h2 id="t-vcomp">App × ControlPasto</h2><p id="s-vcomp"></p></header><div class="corpo"><div class="grafico" id="g-vcomp"></div><p class="vazio" hidden></p></div></article><article class="cartao vidro" style="grid-area:vtab"><header class="duas"><h2 id="t-vtab">Saldo por fazenda</h2><p id="s-vtab"></p></header><div class="corpo rolavel"><div id="tb-mov" data-rol></div></div></article></div>
+    </section>
+    <section id="tela-san" class="tela" aria-label="Sanidade e suplemento">
+      <div class="kpis" id="k-san"></div>
+      <div class="grade grade-san"><article class="cartao vidro" style="grid-area:doe"><header class="duas"><h2 id="t-doe">Por que foram medicados</h2><p id="s-doe"></p></header><div class="corpo"><div class="grafico" id="g-doe"></div><p class="vazio" hidden></p></div></article><article class="cartao vidro" style="grid-area:med"><header class="duas"><h2 id="t-med">Medicamentos mais usados</h2><p id="s-med"></p></header><div class="corpo"><div class="grafico" id="g-med"></div><p class="vazio" hidden></p></div></article><article class="cartao vidro" style="grid-area:mtaxa"><header class="duas"><h2 id="t-mtaxa">Animais tratados por fazenda</h2><p id="s-mtaxa"></p></header><div class="corpo"><div class="grafico" id="g-mtaxa"></div><p class="vazio" hidden></p></div></article><article class="cartao vidro" style="grid-area:sup"><header class="duas"><h2 id="t-sup">Ração e suplemento enviados às fazendas</h2><p id="s-sup">toneladas por mês</p></header><div class="corpo"><div class="grafico" id="g-sup"></div><p class="vazio" hidden></p></div></article><article class="cartao vidro" style="grid-area:supf"><header class="duas"><h2 id="t-supf">Suplemento por cabeça e por dia</h2><p id="s-supf"></p></header><div class="corpo"><div class="grafico" id="g-supf"></div><p class="vazio" hidden></p></div></article><article class="cartao vidro" style="grid-area:trt"><header class="duas"><h2 id="t-trt">Trato lançado no app</h2><p id="s-trt"></p></header><div class="corpo rolavel"><div id="tb-trt" data-rol></div></div></article></div>
+    </section>
+    <section id="tela-log" class="tela" aria-label="Logística">
+      <div class="kpis" id="k-log"></div>
+      <div class="grade grade-log"><article class="cartao vidro" style="grid-area:mapal"><header class="duas"><h2 id="t-mapal">De onde saiu, para onde foi</h2><p id="s-mapal"></p><div id="alt-log" class="alterna" role="group"><button data-modo="tudo" aria-pressed="true">Tudo</button><button data-modo="compra" aria-pressed="false">Compras</button><button data-modo="interno" aria-pressed="false">Entre fazendas</button><button data-modo="abate" aria-pressed="false">Abate</button></div></header><div class="corpo"><div class="mapa" id="mp-log"></div></div></article><article class="cartao vidro" style="grid-area:conf"><header class="duas"><h2 id="t-conf">O que saiu × o que chegou</h2><p id="s-conf"></p><div id="alt-conf" class="alterna" role="group"><button data-modo="compras" aria-pressed="true">Compras</button><button data-modo="saidas" aria-pressed="false">Entre fazendas</button><button data-modo="abates" aria-pressed="false">Ypoti × abate</button></div></header><div class="corpo rolavel"><div id="tb-conf" data-rol></div></div></article><article class="cartao vidro" style="grid-area:prog"><header class="duas"><h2 id="t-prog">Programação de embarque</h2><p id="s-prog">cabeças por dia · Operação Ypoti</p></header><div class="corpo"><div class="grafico" id="g-prog"></div><p class="vazio" hidden></p></div></article><article class="cartao vidro" style="grid-area:queb"><header class="duas"><h2 id="t-queb">Quebra de peso na chegada</h2><p id="s-queb">% do peso de compra</p></header><div class="corpo"><div class="grafico" id="g-queb"></div><p class="vazio" hidden></p></div></article></div>
+    </section>
+    <section id="tela-uso" class="tela" aria-label="Uso do app">
+      <div class="kpis" id="k-uso"></div>
+      <div class="grade grade-uso"><article class="cartao vidro" style="grid-area:mat"><header class="duas"><h2 id="t-mat">Quem lança, dia a dia</h2><p id="s-mat">últimos 30 dias · cada bolinha é um dia</p></header><div class="corpo rolavel"><div id="tb-mat" data-rol></div></div></article><article class="cartao vidro" style="grid-area:mod"><header class="duas"><h2 id="t-mod">Módulos que cada fazenda usa</h2><p id="s-mod"></p></header><div class="corpo rolavel"><div id="tb-mod" data-rol></div></div></article><article class="cartao vidro" style="grid-area:userie"><header class="duas"><h2 id="t-userie">Está vingando?</h2><p id="s-userie">lançamentos por semana</p></header><div class="corpo"><div class="grafico" id="g-userie"></div><p class="vazio" hidden></p></div></article><article class="cartao vidro" style="grid-area:ufaz"><header class="duas"><h2 id="t-ufaz">Quem puxa o uso</h2><p id="s-ufaz">lançamentos por fazenda no período</p></header><div class="corpo"><div class="grafico" id="g-ufaz"></div><p class="vazio" hidden></p></div></article></div>
+    </section>
+  </main>
+  <footer class="doca"><div class="cards" id="cards"></div><div class="rodape-dir"><span id="relogio" class="rot-txt"></span><span id="versao" class="rot-txt"></span></div><div class="progresso"><i id="barra-prog"></i></div></footer>
+</div>
+<div id="sem-modulo" class="sem-modulo" hidden><div class="vidro"><h2 id="sm-tit"></h2><p id="sm-txt"></p><label class="botao" id="sm-pacote" hidden>Carregar o pacote de dados<input type="file" id="arq-pacote2" accept=".json,application/json" hidden></label><button type="button" class="botao" id="sm-sair">Entrar com outro usuário</button></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="js/config.js?v=2027-01-02a"></script>
+<script src="js/montar.js?v=2027-01-02a"></script>
+<script src="js/dados.js?v=2027-01-02a"></script>
+<script src="js/telas.js?v=2027-01-02a"></script>
+<script src="../js/vigia.js?v=2027-01-02a"></script>
+<script src="../js/troca.js?v=2027-01-02a"></script>
+<script src="js/app.js?v=2027-01-02a"></script>
+</body>
+</html>
